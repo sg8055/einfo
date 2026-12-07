@@ -285,12 +285,12 @@
       <div class="surface-card rounded-xl border shadow-sm overflow-hidden">
         <div class="p-4 sm:p-5 border-b border-themed flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 class="text-lg font-extrabold text-main">FFWS India Open — Overall Points Table</h2>
-            <p class="text-xs text-muted mt-0.5">Cumulative across Matches 1&ndash;3 &middot; Tiebreaker: Booyahs &rarr; Kills &rarr; Latest Placement</p>
+            <h2 id="overallHeading" class="text-lg font-extrabold text-main">Overall Points Table</h2>
+            <p id="overallSubheading" class="text-xs text-muted mt-0.5">Live cumulative standings &middot; Tiebreaker: Booyahs &rarr; Kills &rarr; Latest Placement</p>
           </div>
-          <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-main subtle-box border px-2.5 py-1 rounded-lg self-start">
+          <span id="overallQualBadge" class="inline-flex items-center gap-1.5 text-xs font-semibold text-main subtle-box border px-2.5 py-1 rounded-lg self-start">
             <span class="w-2 h-2 rounded-full bg-neutral-800"></span>
-            Top 6 Advance to Grand Finals
+            <span id="overallQualText">Top 6 Qualify</span>
           </span>
         </div>
 
@@ -369,7 +369,7 @@
               <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
               Private 2-Admin Console (/admin)
             </div>
-            <h2 class="text-xl font-extrabold mt-1">Match 3 · Bermuda — Live Control Room</h2>
+            <h2 id="adminControlTitle" class="text-xl font-extrabold mt-1">Live Control Room</h2>
             <p id="adminRoleSubtitle" class="text-xs text-neutral-300 mt-1">Admin 1 handles live kills &amp; eliminations; Admin 2 handles commentary, zones, and away automation.</p>
           </div>
 
@@ -513,6 +513,16 @@
               <input id="editStreamUrl" type="url" placeholder="https://youtube.com/..." class="w-full text-xs px-3 py-2 rounded-lg subtle-box border text-main focus:outline-none focus:ring-2 focus:ring-neutral-500" />
             </div>
           </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+            <div>
+              <label for="editQualCutoff" class="block text-[11px] font-bold text-muted uppercase mb-1">Overall Qualification Cutoff (Top N, 0 = Hide)</label>
+              <input id="editQualCutoff" type="number" min="0" max="12" value="6" class="w-full text-xs font-mono-num px-3 py-2 rounded-lg subtle-box border text-main" />
+            </div>
+            <div>
+              <label for="editQualLabel" class="block text-[11px] font-bold text-muted uppercase mb-1">Qualification Badge Text</label>
+              <input id="editQualLabel" type="text" placeholder="e.g. Top 6 Advance to Finals" class="w-full text-xs px-3 py-2 rounded-lg subtle-box border text-main" />
+            </div>
+          </div>
 
           <!-- Pre-Schedule Upcoming Match -->
           <div class="pt-4 border-t border-themed space-y-3">
@@ -629,7 +639,13 @@
               <button id="saveGeminiKeyBtn" class="px-3 py-2 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">Save Key</button>
             </div>
             <div class="pt-3 border-t border-themed space-y-2">
-              <h4 class="text-xs font-extrabold text-main uppercase">2. Paste (Ctrl + V) or Upload Screenshot</h4>
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <h4 class="text-xs font-extrabold text-main uppercase">2. Paste (Ctrl + V) or Upload Screenshot</h4>
+                <select id="aiScanMode" class="text-[11px] font-bold px-2.5 py-1 rounded-lg subtle-box border text-main">
+                  <option value="live">Mode: Live Match HUD</option>
+                  <option value="overall">Mode: Overall Standings Table</option>
+                </select>
+              </div>
               <div id="pasteDropZone" tabindex="0" class="subtle-box border-2 border-dashed border-themed rounded-xl p-4 text-center cursor-pointer hover:opacity-85 transition">
                 <div class="text-xs font-bold text-main">Click here &amp; press Ctrl + V to paste scoreboard</div>
                 <div class="text-[11px] text-muted mt-1">Or upload any YouTube / WhatsApp scoreboard image</div>
@@ -905,7 +921,9 @@
       history: [],
       followedTeams: new Set([1]),
       pollActive: true,
-      pollQuestion: 'Who takes the Booyah on Bermuda?',
+      pollQuestion: 'Who takes the Booyah?',
+      qualCutoff: 6,
+      qualLabel: 'Top 6 Qualify',
       isAdminDevice: false,
       pollVoted: null,
       pollOptions: [
@@ -938,6 +956,8 @@
       ],
       matchSnapshots: {},
       aiPendingRows: [],
+      aiPendingMode: 'live',
+      includeLiveInOverall: true,
       aiHudMeta: null,
       hudTeamsAlive: null,
       hudPlayersAlive: null,
@@ -1272,12 +1292,13 @@
 
     function getOverallCombined() {
       return initialTeams.map(t => {
-        const live = state.liveStats.find(s => s.teamId === t.id);
-        const livePlace = getPlacePts(live);
-        const booyahs = t.prevBooyahs + (live.isBooyah ? 1 : 0);
-        const placePts = t.prevPlace + livePlace;
-        const killPts = t.prevKills + live.kills;
-        const losses = (t.prevLosses || 0) + (live.alive === 0 && !live.isBooyah ? 1 : 0); return { team: t, matches: booyahs + losses, booyahs, losses, placePts, killPts, total: placePts + killPts, latestRank: live.placeRank || 1 };
+        const live = state.liveStats.find(s => s.teamId === t.id) || { kills: 0, alive: 4, placeRank: null, isBooyah: false };
+        const addLive = state.includeLiveInOverall;
+        const livePlace = addLive ? getPlacePts(live) : 0;
+        const booyahs = (t.prevBooyahs || 0) + (addLive && live.isBooyah ? 1 : 0);
+        const placePts = (t.prevPlace || 0) + livePlace;
+        const killPts = (t.prevKills || 0) + (addLive ? live.kills : 0);
+        const losses = (t.prevLosses || 0) + (addLive && live.alive === 0 && !live.isBooyah ? 1 : 0); return { team: t, matches: booyahs + losses, booyahs, losses, placePts, killPts, total: placePts + killPts, latestRank: live.placeRank || 1 };
       }).sort((a, b) => {
         if (b.total !== a.total) return b.total - a.total;
         if (b.booyahs !== a.booyahs) return b.booyahs - a.booyahs;
@@ -1287,11 +1308,26 @@
     }
 
     function renderOverallStandings() {
+      const activeM = matches.find(m => m.id === state.activeMatchId) || matches[0];
+      const tName = (activeM && activeM.tournament) ? activeM.tournament : 'Tournament';
+      const headEl = document.getElementById('overallHeading');
+      if (headEl) headEl.textContent = `${tName} — Overall Points Table`;
+      const subEl = document.getElementById('overallSubheading');
+      if (subEl) subEl.textContent = `Cumulative across ${matches.length} ${matches.length === 1 ? 'Match' : 'Matches'} · Live points auto-added · Tiebreaker: Booyahs → Kills → Latest Placement`;
+      const qualBadge = document.getElementById('overallQualBadge');
+      const qualText = document.getElementById('overallQualText');
+      if (qualBadge && qualText) {
+        qualBadge.classList.toggle('hidden', !state.qualCutoff || state.qualCutoff <= 0);
+        qualText.textContent = state.qualLabel || `Top ${state.qualCutoff} Qualify`;
+      }
+      const adminTitle = document.getElementById('adminControlTitle');
+      if (adminTitle && activeM) adminTitle.textContent = `${activeM.tournament} · ${activeM.title} — Live Control Room`;
+
       const combined = getOverallCombined();
       const tbody = document.getElementById('overallTableBody');
       tbody.innerHTML = combined.map((row, idx) => {
-        const isCutoff = idx === 5;
-        const qualified = idx < 6;
+        const isCutoff = state.qualCutoff > 0 && idx === (state.qualCutoff - 1);
+        const qualified = state.qualCutoff > 0 && idx < state.qualCutoff;
         return `
           <tr class="${isCutoff ? 'border-b-2 border-neutral-700' : ''} hover-row">
             <td class="py-3 pl-4 pr-2 font-mono-num font-bold ${qualified ? 'text-main' : 'text-muted'}">${idx + 1}</td>
@@ -1438,6 +1474,10 @@
       if (stSel && document.activeElement !== stSel) stSel.value = m.status || 'live';
       const pAct = document.getElementById('editPollActive');
       if (pAct) pAct.checked = state.pollActive;
+      const qCut = document.getElementById('editQualCutoff');
+      if (qCut && document.activeElement !== qCut) qCut.value = state.qualCutoff;
+      const qLbl = document.getElementById('editQualLabel');
+      if (qLbl && document.activeElement !== qLbl) qLbl.value = state.qualLabel;
       const pQ = document.getElementById('editPollQuestion');
       if (pQ && document.activeElement !== pQ) pQ.value = state.pollQuestion;
       state.pollOptions.forEach((o, i) => {
@@ -1601,6 +1641,18 @@
         showToast(`BOOYAH awarded to ${team.name}!`);
       }
       syncStatToSupabase(stat);
+      // Auto-finish & auto-save match when Booyah is awarded or only 1 squad remains alive
+      const remainingSquads = state.liveStats.filter(x => x.alive > 0);
+      if (action === 'booyah' || ((action === 'eliminate' || action === 'dropAlive') && remainingSquads.length === 1)) {
+        if (remainingSquads.length === 1 && !remainingSquads[0].isBooyah) {
+          remainingSquads[0].placeRank = 1;
+          remainingSquads[0].isBooyah = true;
+          syncStatToSupabase(remainingSquads[0]);
+        }
+        renderAll();
+        archiveActiveMatch(true);
+        return;
+      }
       renderAll();
     }
 
@@ -1983,8 +2035,14 @@
         });
       });
 
+      const qCutVal = Math.min(12, Math.max(0, Number(document.getElementById('editQualCutoff').value) || 0));
+      const qLblVal = document.getElementById('editQualLabel').value.trim() || (qCutVal > 0 ? `Top ${qCutVal} Qualify` : '');
+      state.qualCutoff = qCutVal;
+      state.qualLabel = qLblVal;
+      matches.forEach(mx => { mx.tournament = newTournament; });
       if (sb) {
-        const { error: e1 } = await sb.from('tournaments').upsert({ id: 'ffws-2026', name: newTournament, stream_url: newStream, status: 'live' });
+        const pollMeta = { active: state.pollActive, question: state.pollQuestion, options: state.pollOptions, qualCutoff: state.qualCutoff, qualLabel: state.qualLabel };
+        const { error: e1 } = await sb.from('tournaments').upsert({ id: 'ffws-2026', name: newTournament, stream_url: newStream, status: 'live', poll_json: pollMeta });
         const { error: e2 } = await sb.from('matches').update({ title: newTitle, status: newStatus }).eq('id', state.activeMatchId);
         const { error: e3 } = await sb.from('teams').upsert(updatedRows);
         if (e1 || e2 || e3) {
@@ -2155,18 +2213,38 @@
       showToast(`Deleted ${delTitle} permanently!`);
     });
 
-    // Archive Current Match Forever
-    document.getElementById('archiveMatchBtn').addEventListener('click', async () => {
+    // Archive Current Match Forever (works both manually AND automatically when a match finishes!)
+    async function archiveActiveMatch(isAuto) {
       const m = matches.find(x => x.id === state.activeMatchId) || matches[0];
+      if (!m) return;
+      if (isAuto && state.matchSnapshots[m.id]) return; // already auto-archived, prevent double-counting
       const snap = JSON.parse(JSON.stringify(state.liveStats));
       const rows = getSortedLiveRows();
       const winner = rows[0];
       m.status = 'completed';
       m.clock = 'Final Result (Saved)';
-      m.summary = `BOOYAH: ${winner.team.name} (${winner.total} pts)`;
+      m.summary = winner ? `BOOYAH: ${winner.team.name} (${winner.total} pts)` : 'Match Completed';
+
+      // Roll this completed match's points into each team's permanent cumulative Overall totals
+      const rolledTeams = [];
+      state.liveStats.forEach(st => {
+        const t = getTeam(st.teamId);
+        if (!t) return;
+        const pPts = getPlacePts(st);
+        t.prevBooyahs = (t.prevBooyahs || 0) + (st.isBooyah ? 1 : 0);
+        t.prevLosses = (t.prevLosses || 0) + (!st.isBooyah ? 1 : 0);
+        t.prevPlace = (t.prevPlace || 0) + pPts;
+        t.prevKills = (t.prevKills || 0) + (st.kills || 0);
+        rolledTeams.push({
+          id: t.id, tournament_id: 'ffws-2026', tag: t.tag, name: t.name, color: t.color,
+          prev_booyahs: t.prevBooyahs, prev_losses: t.prevLosses, prev_place: t.prevPlace, prev_kills: t.prevKills, roster: t.roster
+        });
+      });
       state.matchSnapshots[m.id] = snap;
+      state.includeLiveInOverall = false;
 
       if (sb) {
+        if (rolledTeams.length) await sb.from('teams').upsert(rolledTeams);
         const { error } = await sb.from('matches').upsert({
           id: m.id, tournament_id: 'ffws-2026', title: m.title, map_name: m.map || 'Bermuda',
           status: 'completed', zone_no: state.zone, clock_label: m.clock,
@@ -2174,10 +2252,12 @@
         });
         if (error) return showToast('Archive error: ' + error.message);
       }
-      logAudit(`Archived ${m.title} permanently`);
+      logAudit(`${isAuto ? 'Auto-saved' : 'Archived'} ${m.title} permanently`);
       renderAll();
-      showToast(`${m.title} archived permanently — watchable anytime!`);
-    });
+      showToast(isAuto ? `${m.title} finished — auto-saved & added to Overall Standings!` : `${m.title} archived permanently — watchable anytime!`);
+    }
+
+    document.getElementById('archiveMatchBtn').addEventListener('click', () => archiveActiveMatch(false));
 
     // Create New Match
     document.getElementById('createNewMatchBtn').addEventListener('click', async () => {
@@ -2193,6 +2273,7 @@
       matches.unshift(newMatch);
       state.activeMatchId = newId;
       state.zone = 1;
+      state.includeLiveInOverall = true;
       state.liveStats = initialTeams.map(t => ({ teamId: t.id, alive: 4, kills: 0, placeRank: null, isBooyah: false }));
       if (sb) {
         await sb.from('matches').upsert({
@@ -2293,10 +2374,61 @@
         showToast('Paste (Ctrl+V) or upload a scoreboard screenshot first.');
         return;
       }
-      statusEl.textContent = 'Reading scoreboard with Gemini Vision AI...';
+      const scanMode = (document.getElementById('aiScanMode') && document.getElementById('aiScanMode').value) || 'live';
+      state.aiPendingMode = scanMode;
+      statusEl.textContent = scanMode === 'overall'
+        ? 'Reading Overall Standings Table with Gemini Vision AI...'
+        : 'Reading Live Match HUD with Gemini Vision AI...';
       try {
         const base64 = dataUrl.split(',')[1];
         const mime = dataUrl.split(';')[0].split(':')[1] || 'image/png';
+        if (scanMode === 'overall') {
+          const overallPrompt = `You are reading a Free Fire Esports OVERALL STANDINGS / POINTS TABLE screenshot. Extract EVERY visible team row (up to 12 teams) as ONLY valid JSON: {"isScoreboard": true, "teams": [{"slot": 1, "tag": "RES", "name": "RES", "matches": 6, "booyahs": 2, "placePts": 45, "killPts": 58, "total": 103}]}. Rules: slot is 1..12 top-to-bottom, tag is short 2-6 letter team tag, name is full team name shown, booyahs is wins/booyah count (0 if column missing), matches is matches played (default 1 if missing), placePts is placement points, killPts is elimination/kill points. If total is shown but placePts is missing, compute placePts = max(0, total - killPts). If NO points table is visible, return {"isScoreboard": false, "teams": []}.`;
+          const resO = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: overallPrompt }, { inline_data: { mime_type: mime, data: base64 } }] }],
+              generationConfig: { responseMimeType: 'application/json' }
+            })
+          });
+          const jsonO = await resO.json();
+          if (!resO.ok || jsonO.error) {
+            statusEl.textContent = 'Gemini API Error: ' + (jsonO?.error?.message || `HTTP ${resO.status}`);
+            return;
+          }
+          const parsedO = JSON.parse(jsonO?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
+          if (!parsedO.isScoreboard || !Array.isArray(parsedO.teams) || !parsedO.teams.length) {
+            statusEl.textContent = 'No Overall Standings table detected in this screenshot.';
+            return;
+          }
+          const mappedO = parsedO.teams.slice(0, 12).map((r, idx) => {
+            const teamObj = initialTeams[idx] || initialTeams[0];
+            const cleanTag = String(r.tag || r.name || `T${idx + 1}`).trim().toUpperCase().slice(0, 6);
+            const cleanName = String(r.name || cleanTag).trim().slice(0, 24);
+            const booyahs = Math.max(0, Number(r.booyahs) || 0);
+            const mp = Math.max(booyahs, Number(r.matches) || 1);
+            const killPts = Math.max(0, Number(r.killPts) || 0);
+            const placePts = Math.max(0, Number(r.placePts) || Math.max(0, (Number(r.total) || 0) - killPts));
+            return { teamId: teamObj.id, tag: cleanTag, name: cleanName, booyahs, losses: Math.max(0, mp - booyahs), placePts, killPts };
+          });
+          state.aiPendingRows = mappedO;
+          document.getElementById('aiPreviewTable').innerHTML =
+            '<div class="mb-2 pb-1 border-b border-themed font-bold text-main">OVERALL STANDINGS PREVIEW (Edit if needed, then Apply &amp; Push Live)</div>' +
+            mappedO.map((r, idx) => `
+              <div class="flex items-center justify-between gap-1 py-1 border-b border-themed/50 flex-wrap">
+                <span class="font-bold truncate">#${idx + 1} ${r.name}</span>
+                <div class="flex items-center gap-1.5 text-[10px]">
+                  <label>B <input data-aio-b="${idx}" type="number" min="0" value="${r.booyahs}" class="w-10 px-1 py-0.5 rounded border border-themed surface-card text-main text-center" /></label>
+                  <label>Plc <input data-aio-p="${idx}" type="number" min="0" value="${r.placePts}" class="w-12 px-1 py-0.5 rounded border border-themed surface-card text-main text-center" /></label>
+                  <label>Kill <input data-aio-k="${idx}" type="number" min="0" value="${r.killPts}" class="w-12 px-1 py-0.5 rounded border border-themed surface-card text-main text-center" /></label>
+                </div>
+              </div>
+            `).join('');
+          statusEl.textContent = `Parsed ${mappedO.length} squads for Overall Standings at ${new Date().toLocaleTimeString()}!`;
+          if (autoApply && mappedO.length) await applyAiPendingRows();
+          return;
+        }
         const promptText = `You are an expert Free Fire Esports Observer HUD reader. Inspect EVERY part of this screenshot carefully and return ONLY valid JSON:
 {
   "isScoreboard": true,
@@ -2408,6 +2540,40 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
 
     async function applyAiPendingRows() {
       if (!state.aiPendingRows.length) return showToast('No scanned rows to apply yet.');
+      if (state.aiPendingMode === 'overall') {
+        const teamRows = [];
+        state.aiPendingRows.forEach((r, idx) => {
+          const bEl = document.querySelector(`[data-aio-b="${idx}"]`);
+          const pEl = document.querySelector(`[data-aio-p="${idx}"]`);
+          const kEl = document.querySelector(`[data-aio-k="${idx}"]`);
+          if (bEl) r.booyahs = Math.max(0, Number(bEl.value) || 0);
+          if (pEl) r.placePts = Math.max(0, Number(pEl.value) || 0);
+          if (kEl) r.killPts = Math.max(0, Number(kEl.value) || 0);
+          const team = getTeam(Number(r.teamId));
+          if (!team) return;
+          team.tag = r.tag;
+          team.name = r.name;
+          team.prevBooyahs = r.booyahs;
+          team.prevLosses = r.losses;
+          team.prevPlace = r.placePts;
+          team.prevKills = r.killPts;
+          teamRows.push({
+            id: team.id, tournament_id: 'ffws-2026', tag: team.tag, name: team.name,
+            color: team.color, prev_booyahs: team.prevBooyahs, prev_losses: team.prevLosses,
+            prev_place: team.prevPlace, prev_kills: team.prevKills, roster: team.roster
+          });
+        });
+        state.includeLiveInOverall = false;
+        if (sb && teamRows.length) {
+          const { error } = await sb.from('teams').upsert(teamRows);
+          if (error) return showToast('Overall save error: ' + error.message);
+        }
+        logAudit(`Imported Overall Standings via Screenshot AI (${teamRows.length} squads)`);
+        renderAll();
+        showToast('Overall Standings updated from screenshot & saved!');
+        return;
+      }
+      state.includeLiveInOverall = true;
       state.aiPendingRows.forEach((r, idx) => {
         const kEl = document.querySelector(`[data-ai-kills="${idx}"]`);
         const aEl = document.querySelector(`[data-ai-alive="${idx}"]`);
@@ -2524,6 +2690,12 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       }
       logAudit(`Applied Gemini AI read (${state.aiPendingRows.length} squads${state.aiDetectedZone ? ', Zone ' + state.aiDetectedZone : ''})`);
       renderAll();
+      const aiAliveCount = state.hudTeamsAlive !== null ? state.hudTeamsAlive : state.liveStats.filter(x => x.alive > 0).length;
+      const aiHasBooyah = state.liveStats.some(x => x.isBooyah);
+      if (aiHasBooyah || aiAliveCount === 1) {
+        await archiveActiveMatch(true);
+        return;
+      }
       showToast('AI scoreboard, Alive count, Zone & Fan Poll synced live!');
     }
 
@@ -2585,6 +2757,8 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
           state.pollActive = tourney.poll_json.active !== false;
           if (tourney.poll_json.question) state.pollQuestion = tourney.poll_json.question;
           if (Array.isArray(tourney.poll_json.options)) state.pollOptions = tourney.poll_json.options;
+          if (tourney.poll_json.qualCutoff !== undefined) state.qualCutoff = Number(tourney.poll_json.qualCutoff);
+          if (tourney.poll_json.qualLabel !== undefined) state.qualLabel = tourney.poll_json.qualLabel;
         }
       }
       const { data: dbMatches } = await sb.from('matches').select('*').order('created_at', { ascending: false });
