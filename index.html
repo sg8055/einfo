@@ -731,8 +731,12 @@
                   Auto-Publish validated reads straight to Supabase (with anti-drop sanity check)
                 </label>
                 <label class="inline-flex items-center gap-2 text-xs text-main font-medium cursor-pointer">
-                  <input id="lockKillsAiToggle" type="checkbox" checked class="rounded" />
-                  Keep Existing Kills Fixed (AI auto-fills player names; only Admin changes locked kills)
+                  <input id="autoCreateNextMatchToggle" type="checkbox" checked class="rounded" />
+                  Auto-Create New Match when next lobby starts (keeps Live &amp; Overall updating hands-free)
+                </label>
+                <label class="inline-flex items-center gap-2 text-xs text-main font-medium cursor-pointer">
+                  <input id="lockKillsAiToggle" type="checkbox" class="rounded" />
+                  Keep Existing Kills Fixed (lock kills so only Admin can change them)
                 </label>
               </div>
               <div id="autoWatchStatus" class="text-[11px] font-mono-num text-muted subtle-box border rounded-lg px-3 py-2">Idle — select a YouTube tab or paste a screenshot to begin.</div>
@@ -2598,6 +2602,66 @@
       }
     });
 
+    let isAiBusy = false;
+    let aiCooldownUntil = 0;
+
+    async function callGeminiWithFallback(key, parts) {
+      const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash'];
+      let lastErr = 'Unknown API error';
+      for (const model of models) {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (res.ok && !json.error) {
+          return { ok: true, json, model };
+        }
+        lastErr = json?.error?.message || `HTTP ${res.status}`;
+        if (res.status === 429) {
+          aiCooldownUntil = Date.now() + 15000; // pause 15s on rate limit
+        }
+      }
+      return { ok: false, error: lastErr };
+    }
+
+    async function autoCreateLiveMatchFromAi(mapGuess) {
+      const num = matches.length + 1;
+      const mapName = mapGuess || 'Bermuda';
+      const newId = `m_${Date.now().toString().slice(-5)}`;
+      const tourneyName = (matches[0] && matches[0].tournament) || 'einfo Tournament';
+      const newMatch = {
+        id: newId, tournament: tourneyName, title: `Match ${num} · ${mapName}`,
+        map: mapName, status: 'live', clock: '00:00 elapsed', summary: `Live on ${mapName}`
+      };
+      matches.unshift(newMatch);
+      state.activeMatchId = newId;
+      state.zone = 1;
+      state.hudTeamsAlive = null;
+      state.hudPlayersAlive = null;
+      state.includeLiveInOverall = true;
+      state.liveStats = initialTeams.map(t => ({ teamId: t.id, alive: 4, kills: 0, placeRank: null, isBooyah: false }));
+      state.commentary = [];
+      if (sb) {
+        await sb.from('matches').upsert({
+          id: newId, tournament_id: 'ffws-2026', title: newMatch.title, map_name: mapName,
+          status: 'live', zone_no: 1, clock_label: newMatch.clock, summary: newMatch.summary
+        });
+        await sb.from('match_team_stats').upsert(state.liveStats.map(st => ({
+          match_id: newId, team_id: st.teamId, alive: 4, kills: 0, place_rank: null, is_booyah: false
+        })));
+      }
+      renderAiTargetMatchDropdown();
+      const sel = document.getElementById('aiTargetMatchSelect');
+      if (sel) sel.value = newId;
+      logAudit(`Auto-created ${newMatch.title} from Auto-Watch`);
+      return newId;
+    }
+
     function createRightScoreboardCrop(dataUrl) {
       return new Promise((resolve) => {
         const img = new Image();
@@ -2641,19 +2705,12 @@
         if (scanMode === 'names') {
           const teamHintsN = initialTeams.map(t => `${t.id}:${t.tag}(${t.name})`).join(', ');
           const namesPrompt = `You are reading a Free Fire esports screenshot to extract ONLY TEAM AND PLAYER NAMES (do NOT calculate kills). Look closely at the bottom-left spectated squad box (showing 4 player names), any squad roster table, or visible nameplates/kill-feed. Match the squad to one of these teams: ${teamHintsN}. Return ONLY valid JSON: {"found": true, "teamId": 1, "teamTag": "RNTX", "players": ["Player1", "Player2", "Player3", "Player4"]}. If you see multiple teams/players in a roster table, you may also include "extraTeams": [{"teamId": 2, "players": ["P1","P2","P3","P4"]}]. If no player names are clearly readable, return {"found": false, "players": []}.`;
-          const resN = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: namesPrompt }, { inline_data: { mime_type: mime, data: base64 } }] }],
-              generationConfig: { responseMimeType: 'application/json' }
-            })
-          });
-          const jsonN = await resN.json();
-          if (!resN.ok || jsonN.error) {
-            statusEl.textContent = 'Gemini API Error: ' + (jsonN?.error?.message || `HTTP ${resN.status}`);
+          const callN = await callGeminiWithFallback(key, [{ text: namesPrompt }, { inline_data: { mime_type: mime, data: base64 } }]);
+          if (!callN.ok) {
+            statusEl.textContent = 'Gemini API Error: ' + callN.error;
             return null;
           }
+          const jsonN = callN.json;
           const parsedN = JSON.parse(jsonN?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
           if (!parsedN.found) return null;
           const entries = [];
@@ -2671,19 +2728,12 @@
         }
         if (scanMode === 'overall') {
           const overallPrompt = `You are reading a Free Fire Esports OVERALL STANDINGS / POINTS TABLE screenshot (columns may be named RANK, TEAM, WIN/BOOYAH, POINT/PLACE PTS, KILLS/ELIMS, TOTAL). Read every single digit carefully. Extract ALL visible team rows (up to 12) as ONLY valid JSON: {"isScoreboard": true, "teams": [{"slot": 1, "tag": "RNTX", "name": "RNTX", "matches": 1, "booyahs": 1, "placePts": 45, "killPts": 83, "total": 128}]}. CRITICAL RULES: (1) If WIN / BOOYAH cell is blank or empty, set booyahs = 0. (2) POINT / PLACE column is placePts, KILLS / ELIMS column is killPts. Verify placePts + killPts == total! (3) tag is a short 2-6 char tag, name is the exact team name shown. If NO points table is visible, return {"isScoreboard": false, "teams": []}.`;
-          const resO = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: overallPrompt }, { inline_data: { mime_type: mime, data: base64 } }] }],
-              generationConfig: { responseMimeType: 'application/json' }
-            })
-          });
-          const jsonO = await resO.json();
-          if (!resO.ok || jsonO.error) {
-            statusEl.textContent = 'Gemini API Error: ' + (jsonO?.error?.message || `HTTP ${resO.status}`);
+          const callO = await callGeminiWithFallback(key, [{ text: overallPrompt }, { inline_data: { mime_type: mime, data: base64 } }]);
+          if (!callO.ok) {
+            statusEl.textContent = 'Gemini API Error: ' + callO.error;
             return;
           }
+          const jsonO = callO.json;
           const parsedO = JSON.parse(jsonO?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
           if (!parsedO.isScoreboard || !Array.isArray(parsedO.teams) || !parsedO.teams.length) {
             statusEl.textContent = 'No Overall Standings table detected in this screenshot.';
@@ -2756,20 +2806,12 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         if (croppedBoardBase64) {
           parts.push({ inline_data: { mime_type: 'image/png', data: croppedBoardBase64 } });
         }
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts }],
-            generationConfig: { responseMimeType: 'application/json' }
-          })
-        });
-        const json = await res.json();
-        if (!res.ok || json.error) {
-          const msg = json?.error?.message || `HTTP ${res.status}`;
-          statusEl.textContent = 'Gemini API Error: ' + msg;
+        const callRes = await callGeminiWithFallback(key, parts);
+        if (!callRes.ok) {
+          statusEl.textContent = 'Gemini API Error: ' + callRes.error;
           return;
         }
+        const json = callRes.json;
         const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
         const parsed = JSON.parse(raw);
 
@@ -2902,8 +2944,15 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       }
       state.includeLiveInOverall = true;
       const targetSel = document.getElementById('aiTargetMatchSelect');
-      const targetMatchId = (targetSel && targetSel.value) || state.activeMatchId || (matches[0] && matches[0].id);
-      const targetMatch = matches.find(m => m.id === targetMatchId);
+      let targetMatchId = (targetSel && targetSel.value) || state.activeMatchId || (matches[0] && matches[0].id);
+      let targetMatch = matches.find(m => m.id === targetMatchId);
+      const autoCreateOn = document.getElementById('autoCreateNextMatchToggle') && document.getElementById('autoCreateNextMatchToggle').checked;
+      const incomingAlive = state.aiHudMeta?.teamsAlive ?? state.aiPendingRows.filter(x => Number(x.alive) > 0).length;
+      if (autoCreateOn && state.autoWatchIntervalId && (!targetMatch || targetMatch.status === 'completed') && incomingAlive >= 6) {
+        targetMatchId = await autoCreateLiveMatchFromAi('Bermuda');
+        targetMatch = matches.find(m => m.id === targetMatchId);
+        showToast(`New live lobby detected — auto-created ${targetMatch.title}!`);
+      }
 
       state.aiPendingRows.forEach((r, idx) => {
         const kEl = document.querySelector(`[data-ai-kills="${idx}"]`);
@@ -3125,15 +3174,20 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         btn.textContent = 'Stop Auto-Watch';
         statusEl.textContent = `Auto-Watching selected tab every ${sec}s...`;
 
-        const snapAndRead = () => {
-          if (!video.videoWidth) return;
-          canvas.width = video.videoWidth;
-          canvas.height = video.videoHeight;
-          canvas.getContext('2d').drawImage(video, 0, 0);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
-          setScreenshotPreview(dataUrl);
-          const autoPub = document.getElementById('autoPublishAiToggle').checked;
-          analyzeScreenshotWithGemini(dataUrl, autoPub);
+        const snapAndRead = async () => {
+          if (!video.videoWidth || isAiBusy || Date.now() < aiCooldownUntil) return;
+          isAiBusy = true;
+          try {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+            setScreenshotPreview(dataUrl);
+            const autoPub = document.getElementById('autoPublishAiToggle').checked;
+            await analyzeScreenshotWithGemini(dataUrl, autoPub);
+          } finally {
+            isAiBusy = false;
+          }
         };
         snapAndRead();
         state.autoWatchIntervalId = setInterval(snapAndRead, sec * 1000);
