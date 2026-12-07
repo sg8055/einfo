@@ -175,8 +175,8 @@
         <div class="w-12 h-12 rounded-full subtle-box border mx-auto flex items-center justify-center">
           <i data-lucide="tv-2" class="w-6 h-6 text-muted"></i>
         </div>
-        <h2 class="text-lg font-extrabold text-main">No matches currently live</h2>
-        <p class="text-xs text-muted max-w-md mx-auto">The last match has finished and been saved to Completed. Check final scoreboards, commentary, or overall tournament standings below.</p>
+        <h2 id="emptyStateHeading" class="text-lg font-extrabold text-main">No matches currently live</h2>
+        <p id="emptyStateSubtext" class="text-xs text-muted max-w-md mx-auto">The last match has finished and been saved to Completed. Check final scoreboards, commentary, or overall tournament standings below.</p>
         <div class="flex items-center justify-center gap-2 pt-1 flex-wrap">
           <button id="emptyViewCompletedBtn" class="px-4 py-2 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">View Completed Matches</button>
           <button id="emptyViewOverallBtn" class="px-4 py-2 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Overall Standings</button>
@@ -361,7 +361,7 @@
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div class="lg:col-span-5 surface-card rounded-xl border shadow-sm overflow-hidden">
+        <div id="fraggersCard" class="lg:col-span-5 surface-card rounded-xl border shadow-sm overflow-hidden">
           <div class="p-4 border-b border-themed">
             <h2 class="text-base font-extrabold text-main">Tournament MVP &amp; Top Fraggers</h2>
             <p class="text-xs text-muted mt-0.5">Ranked by total eliminations across 3 matches</p>
@@ -371,7 +371,7 @@
           </div>
         </div>
 
-        <div class="lg:col-span-7 surface-card rounded-xl border shadow-sm p-4">
+        <div id="teamsGridCard" class="lg:col-span-7 surface-card rounded-xl border shadow-sm p-4">
           <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
             <div>
               <h2 class="text-base font-extrabold text-main">Participating Squads (12)</h2>
@@ -599,6 +599,10 @@
               </div>
               <div class="flex items-center gap-2">
                 <label class="inline-flex items-center gap-1.5 text-xs font-bold text-main cursor-pointer subtle-box border px-2.5 py-1.5 rounded-lg">
+                  <input id="editFraggersActive" type="checkbox" checked />
+                  Top Fraggers ON
+                </label>
+                <label class="inline-flex items-center gap-1.5 text-xs font-bold text-main cursor-pointer subtle-box border px-2.5 py-1.5 rounded-lg">
                   <input id="editPollActive" type="checkbox" checked />
                   Poll LIVE
                 </label>
@@ -685,15 +689,19 @@
                   <select id="aiTargetMatchSelect" class="text-[11px] font-bold px-2 py-1 rounded-lg subtle-box border text-main max-w-[160px]"></select>
                   <select id="aiScanMode" class="text-[11px] font-bold px-2 py-1 rounded-lg subtle-box border text-main">
                     <option value="live">Mode: Match Scoreboard</option>
+                    <option value="names">Mode: Player Names Only (No Kills)</option>
                     <option value="overall">Mode: Overall Standings</option>
                   </select>
                 </div>
               </div>
               <div id="pasteDropZone" tabindex="0" class="subtle-box border-2 border-dashed border-themed rounded-xl p-4 text-center cursor-pointer hover:opacity-85 transition">
                 <div class="text-xs font-bold text-main">Click here &amp; press Ctrl + V to paste scoreboard</div>
-                <div class="text-[11px] text-muted mt-1">Or upload any YouTube / WhatsApp scoreboard image</div>
-                <input id="screenshotFileInput" type="file" accept="image/*" class="hidden" />
-                <button id="triggerUploadBtn" type="button" class="mt-2.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-neutral-800 text-white">Choose Image File</button>
+                <div class="text-[11px] text-muted mt-1">Or select up to 12 screenshots at once (batch auto-fill!)</div>
+                <input id="screenshotFileInput" type="file" accept="image/*" multiple class="hidden" />
+                <div class="mt-2.5 flex items-center justify-center gap-2 flex-wrap">
+                  <button id="triggerUploadBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-neutral-800 text-white">Choose 1&ndash;12 Images</button>
+                  <span id="batchQueueBadge" class="hidden text-[11px] font-mono-num font-bold subtle-box border px-2 py-1 rounded-lg text-main">0 images queued</span>
+                </div>
               </div>
               <img id="screenshotPreviewImg" class="hidden w-full max-h-40 object-contain rounded-lg border border-themed" alt="Screenshot preview" />
               <button id="runVisionAiBtn" class="w-full py-2 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">Read Scoreboard with Gemini AI</button>
@@ -717,10 +725,16 @@
                   <button id="startAutoWatchBtn" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">Start Auto-Watch</button>
                 </div>
               </div>
-              <label class="inline-flex items-center gap-2 text-xs text-main font-medium cursor-pointer">
-                <input id="autoPublishAiToggle" type="checkbox" class="rounded" />
-                Auto-Publish validated reads straight to Supabase (with anti-drop sanity check)
-              </label>
+              <div class="flex flex-col gap-1.5">
+                <label class="inline-flex items-center gap-2 text-xs text-main font-medium cursor-pointer">
+                  <input id="autoPublishAiToggle" type="checkbox" class="rounded" />
+                  Auto-Publish validated reads straight to Supabase (with anti-drop sanity check)
+                </label>
+                <label class="inline-flex items-center gap-2 text-xs text-main font-medium cursor-pointer">
+                  <input id="lockKillsAiToggle" type="checkbox" checked class="rounded" />
+                  Keep Existing Kills Fixed (AI auto-fills player names; only Admin changes locked kills)
+                </label>
+              </div>
               <div id="autoWatchStatus" class="text-[11px] font-mono-num text-muted subtle-box border rounded-lg px-3 py-2">Idle — select a YouTube tab or paste a screenshot to begin.</div>
             </div>
 
@@ -970,6 +984,7 @@
         } catch (e) { return new Set(); }
       })(),
       pollActive: true,
+      fraggersActive: true,
       pollQuestion: 'Who takes the Booyah?',
       qualCutoff: 6,
       qualLabel: 'Top 6 Qualify',
@@ -1017,6 +1032,7 @@
       autoWatchStream: null,
       autoWatchIntervalId: null,
       lastScreenshotDataUrl: null,
+      queuedScreenshots: [],
       playerStats: initialTeams.flatMap((t, ti) => t.roster.map((ign, pi) => ({
         id: `t${t.id}_p${pi + 1}`,
         teamId: t.id,
@@ -1189,6 +1205,18 @@
       const noLiveEl = document.getElementById('noLiveMatchBanner');
       const activeWrap = document.getElementById('activeMatchContainer');
       if (!activeMatch) {
+        const eh = document.getElementById('emptyStateHeading');
+        const es = document.getElementById('emptyStateSubtext');
+        if (state.matchFilter === 'upcoming') {
+          if (eh) eh.textContent = 'No upcoming events';
+          if (es) es.textContent = 'Pre-scheduled matches will appear here automatically once added by the admin.';
+        } else if (state.matchFilter === 'completed') {
+          if (eh) eh.textContent = 'No completed matches yet';
+          if (es) es.textContent = 'Finished matches will be archived here permanently.';
+        } else {
+          if (eh) eh.textContent = 'No matches currently live';
+          if (es) es.textContent = 'Check final scoreboards under Completed or view Overall Standings.';
+        }
         if (noLiveEl) noLiveEl.classList.remove('hidden');
         if (activeWrap) activeWrap.classList.add('hidden');
         return;
@@ -1455,7 +1483,7 @@
     function renderH2H() {
       const selA = document.getElementById('h2hTeamA');
       const selB = document.getElementById('h2hTeamB');
-      const opts = initialTeams.map(t => `<option value="${t.id}">${t.tag} — ${t.name}</option>`).join('');
+      const opts = initialTeams.map(t => `<option value="${t.id}">${t.tag}</option>`).join('');
       selA.innerHTML = opts;
       selB.innerHTML = opts;
       selA.value = String(state.h2hA);
@@ -1499,6 +1527,14 @@
 
     function renderFraggersAndTeams() {
       renderH2H();
+      const fCard = document.getElementById('fraggersCard');
+      const tCard = document.getElementById('teamsGridCard');
+      if (fCard && tCard) {
+        fCard.classList.toggle('hidden', !state.fraggersActive);
+        tCard.className = state.fraggersActive
+          ? 'lg:col-span-7 surface-card rounded-xl border shadow-sm p-4'
+          : 'lg:col-span-12 surface-card rounded-xl border shadow-sm p-4';
+      }
       const topPlayers = [...state.playerStats].sort((a, b) => (b.kills - a.kills) || (b.knocks - a.knocks) || (b.damage - a.damage)).slice(0, 10);
       document.getElementById('fraggersList').innerHTML = topPlayers.map((p, idx) => {
         const tm = getTeam(p.teamId);
@@ -1620,6 +1656,8 @@
       if (stSel && document.activeElement !== stSel) stSel.value = m.status || 'live';
       const pAct = document.getElementById('editPollActive');
       if (pAct) pAct.checked = state.pollActive;
+      const fAct = document.getElementById('editFraggersActive');
+      if (fAct) fAct.checked = state.fraggersActive;
       const qCut = document.getElementById('editQualCutoff');
       if (qCut && document.activeElement !== qCut) qCut.value = state.qualCutoff;
       const qLbl = document.getElementById('editQualLabel');
@@ -1981,7 +2019,7 @@
         }
         if (state.matchFilter === 'upcoming') {
           const upM = matches.find(m => m.status === 'upcoming');
-          if (upM) state.activeMatchId = upM.id;
+          state.activeMatchId = upM ? upM.id : null;
           state.activeView = 'live';
           renderAll();
           return;
@@ -2216,7 +2254,9 @@
       state.qualLabel = qLblVal;
       matches.forEach(mx => { mx.tournament = newTournament; });
       if (sb) {
-        const pollMeta = { active: state.pollActive, question: state.pollQuestion, options: state.pollOptions, qualCutoff: state.qualCutoff, qualLabel: state.qualLabel };
+        const fActEl2 = document.getElementById('editFraggersActive');
+      if (fActEl2) state.fraggersActive = fActEl2.checked;
+      const pollMeta = { active: state.pollActive, fraggersActive: state.fraggersActive, question: state.pollQuestion, options: state.pollOptions, qualCutoff: state.qualCutoff, qualLabel: state.qualLabel };
         const { error: e1 } = await sb.from('tournaments').upsert({ id: 'ffws-2026', name: newTournament, stream_url: newStream, status: 'live', poll_json: pollMeta });
         const { error: e2 } = await sb.from('matches').update({ title: newTitle, status: newStatus }).eq('id', state.activeMatchId);
         const { error: e3 } = await sb.from('teams').upsert(updatedRows);
@@ -2519,12 +2559,23 @@
       document.getElementById('screenshotFileInput').click();
     });
 
-    document.getElementById('screenshotFileInput').addEventListener('change', (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => setScreenshotPreview(reader.result);
-      reader.readAsDataURL(file);
+    document.getElementById('screenshotFileInput').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []).slice(0, 12);
+      if (!files.length) return;
+      const readOne = (f) => new Promise((res) => {
+        const rd = new FileReader();
+        rd.onload = () => res(rd.result);
+        rd.readAsDataURL(f);
+      });
+      const dataUrls = await Promise.all(files.map(readOne));
+      state.queuedScreenshots = dataUrls;
+      setScreenshotPreview(dataUrls[0]);
+      const badge = document.getElementById('batchQueueBadge');
+      if (badge) {
+        badge.textContent = `${dataUrls.length} ${dataUrls.length === 1 ? 'image' : 'images'} queued`;
+        badge.classList.remove('hidden');
+      }
+      showToast(`Loaded ${dataUrls.length} screenshot${dataUrls.length > 1 ? 's' : ''} — click "Read Scoreboard with Gemini AI"!`);
     });
 
     document.addEventListener('paste', (e) => {
@@ -2536,6 +2587,8 @@
           const file = item.getAsFile();
           const reader = new FileReader();
           reader.onload = () => {
+            state.queuedScreenshots = [reader.result];
+            const bq = document.getElementById('batchQueueBadge'); if (bq) bq.classList.add('hidden');
             setScreenshotPreview(reader.result);
             showToast('Screenshot pasted! Click "Read Scoreboard with Gemini AI".');
           };
@@ -2585,6 +2638,37 @@
       try {
         const base64 = dataUrl.split(',')[1];
         const mime = dataUrl.split(';')[0].split(':')[1] || 'image/png';
+        if (scanMode === 'names') {
+          const teamHintsN = initialTeams.map(t => `${t.id}:${t.tag}(${t.name})`).join(', ');
+          const namesPrompt = `You are reading a Free Fire esports screenshot to extract ONLY TEAM AND PLAYER NAMES (do NOT calculate kills). Look closely at the bottom-left spectated squad box (showing 4 player names), any squad roster table, or visible nameplates/kill-feed. Match the squad to one of these teams: ${teamHintsN}. Return ONLY valid JSON: {"found": true, "teamId": 1, "teamTag": "RNTX", "players": ["Player1", "Player2", "Player3", "Player4"]}. If you see multiple teams/players in a roster table, you may also include "extraTeams": [{"teamId": 2, "players": ["P1","P2","P3","P4"]}]. If no player names are clearly readable, return {"found": false, "players": []}.`;
+          const resN = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: namesPrompt }, { inline_data: { mime_type: mime, data: base64 } }] }],
+              generationConfig: { responseMimeType: 'application/json' }
+            })
+          });
+          const jsonN = await resN.json();
+          if (!resN.ok || jsonN.error) {
+            statusEl.textContent = 'Gemini API Error: ' + (jsonN?.error?.message || `HTTP ${resN.status}`);
+            return null;
+          }
+          const parsedN = JSON.parse(jsonN?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
+          if (!parsedN.found) return null;
+          const entries = [];
+          if (parsedN.teamId && Array.isArray(parsedN.players) && parsedN.players.length) {
+            entries.push({ teamId: Number(parsedN.teamId), teamTag: parsedN.teamTag || '', players: parsedN.players.slice(0, 4) });
+          }
+          if (Array.isArray(parsedN.extraTeams)) {
+            parsedN.extraTeams.forEach(et => {
+              if (et.teamId && Array.isArray(et.players) && et.players.length) {
+                entries.push({ teamId: Number(et.teamId), teamTag: et.teamTag || '', players: et.players.slice(0, 4) });
+              }
+            });
+          }
+          return entries;
+        }
         if (scanMode === 'overall') {
           const overallPrompt = `You are reading a Free Fire Esports OVERALL STANDINGS / POINTS TABLE screenshot (columns may be named RANK, TEAM, WIN/BOOYAH, POINT/PLACE PTS, KILLS/ELIMS, TOTAL). Read every single digit carefully. Extract ALL visible team rows (up to 12) as ONLY valid JSON: {"isScoreboard": true, "teams": [{"slot": 1, "tag": "RNTX", "name": "RNTX", "matches": 1, "booyahs": 1, "placePts": 45, "killPts": 83, "total": 128}]}. CRITICAL RULES: (1) If WIN / BOOYAH cell is blank or empty, set booyahs = 0. (2) POINT / PLACE column is placePts, KILLS / ELIMS column is killPts. Verify placePts + killPts == total! (3) tag is a short 2-6 char tag, name is the exact team name shown. If NO points table is visible, return {"isScoreboard": false, "teams": []}.`;
           const resO = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
@@ -2656,8 +2740,9 @@ EXACT FREE FIRE HUD LOCATIONS TO READ:
    - Read all 12 rows top-to-bottom.
    - CRITICAL FOR "alive" (0 to 4): EVERY row always draws 4 vertical bar slots under ALIVE, even when the whole squad is DEAD! Dead/eliminated squads have 4 DARK/FADED/BROWN-GREY bars and dim grey text — you MUST output alive = 0 for them (NEVER 4)! ONLY bright glowing YELLOW/ORANGE bars with bright white team text count as alive players.
    - Cross-check: The number of teams with alive > 0 should match the top-right Flag icon ("teamsAlive"), and the sum of alive across all teams should match the top-right Person icon ("playersAlive")!
-5. PLAYER NAMES ("detectedPlayers"):
-   - Read any clearly visible player IGNs from the Kill Feed banner (e.g. "RNTX·VINCENT", "NKG.Mani7") AND any floating 3D player nameplates on the map (e.g. "NG.ANUBHAV"). Match each IGN to its teamTag prefix when clear (e.g. "RNTX", "NKG", "NG"). Set gotKill: true ONLY for the killer in the Kill Feed banner.
+5. PLAYER NAMES ("detectedPlayers") — ESPECIALLY BOTTOM-LEFT SPECTATED SQUAD BOX:
+   - Look at the BOTTOM-LEFT corner HUD box showing the currently spectated squad's 4 player names (with HP bars / kills). Extract ALL 4 player IGNs from that bottom-left squad box and match them to their teamTag (using the team logo/prefix or matching team in the right board).
+   - Also read player IGNs from the top-right Kill Feed banner (e.g. "RNTX·VINCENT", "NKG.Mani7") and floating 3D nameplates. Set gotKill: true ONLY for the killer in the Kill Feed banner, or include "playerKills" if clearly shown in the bottom-left box.
 If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboard": false, "teams": []}.`;
 
         const targetSelEl = document.getElementById('aiTargetMatchSelect');
@@ -2746,6 +2831,42 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
 
     async function applyAiPendingRows() {
       if (!state.aiPendingRows.length) return showToast('No scanned rows to apply yet.');
+      if (state.aiPendingMode === 'names') {
+        const teamRows = [];
+        const playerRows = [];
+        state.aiPendingRows.forEach(r => {
+          const team = getTeam(Number(r.teamId));
+          if (!team || !Array.isArray(r.players)) return;
+          r.players.slice(0, 4).forEach((ign, idx) => {
+            if (!ign) return;
+            team.roster[idx] = ign;
+            const tPlayers = state.playerStats.filter(p => p.teamId === team.id);
+            if (tPlayers[idx]) {
+              tPlayers[idx].ign = ign;
+              playerRows.push({
+                id: tPlayers[idx].id, team_id: team.id, ign,
+                kills: tPlayers[idx].kills || 0, knocks: tPlayers[idx].knocks || 0,
+                damage: tPlayers[idx].damage || 0, mvps: tPlayers[idx].mvps || 0,
+                wins: tPlayers[idx].wins || 0, losses: tPlayers[idx].losses || 0,
+                updated_at: new Date().toISOString()
+              });
+            }
+          });
+          teamRows.push({
+            id: team.id, tournament_id: 'ffws-2026', tag: team.tag, name: team.name,
+            color: team.color, prev_booyahs: team.prevBooyahs, prev_losses: team.prevLosses || 0,
+            prev_place: team.prevPlace, prev_kills: team.prevKills, roster: team.roster
+          });
+        });
+        if (sb) {
+          if (teamRows.length) await sb.from('teams').upsert(teamRows);
+          if (playerRows.length) await sb.from('player_stats').upsert(playerRows);
+        }
+        logAudit(`Auto-filled player names for ${teamRows.length} squads (kills untouched)`);
+        renderAll();
+        showToast(`Saved player names for ${teamRows.length} squads — kills untouched!`);
+        return;
+      }
       if (state.aiPendingMode === 'overall') {
         const teamRows = [];
         state.aiPendingRows.forEach((r, idx) => {
@@ -2809,7 +2930,10 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         }
         const cur = targetStats.find(s => s.teamId === Number(r.teamId));
         if (!cur) continue;
-        cur.kills = Number(r.kills);
+        const lockKills = document.getElementById('lockKillsAiToggle') && document.getElementById('lockKillsAiToggle').checked;
+        if (!lockKills || cur.kills === 0) {
+          cur.kills = Number(r.kills);
+        }
         cur.alive = Number(r.alive);
         cur.placeRank = r.placeRank ? Number(r.placeRank) : (cur.alive === 0 ? (cur.placeRank || 12) : null);
         cur.isBooyah = cur.placeRank === 1;
@@ -2862,7 +2986,12 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
             if (targetP) targetP.ign = ign;
           }
           if (targetP) {
-            if (dp.gotKill && isNewKillFeed) targetP.kills = (targetP.kills || 0) + 1;
+            const lockKillsP = document.getElementById('lockKillsAiToggle') && document.getElementById('lockKillsAiToggle').checked;
+            if ((!lockKillsP || targetP.kills === 0) && dp.playerKills !== undefined && !Number.isNaN(Number(dp.playerKills))) {
+              targetP.kills = Math.max(targetP.kills || 0, Number(dp.playerKills));
+            } else if (dp.gotKill && isNewKillFeed && (!lockKillsP || targetP.kills === 0)) {
+              targetP.kills = (targetP.kills || 0) + 1;
+            }
             const idxInTeam = teamPlayers.indexOf(targetP);
             if (idxInTeam >= 0 && idxInTeam < 4) team.roster[idxInTeam] = targetP.ign;
             updatedPlayers.push({
@@ -2931,8 +3060,42 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       showToast('AI scoreboard, Alive count, Zone & Fan Poll synced live!');
     }
 
-    document.getElementById('runVisionAiBtn').addEventListener('click', () => {
-      analyzeScreenshotWithGemini(state.lastScreenshotDataUrl, false);
+    document.getElementById('runVisionAiBtn').addEventListener('click', async () => {
+      const scanMode = (document.getElementById('aiScanMode') && document.getElementById('aiScanMode').value) || 'live';
+      const batch = state.queuedScreenshots.length ? state.queuedScreenshots : (state.lastScreenshotDataUrl ? [state.lastScreenshotDataUrl] : []);
+      if (!batch.length) return showToast('Select 1 to 12 screenshots or paste one first.');
+
+      if (scanMode === 'names') {
+        state.aiPendingMode = 'names';
+        const statusEl = document.getElementById('autoWatchStatus');
+        const collected = new Map();
+        for (let i = 0; i < batch.length; i++) {
+          statusEl.textContent = `Reading player names from screenshot ${i + 1} of ${batch.length}...`;
+          setScreenshotPreview(batch[i]);
+          const entries = await analyzeScreenshotWithGemini(batch[i], false);
+          if (Array.isArray(entries)) {
+            entries.forEach(en => {
+              const cleanPlayers = en.players.map(x => String(x || '').trim()).filter(Boolean).slice(0, 4);
+              if (cleanPlayers.length) {
+                collected.set(en.teamId, { teamId: en.teamId, players: cleanPlayers });
+              }
+            });
+          }
+        }
+        const rows = Array.from(collected.values());
+        state.aiPendingRows = rows;
+        document.getElementById('aiPreviewTable').innerHTML = rows.length
+          ? '<div class="mb-2 pb-1 border-b border-themed font-bold text-main">PLAYER NAMES PREVIEW (No Kills Changed — Click Apply &amp; Push Live)</div>' +
+            rows.map(r => {
+              const tm = getTeam(r.teamId);
+              return `<div class="py-1 border-b border-themed/50"><strong>#${r.teamId} ${tm ? tm.tag : ''}</strong>: ${r.players.join(', ')}</div>`;
+            }).join('')
+          : 'No player names detected in the uploaded screenshots.';
+        statusEl.textContent = `Batch complete: extracted player names for ${rows.length} squads from ${batch.length} screenshot(s)!`;
+        return;
+      }
+
+      analyzeScreenshotWithGemini(batch[batch.length - 1], false);
     });
     document.getElementById('applyAiResultBtn').addEventListener('click', applyAiPendingRows);
 
@@ -2987,6 +3150,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         state.streamUrl = tourney.stream_url || '';
         if (tourney.poll_json) {
           state.pollActive = tourney.poll_json.active !== false;
+          if (tourney.poll_json.fraggersActive !== undefined) state.fraggersActive = tourney.poll_json.fraggersActive !== false;
           if (tourney.poll_json.question) state.pollQuestion = tourney.poll_json.question;
           if (Array.isArray(tourney.poll_json.options)) state.pollOptions = tourney.poll_json.options;
           if (tourney.poll_json.qualCutoff !== undefined) state.qualCutoff = Number(tourney.poll_json.qualCutoff);
@@ -3195,6 +3359,8 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
 
     document.getElementById('savePollBtn').addEventListener('click', async () => {
       state.pollActive = document.getElementById('editPollActive').checked;
+      const fActEl = document.getElementById('editFraggersActive');
+      if (fActEl) state.fraggersActive = fActEl.checked;
       state.pollQuestion = document.getElementById('editPollQuestion').value.trim() || state.pollQuestion;
       const newOpts = [1,2,3,4].map(i => {
         const label = document.getElementById(`editPollOpt${i}`).value.trim() || `Option ${i}`;
@@ -3203,7 +3369,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       });
       state.pollOptions = newOpts;
       state.pollVoted = null;
-      const pollPayload = { active: state.pollActive, question: state.pollQuestion, options: state.pollOptions };
+      const pollPayload = { active: state.pollActive, fraggersActive: state.fraggersActive, question: state.pollQuestion, options: state.pollOptions, qualCutoff: state.qualCutoff, qualLabel: state.qualLabel };
       if (sb) {
         const { error } = await sb.from('tournaments').update({ poll_json: pollPayload }).eq('id', 'ffws-2026');
         if (error) return showToast('Poll save error: ' + error.message);
