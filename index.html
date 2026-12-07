@@ -1107,23 +1107,18 @@
       document.getElementById('matchTitle').textContent = activeMatch.title;
       document.getElementById('matchClockBadge').textContent = activeMatch.clock;
 
+      const shownTeams = state.hudTeamsAlive !== null ? state.hudTeamsAlive : aliveSquads;
+      const shownPlayers = state.hudPlayersAlive !== null ? state.hudPlayersAlive : alivePlayers;
       if (activeMatch.status === 'upcoming') {
         document.getElementById('statTeamsAlive').textContent = '12 / 12';
         document.getElementById('statPlayersAlive').textContent = '48 / 48';
         document.getElementById('statZone').textContent = 'Lobby';
-        document.getElementById('statLeader').textContent = 'Starts in 35m';
-      } else if (activeMatch.status === 'completed') {
-        document.getElementById('statTeamsAlive').textContent = '1 / 12';
-        document.getElementById('statPlayersAlive').textContent = '3 / 48';
-        document.getElementById('statZone').textContent = 'Final';
-        document.getElementById('statLeader').textContent = 'NOVA (28 pts)';
+        document.getElementById('statLeader').textContent = 'Upcoming';
       } else {
-        const shownTeams = state.hudTeamsAlive !== null ? state.hudTeamsAlive : aliveSquads;
-        const shownPlayers = state.hudPlayersAlive !== null ? state.hudPlayersAlive : alivePlayers;
         document.getElementById('statTeamsAlive').textContent = `${shownTeams} / 12`;
         document.getElementById('statPlayersAlive').textContent = `${shownPlayers} / 48`;
-        document.getElementById('statZone').textContent = `Zone ${state.zone}`;
-        document.getElementById('statLeader').textContent = `${leader.team.tag} (${leader.total} pts)`;
+        document.getElementById('statZone').textContent = activeMatch.status === 'completed' ? `Final (Zone ${state.zone})` : `Zone ${state.zone}`;
+        document.getElementById('statLeader').textContent = leader ? `${leader.team.tag} (${leader.total} pts)` : '--';
       }
 
       const tbody = document.getElementById('liveTableBody');
@@ -2278,7 +2273,7 @@ EXACT FREE FIRE HUD LOCATIONS TO READ:
    - The FIRST number (e.g. 4 in "4/8") is the current Safe Zone -> put integer in "zone" (or null if not visible).
 4. RIGHT-SIDE SCOREBOARD ("TEAM | ELIMS | ALIVE"):
    - Read all 12 rows top-to-bottom.
-   - CRITICAL FOR "alive" (0 to 4): Under ALIVE there are 4 vertical bars per team. Count ONLY the BRIGHT YELLOW / GOLD bars! Dark, grey, or faded bars are DEAD players. If a team row is dark/dimmed and has NO bright yellow bars, you MUST set alive = 0!
+   - CRITICAL FOR "alive" (0 to 4): EVERY row always draws 4 vertical bar slots under ALIVE, even when the whole squad is DEAD! Dead/eliminated squads have 4 DARK/FADED/BROWN-GREY bars and dim grey text — you MUST output alive = 0 for them (NEVER 4)! ONLY bright glowing YELLOW/ORANGE bars with bright white team text count as alive players.
    - Cross-check: The number of teams with alive > 0 should match the top-right Flag icon ("teamsAlive"), and the sum of alive across all teams should match the top-right Person icon ("playersAlive")!
 5. PLAYER NAMES ("detectedPlayers"):
    - Read any clearly visible player IGNs from the Kill Feed banner (e.g. "RNTX·VINCENT", "NKG.Mani7") AND any floating 3D player nameplates on the map (e.g. "NG.ANUBHAV"). Match each IGN to its teamTag prefix when clear (e.g. "RNTX", "NKG", "NG"). Set gotKill: true ONLY for the killer in the Kill Feed banner.
@@ -2392,7 +2387,8 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       if (sb && Object.keys(matchUpdate).length) {
         await sb.from('matches').update(matchUpdate).eq('id', state.activeMatchId);
       }
-      const isNewKillFeed = Boolean(meta.killFeed && meta.killFeed !== state.lastKillFeedText);
+      const latestCommEn = state.commentary[0] ? state.commentary[0].en : '';
+      const isNewKillFeed = Boolean(meta.killFeed && meta.killFeed !== state.lastKillFeedText && meta.killFeed !== latestCommEn);
       if (isNewKillFeed) {
         state.lastKillFeedText = meta.killFeed;
         const hiFeed = `${meta.killFeed} (Live Kill Feed)`;
