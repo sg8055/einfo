@@ -514,6 +514,30 @@
             </div>
           </div>
 
+          <!-- Pre-Schedule Upcoming Match -->
+          <div class="pt-4 border-t border-themed space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h4 class="text-xs font-extrabold text-main uppercase">Pre-Schedule Upcoming Match</h4>
+                <p class="text-[11px] text-muted">Schedule future matches with date &amp; time — fans see them under Upcoming, and they auto-flip to LIVE at start time.</p>
+              </div>
+              <button id="scheduleMatchBtn" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition shrink-0">
+                + Schedule Match
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input id="schedMatchTitle" type="text" placeholder="Match Title (e.g. Match 4 · Purgatory)" class="text-xs px-3 py-2 rounded-lg subtle-box border text-main" />
+              <select id="schedMatchMap" class="text-xs font-semibold px-3 py-2 rounded-lg subtle-box border text-main">
+                <option value="Bermuda">Map: Bermuda</option>
+                <option value="Purgatory">Map: Purgatory</option>
+                <option value="Alpine">Map: Alpine</option>
+                <option value="Kalahari">Map: Kalahari</option>
+                <option value="NeXTerra">Map: NeXTerra</option>
+              </select>
+              <input id="schedMatchTime" type="datetime-local" class="text-xs font-mono-num px-3 py-2 rounded-lg subtle-box border text-main" />
+            </div>
+          </div>
+
           <!-- Fan Poll Live Control -->
           <div class="pt-4 border-t border-themed space-y-3">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1062,9 +1086,10 @@
             ? '<span class="text-[10px] font-bold text-neutral-300">UPCOMING</span>'
             : '<span class="text-[10px] font-bold text-neutral-300">COMPLETED</span>';
 
-        const subline = m.id === 'm3'
+        const cleanSummary = (m.summary || '').split(' | ')[0];
+        const subline = (m.id === state.activeMatchId && m.status === 'live')
           ? `${aliveSquads}/12 Alive · Zone ${state.zone} · #1 ${leader.team.tag} (${leader.total} pts)`
-          : m.summary;
+          : cleanSummary;
 
         return `
           <button data-match="${m.id}" class="match-card text-left min-w-[250px] max-w-[270px] rounded-xl p-3 border transition shrink-0 ${isActive ? 'bg-neutral-800 border-neutral-200 ring-1 ring-white/40' : 'bg-neutral-800/70 border-neutral-700 hover:border-neutral-500'}">
@@ -1127,7 +1152,7 @@
         const expanded = state.expandedTeamId === row.teamId;
         const dots = Array.from({ length: 4 }, (_, i) => {
           const on = i < row.alive;
-          return `<span class="inline-block w-2.5 h-2.5 rounded-full ${on ? (state.darkMode ? 'bg-neutral-200' : 'bg-neutral-800') : 'bg-neutral-300/60'}"></span>`;
+          return `<span class="inline-block w-2.5 h-2.5 rounded-full ${on ? (state.darkMode ? 'bg-white' : 'bg-neutral-900') : 'bg-neutral-300/45 opacity-45'}"></span>`;
         }).join('');
 
         const statusTag = row.isBooyah
@@ -1160,7 +1185,7 @@
         ` : '';
 
         return `
-          <tr data-expand="${row.teamId}" class="expand-row cursor-pointer hover-row transition ${eliminated ? 'opacity-65' : ''}">
+          <tr data-expand="${row.teamId}" class="expand-row cursor-pointer hover-row transition ${eliminated ? 'opacity-45 subtle-box' : ''}">
             <td class="py-2.5 pl-4 pr-2 font-mono-num font-bold ${idx === 0 ? 'text-main' : 'text-muted'}">${idx + 1}</td>
             <td class="py-2.5 px-2">
               <div class="flex items-center gap-2">
@@ -2236,6 +2261,27 @@
       }
     });
 
+    function createRightScoreboardCrop(dataUrl) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const sx = Math.floor(img.width * 0.68);
+          const sw = img.width - sx;
+          const sy = Math.floor(img.height * 0.14);
+          const sh = Math.floor(img.height * 0.84);
+          const c = document.createElement('canvas');
+          c.width = sw * 2;
+          c.height = sh * 2;
+          const ctx = c.getContext('2d');
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+          resolve(c.toDataURL('image/png').split(',')[1]);
+        };
+        img.onerror = () => resolve(null);
+        img.src = dataUrl;
+      });
+    }
+
     async function analyzeScreenshotWithGemini(dataUrl, autoApply) {
       const key = (document.getElementById('geminiKeyInput').value || loadSavedGeminiKey()).trim();
       const statusEl = document.getElementById('autoWatchStatus');
@@ -2279,11 +2325,19 @@ EXACT FREE FIRE HUD LOCATIONS TO READ:
    - Read any clearly visible player IGNs from the Kill Feed banner (e.g. "RNTX·VINCENT", "NKG.Mani7") AND any floating 3D player nameplates on the map (e.g. "NG.ANUBHAV"). Match each IGN to its teamTag prefix when clear (e.g. "RNTX", "NKG", "NG"). Set gotKill: true ONLY for the killer in the Kill Feed banner.
 If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboard": false, "teams": []}.`;
 
+        const croppedBoardBase64 = await createRightScoreboardCrop(dataUrl);
+        const parts = [
+          { text: promptText + ' NOTE: Image 1 is the full screen (use it for top-right Flag/Person/Clock/KillFeed and top-left Zone). Image 2 is a 2x ZOOMED close-up of the right-side TEAM|ELIMS|ALIVE board — ALWAYS use Image 2 to count the exact bright yellow vs dark grey ALIVE bars for every single row (e.g. bright yellow bars = alive, dark faded bars = dead). Never guess top-down 4,4,4,4 — inspect each row individually in Image 2!' },
+          { inline_data: { mime_type: mime, data: base64 } }
+        ];
+        if (croppedBoardBase64) {
+          parts.push({ inline_data: { mime_type: 'image/png', data: croppedBoardBase64 } });
+        }
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            contents: [{ parts: [{ text: promptText }, { inline_data: { mime_type: mime, data: base64 } }] }],
+            contents: [{ parts }],
             generationConfig: { responseMimeType: 'application/json' }
           })
         });
@@ -2332,7 +2386,15 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
 
         const hudSummary = `<div class="mb-2 pb-2 border-b border-themed text-main">HUD: <strong>${state.aiHudMeta.teamsAlive ?? '-'} Teams</strong> | <strong>${state.aiHudMeta.playersAlive ?? '-'} Players</strong> | <strong>Zone ${state.aiHudMeta.zone ?? '-'}</strong> | <strong>${state.aiHudMeta.matchClock ?? '--:--'}</strong>${state.aiHudMeta.killFeed ? `<br/>Kill Feed: <strong>${state.aiHudMeta.killFeed}</strong>` : ''}</div>`;
         document.getElementById('aiPreviewTable').innerHTML = mapped.length
-          ? hudSummary + mapped.map(r => `<div>#${r.teamId} <strong>${r.tag}</strong> — Kills: <strong>${r.kills}</strong> | Alive: <strong>${r.alive}/4</strong> | Rank: <strong>${r.placeRank || '-'}</strong></div>`).join('')
+          ? hudSummary + mapped.map((r, idx) => `
+              <div class="flex items-center justify-between gap-2 py-1 border-b border-themed/50">
+                <span class="truncate">#${r.teamId} <strong>${r.tag}</strong></span>
+                <div class="flex items-center gap-2 shrink-0">
+                  <label class="text-[10px]">Kills <input data-ai-kills="${idx}" type="number" min="0" value="${r.kills}" class="w-12 px-1 py-0.5 rounded border border-themed surface-card text-main text-center" /></label>
+                  <label class="text-[10px]">Alive <input data-ai-alive="${idx}" type="number" min="0" max="4" value="${r.alive}" class="w-10 px-1 py-0.5 rounded border border-themed surface-card text-main text-center" /></label>
+                </div>
+              </div>
+            `).join('')
           : 'No teams parsed.';
 
         statusEl.textContent = `Parsed ${mapped.length} squads cleanly at ${new Date().toLocaleTimeString()}!`;
@@ -2346,6 +2408,12 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
 
     async function applyAiPendingRows() {
       if (!state.aiPendingRows.length) return showToast('No scanned rows to apply yet.');
+      state.aiPendingRows.forEach((r, idx) => {
+        const kEl = document.querySelector(`[data-ai-kills="${idx}"]`);
+        const aEl = document.querySelector(`[data-ai-alive="${idx}"]`);
+        if (kEl) r.kills = Math.max(0, Number(kEl.value) || 0);
+        if (aEl) r.alive = Math.min(4, Math.max(0, Number(aEl.value) || 0));
+      });
       pushHistory();
       const teamUpdates = [];
       for (const r of state.aiPendingRows) {
@@ -2600,6 +2668,92 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         .subscribe();
     }
 
+
+
+    function formatScheduleLabel(isoStr) {
+      const dt = new Date(isoStr);
+      if (Number.isNaN(dt.getTime())) return 'Scheduled';
+      return dt.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+
+    document.getElementById('scheduleMatchBtn').addEventListener('click', async () => {
+      const titleInput = document.getElementById('schedMatchTitle');
+      const mapVal = document.getElementById('schedMatchMap').value || 'Bermuda';
+      const timeVal = document.getElementById('schedMatchTime').value;
+      const num = matches.length + 1;
+      const title = (titleInput.value || '').trim() || `Match ${num} · ${mapVal}`;
+      if (!timeVal) return showToast('Pick a start date and time first.');
+
+      const iso = new Date(timeVal).toISOString();
+      const label = formatScheduleLabel(iso);
+      const newId = `m_${Date.now().toString().slice(-5)}`;
+      const tourneyName = (matches[0] && matches[0].tournament) || 'einfo Tournament';
+
+      const scheduledMatch = {
+        id: newId,
+        tournament: tourneyName,
+        title,
+        map: mapVal,
+        status: 'upcoming',
+        clock: `Starts ${label}`,
+        summary: `Scheduled · ${label}`,
+        scheduledAt: iso
+      };
+      matches.unshift(scheduledMatch);
+
+      if (sb) {
+        const { error } = await sb.from('matches').upsert({
+          id: newId,
+          tournament_id: 'ffws-2026',
+          title,
+          map_name: mapVal,
+          status: 'upcoming',
+          zone_no: 1,
+          clock_label: `Starts ${label}`,
+          summary: `Scheduled · ${label} | ${iso}`
+        });
+        if (error) return showToast('Schedule error: ' + error.message);
+        await sb.from('match_team_stats').upsert(initialTeams.map(t => ({
+          match_id: newId, team_id: t.id, alive: 4, kills: 0, place_rank: null, is_booyah: false
+        })));
+      }
+      titleInput.value = '';
+      logAudit(`Pre-scheduled ${title} for ${label}`);
+      renderAll();
+      showToast(`Scheduled ${title} for ${label}!`);
+    });
+
+    // Check pre-scheduled matches every 30s and auto-flip to LIVE when kickoff arrives
+    function checkScheduledMatches() {
+      const now = Date.now();
+      let changed = false;
+      matches.forEach(m => {
+        if (m.status !== 'upcoming') return;
+        let iso = m.scheduledAt;
+        if (!iso && m.summary && m.summary.includes(' | ')) {
+          iso = m.summary.split(' | ')[1].trim();
+          m.scheduledAt = iso;
+        }
+        if (!iso) return;
+        const target = new Date(iso).getTime();
+        if (Number.isNaN(target)) return;
+        const diffMin = Math.ceil((target - now) / 60000);
+        if (diffMin <= 0) {
+          m.status = 'live';
+          m.clock = '00:00 elapsed';
+          m.summary = `Live on ${m.map || 'Bermuda'}`;
+          changed = true;
+          if (sb && state.currentAdmin) {
+            sb.from('matches').update({ status: 'live', clock_label: m.clock, summary: m.summary }).eq('id', m.id);
+          }
+        } else if (diffMin <= 60) {
+          m.clock = `Starts in ${diffMin}m`;
+          changed = true;
+        }
+      });
+      if (changed) renderAll();
+    }
+    setInterval(checkScheduledMatches, 30000);
 
     // Secret Admin Device Unlock (#admin URL or Ctrl+Shift+A) — fans never see the lock icon
     function checkAdminDeviceUnlock() {
