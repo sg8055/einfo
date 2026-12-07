@@ -210,21 +210,21 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4">
-          <div class="subtle-box rounded-lg p-3 border">
-            <div class="text-[11px] font-semibold text-muted uppercase">Teams Alive</div>
+        <div id="liveTelemetryBar" class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4">
+          <div id="boxTeamsAlive" class="subtle-box rounded-lg p-3 border">
+            <div id="lblTeamsAlive" class="text-[11px] font-semibold text-muted uppercase">Teams Alive</div>
             <div id="statTeamsAlive" class="text-lg font-extrabold font-mono-num text-main mt-0.5">--</div>
           </div>
-          <div class="subtle-box rounded-lg p-3 border">
-            <div class="text-[11px] font-semibold text-muted uppercase">Players Alive</div>
+          <div id="boxPlayersAlive" class="subtle-box rounded-lg p-3 border">
+            <div id="lblPlayersAlive" class="text-[11px] font-semibold text-muted uppercase">Players Alive</div>
             <div id="statPlayersAlive" class="text-lg font-extrabold font-mono-num text-main mt-0.5">--</div>
           </div>
-          <div class="subtle-box rounded-lg p-3 border">
-            <div class="text-[11px] font-semibold text-muted uppercase">Safe Zone</div>
+          <div id="boxSafeZone" class="subtle-box rounded-lg p-3 border">
+            <div id="lblSafeZone" class="text-[11px] font-semibold text-muted uppercase">Safe Zone</div>
             <div id="statZone" class="text-lg font-extrabold font-mono-num text-main mt-0.5">--</div>
           </div>
           <div class="subtle-box rounded-lg p-3 border">
-            <div class="text-[11px] font-semibold text-muted uppercase">Current Leader</div>
+            <div id="lblLeader" class="text-[11px] font-semibold text-muted uppercase">Current Leader</div>
             <div id="statLeader" class="text-lg font-extrabold text-main mt-0.5 truncate">--</div>
           </div>
         </div>
@@ -261,7 +261,7 @@
                 <tr class="subtle-box border-b border-themed text-[11px] font-bold text-muted uppercase">
                   <th class="py-2.5 pl-4 pr-2 w-10">#</th>
                   <th class="py-2.5 px-2">Squad</th>
-                  <th class="py-2.5 px-2">Alive</th>
+                  <th id="liveTableAliveTh" class="py-2.5 px-2">Alive</th>
                   <th class="py-2.5 px-2 text-right">Kills</th>
                   <th class="py-2.5 px-2 text-right">Place</th>
                   <th class="py-2.5 pl-2 pr-4 text-right">Total</th>
@@ -1233,6 +1233,22 @@
       document.getElementById('matchTitle').textContent = activeMatch.title;
       document.getElementById('matchClockBadge').textContent = activeMatch.clock;
 
+      const boxTeams = document.getElementById('boxTeamsAlive');
+      const boxPlayers = document.getElementById('boxPlayersAlive');
+      const boxZone = document.getElementById('boxSafeZone');
+      const lblLeader = document.getElementById('lblLeader');
+      const aliveTh = document.getElementById('liveTableAliveTh');
+      const tableHeading = document.querySelector('#liveTableCard h2');
+      const tableSub = document.querySelector('#liveTableCard p');
+
+      if (boxTeams) boxTeams.classList.toggle('hidden', isCompleted);
+      if (boxPlayers) boxPlayers.classList.toggle('hidden', isCompleted);
+      if (boxZone) boxZone.classList.toggle('hidden', isCompleted);
+      if (aliveTh) aliveTh.classList.toggle('hidden', isCompleted);
+      if (lblLeader) lblLeader.textContent = isCompleted ? 'Match Winner' : 'Current Leader';
+      if (tableHeading) tableHeading.textContent = isCompleted ? 'Final 12-Team Standings' : 'Live 12-Team Standings';
+      if (tableSub) tableSub.textContent = isCompleted ? 'Final match result · Tap any squad for player stats' : 'Tap any squad to inspect all 4 players · Auto-sorted by FFWS rules';
+
       const shownTeams = state.hudTeamsAlive !== null ? state.hudTeamsAlive : aliveSquads;
       const shownPlayers = state.hudPlayersAlive !== null ? state.hudPlayersAlive : alivePlayers;
       if (activeMatch.status === 'upcoming') {
@@ -1243,13 +1259,13 @@
       } else {
         document.getElementById('statTeamsAlive').textContent = `${shownTeams} / 12`;
         document.getElementById('statPlayersAlive').textContent = `${shownPlayers} / 48`;
-        document.getElementById('statZone').textContent = activeMatch.status === 'completed' ? `Final (Zone ${state.zone})` : `Zone ${state.zone}`;
+        document.getElementById('statZone').textContent = `Zone ${state.zone}`;
         document.getElementById('statLeader').textContent = leader ? `${leader.team.tag} (${leader.total} pts)` : '--';
       }
 
       const tbody = document.getElementById('liveTableBody');
       tbody.innerHTML = rows.map((row, idx) => {
-        const eliminated = row.alive === 0;
+        const eliminated = !isCompleted && row.alive === 0;
         const expanded = state.expandedTeamId === row.teamId;
         const dots = Array.from({ length: 4 }, (_, i) => {
           const on = i < row.alive;
@@ -1300,7 +1316,7 @@
                 </div>
               </div>
             </td>
-            <td class="py-2.5 px-2"><div class="flex items-center gap-1" title="${row.alive} of 4 players alive">${dots}</div></td>
+            ${isCompleted ? '' : `<td class="py-2.5 px-2"><div class="flex items-center gap-1" title="${row.alive} of 4 players alive">${dots}</div></td>`}
             <td class="py-2.5 px-2 text-right font-mono-num font-semibold text-main">${row.kills}</td>
             <td class="py-2.5 px-2 text-right font-mono-num text-muted">${row.placePts}</td>
             <td class="py-2.5 pl-2 pr-4 text-right font-mono-num font-extrabold text-main">${row.total}</td>
@@ -1639,17 +1655,23 @@
       const selTeam = getTeam(state.selectedTeamId);
       document.getElementById('selectedSquadLabel').textContent = `Selected: #${selTeam.id} ${selTeam.tag} (${selTeam.name})`;
 
+      const activeM = state.activeMatchId ? matches.find(m => m.id === state.activeMatchId) : null;
+      const isCompletedAdmin = activeM && activeM.status === 'completed';
+      const activeStatsForAdmin = getActiveMatchStats();
       const grid = document.getElementById('scorerSquadGrid');
-      grid.innerHTML = state.liveStats.map((s, i) => {
+      grid.innerHTML = activeStatsForAdmin.map((s, i) => {
         const team = getTeam(s.teamId);
         const selected = s.teamId === state.selectedTeamId;
-        const eliminated = s.alive === 0;
+        const eliminated = !isCompletedAdmin && s.alive === 0;
         const keyLabel = SLOT_KEYS[i];
+        const statusTxt = isCompletedAdmin
+          ? (s.isBooyah ? 'BOOYAH' : (s.placeRank ? `#${s.placeRank} FINAL` : 'COMPLETED'))
+          : (s.isBooyah ? 'BOOYAH' : eliminated ? `#${s.placeRank} OUT` : `${s.alive}/4 Alive`);
         return `
           <button data-select-team="${team.id}" class="scorer-card text-left p-3 rounded-xl border-2 transition ${selected ? 'border-neutral-800 subtle-box shadow-sm' : eliminated ? 'border-themed subtle-box opacity-60' : 'border-themed surface-card'}">
             <div class="flex items-center justify-between gap-1 mb-1">
               <span class="text-[10px] font-mono-num font-bold px-1.5 py-0.5 rounded bg-neutral-800 text-white">Key ${keyLabel}</span>
-              <span class="text-[11px] font-mono-num font-bold ${eliminated ? 'text-muted' : 'text-main'}">${s.isBooyah ? 'BOOYAH' : eliminated ? `#${s.placeRank} OUT` : `${s.alive}/4 Alive`}</span>
+              <span class="text-[11px] font-mono-num font-bold ${eliminated ? 'text-muted' : 'text-main'}">${statusTxt}</span>
             </div>
             <div class="font-bold text-sm text-main truncate">${team.tag} · ${team.name}</div>
             <div class="text-xs font-mono-num text-muted mt-1">Kills: <strong class="text-main">${s.kills}</strong> &middot; Pts: <strong class="text-main">${s.kills + getPlacePts(s)}</strong></div>
@@ -2607,9 +2629,12 @@ EXACT FREE FIRE HUD LOCATIONS TO READ:
    - Read any clearly visible player IGNs from the Kill Feed banner (e.g. "RNTX·VINCENT", "NKG.Mani7") AND any floating 3D player nameplates on the map (e.g. "NG.ANUBHAV"). Match each IGN to its teamTag prefix when clear (e.g. "RNTX", "NKG", "NG"). Set gotKill: true ONLY for the killer in the Kill Feed banner.
 If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboard": false, "teams": []}.`;
 
-        const croppedBoardBase64 = await createRightScoreboardCrop(dataUrl);
+        const targetSelEl = document.getElementById('aiTargetMatchSelect');
+        const targetM = targetSelEl ? matches.find(m => m.id === targetSelEl.value) : null;
+        const isTargetCompleted = targetM && targetM.status === 'completed';
+        const croppedBoardBase64 = isTargetCompleted ? null : await createRightScoreboardCrop(dataUrl);
         const parts = [
-          { text: promptText + ' NOTE: Image 1 is the full screen (use it for top-right Flag/Person/Clock/KillFeed and top-left Zone). Image 2 is a 2x ZOOMED close-up of the right-side TEAM|ELIMS|ALIVE board — ALWAYS use Image 2 to count the exact bright yellow vs dark grey ALIVE bars for every single row (e.g. bright yellow bars = alive, dark faded bars = dead). Never guess top-down 4,4,4,4 — inspect each row individually in Image 2!' },
+          { text: promptText + ' ALSO NOTE: If the image is a full-screen or vertical END-OF-MATCH / OVERALL STANDINGS table (not a live gameplay HUD), STILL extract all visible teams with placeRank = 1..12, kills = elimination/kill points, and alive = 0 (set isScoreboard = true!).' + (croppedBoardBase64 ? ' Image 2 is a 2x ZOOMED close-up of the right-side TEAM|ELIMS|ALIVE board — use Image 2 to count bright yellow vs dark grey ALIVE bars.' : '') },
           { inline_data: { mime_type: mime, data: base64 } }
         ];
         if (croppedBoardBase64) {
