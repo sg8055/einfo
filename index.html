@@ -101,7 +101,7 @@
         <button id="alertsBtn" class="flex items-center gap-1.5 text-xs font-semibold bg-white/15 hover:bg-white/25 px-2.5 py-1.5 rounded-lg transition">
           <i data-lucide="bell" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">Alerts</span>
-          <span id="alertCountBadge" class="bg-white text-neutral-900 text-[10px] font-bold px-1.5 rounded-full">1</span>
+          <span id="alertCountBadge" class="bg-white text-neutral-900 text-[10px] font-bold px-1.5 rounded-full">0</span>
         </button>
         <button id="adminAccessBtn" class="hidden p-2 rounded-lg bg-white/10 hover:bg-white/20 transition" title="Admin Login (/admin)" aria-label="Admin Login">
           <i data-lucide="lock" class="w-4 h-4"></i>
@@ -528,6 +528,9 @@
               <button id="deleteMatchBtn" class="px-3 py-2 rounded-lg text-xs font-bold bg-neutral-900 hover:bg-neutral-700 text-white border border-neutral-700 transition">
                 Delete Current Match
               </button>
+              <button id="saveTeamsAndMatchBtn" class="px-4 py-2 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">
+                Save All Teams &amp; Match
+              </button>
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
@@ -618,9 +621,7 @@
               <h3 class="text-sm font-extrabold text-main">Edit 12 Real Squads (Slots 1&ndash;12)</h3>
               <p class="text-xs text-muted">Type your real team tag, squad name, and 4 player names separated by commas, then click Save.</p>
             </div>
-            <button id="saveTeamsAndMatchBtn" class="px-4 py-2 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">
-              Save All Teams &amp; Match
-            </button>
+
           </div>
           <div id="editTeamsList" class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <!-- Populated by JS -->
@@ -962,7 +963,12 @@
       ],
       liveStats: createInitialLiveStats(),
       history: [],
-      followedTeams: new Set([1]),
+      followedTeams: (() => {
+        try {
+          const saved = localStorage.getItem('einfo_followed_teams');
+          return saved ? new Set(JSON.parse(saved)) : new Set();
+        } catch (e) { return new Set(); }
+      })(),
       pollActive: true,
       pollQuestion: 'Who takes the Booyah?',
       qualCutoff: 6,
@@ -1389,9 +1395,10 @@
     }
 
     function getOverallCombined() {
+      const hasLiveMatch = matches.some(m => m.status === 'live');
       return initialTeams.map(t => {
         const live = state.liveStats.find(s => s.teamId === t.id) || { kills: 0, alive: 4, placeRank: null, isBooyah: false };
-        const addLive = state.includeLiveInOverall;
+        const addLive = hasLiveMatch && state.includeLiveInOverall;
         const livePlace = addLive ? getPlacePts(live) : 0;
         const booyahs = (t.prevBooyahs || 0) + (addLive && live.isBooyah ? 1 : 0);
         const placePts = (t.prevPlace || 0) + livePlace;
@@ -1551,6 +1558,7 @@
             state.followedTeams.add(id);
             showToast(`Live alerts on for ${getTeam(id).name}!`);
           }
+          try { localStorage.setItem('einfo_followed_teams', JSON.stringify([...state.followedTeams])); } catch (e) {}
           document.getElementById('alertCountBadge').textContent = state.followedTeams.size;
           renderFraggersAndTeams();
           if (window.lucide) lucide.createIcons();
@@ -1823,6 +1831,8 @@
     }
 
     function renderAll() {
+      const ab = document.getElementById('alertCountBadge');
+      if (ab) ab.textContent = state.followedTeams.size;
       renderTheme();
       renderAdminChrome();
       renderNav();
@@ -1955,6 +1965,27 @@
     document.querySelectorAll('.filter-pill').forEach(btn => {
       btn.addEventListener('click', () => {
         state.matchFilter = btn.dataset.filter;
+        if (state.matchFilter === 'live') {
+          const liveM = matches.find(m => m.status === 'live');
+          state.activeMatchId = liveM ? liveM.id : null;
+          state.activeView = 'live';
+          renderAll();
+          return;
+        }
+        if (state.matchFilter === 'completed') {
+          const compM = matches.find(m => m.status === 'completed');
+          if (compM) state.activeMatchId = compM.id;
+          state.activeView = 'live';
+          renderAll();
+          return;
+        }
+        if (state.matchFilter === 'upcoming') {
+          const upM = matches.find(m => m.status === 'upcoming');
+          if (upM) state.activeMatchId = upM.id;
+          state.activeView = 'live';
+          renderAll();
+          return;
+        }
         renderMatchStrip();
       });
     });
@@ -2555,8 +2586,8 @@
         const base64 = dataUrl.split(',')[1];
         const mime = dataUrl.split(';')[0].split(':')[1] || 'image/png';
         if (scanMode === 'overall') {
-          const overallPrompt = `You are reading a Free Fire Esports OVERALL STANDINGS / POINTS TABLE screenshot. Extract EVERY visible team row (up to 12 teams) as ONLY valid JSON: {"isScoreboard": true, "teams": [{"slot": 1, "tag": "RES", "name": "RES", "matches": 6, "booyahs": 2, "placePts": 45, "killPts": 58, "total": 103}]}. Rules: slot is 1..12 top-to-bottom, tag is short 2-6 letter team tag, name is full team name shown, booyahs is wins/booyah count (0 if column missing), matches is matches played (default 1 if missing), placePts is placement points, killPts is elimination/kill points. If total is shown but placePts is missing, compute placePts = max(0, total - killPts). If NO points table is visible, return {"isScoreboard": false, "teams": []}.`;
-          const resO = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`, {
+          const overallPrompt = `You are reading a Free Fire Esports OVERALL STANDINGS / POINTS TABLE screenshot (columns may be named RANK, TEAM, WIN/BOOYAH, POINT/PLACE PTS, KILLS/ELIMS, TOTAL). Read every single digit carefully. Extract ALL visible team rows (up to 12) as ONLY valid JSON: {"isScoreboard": true, "teams": [{"slot": 1, "tag": "RNTX", "name": "RNTX", "matches": 1, "booyahs": 1, "placePts": 45, "killPts": 83, "total": 128}]}. CRITICAL RULES: (1) If WIN / BOOYAH cell is blank or empty, set booyahs = 0. (2) POINT / PLACE column is placePts, KILLS / ELIMS column is killPts. Verify placePts + killPts == total! (3) tag is a short 2-6 char tag, name is the exact team name shown. If NO points table is visible, return {"isScoreboard": false, "teams": []}.`;
+          const resO = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -2640,7 +2671,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         if (croppedBoardBase64) {
           parts.push({ inline_data: { mime_type: 'image/png', data: croppedBoardBase64 } });
         }
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`, {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
