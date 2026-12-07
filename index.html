@@ -914,6 +914,10 @@
       ],
       matchSnapshots: {},
       aiPendingRows: [],
+      aiHudMeta: null,
+      hudTeamsAlive: null,
+      hudPlayersAlive: null,
+      lastKillFeedText: '',
       autoWatchStream: null,
       autoWatchIntervalId: null,
       lastScreenshotDataUrl: null,
@@ -1114,8 +1118,10 @@
         document.getElementById('statZone').textContent = 'Final';
         document.getElementById('statLeader').textContent = 'NOVA (28 pts)';
       } else {
-        document.getElementById('statTeamsAlive').textContent = `${aliveSquads} / 12`;
-        document.getElementById('statPlayersAlive').textContent = `${alivePlayers} / 48`;
+        const shownTeams = state.hudTeamsAlive !== null ? state.hudTeamsAlive : aliveSquads;
+        const shownPlayers = state.hudPlayersAlive !== null ? state.hudPlayersAlive : alivePlayers;
+        document.getElementById('statTeamsAlive').textContent = `${shownTeams} / 12`;
+        document.getElementById('statPlayersAlive').textContent = `${shownPlayers} / 48`;
         document.getElementById('statZone').textContent = `Zone ${state.zone}`;
         document.getElementById('statLeader').textContent = `${leader.team.tag} (${leader.total} pts)`;
       }
@@ -1935,7 +1941,13 @@
         if (pEl) t.prevPlace = Math.max(0, Number(pEl.value) || 0);
         if (rosterEl) {
           const r = rosterEl.value.split(',').map(x => x.trim()).filter(Boolean);
-          if (r.length) t.roster = r.slice(0, 4);
+          if (r.length) {
+            t.roster = r.slice(0, 4);
+            const tPlayers = state.playerStats.filter(p => p.teamId === t.id);
+            t.roster.forEach((ignName, idx) => {
+              if (tPlayers[idx]) tPlayers[idx].ign = ignName;
+            });
+          }
         }
         updatedRows.push({
           id: t.id,
@@ -1968,6 +1980,8 @@
     document.getElementById('startFreshMatchBtn').addEventListener('click', async () => {
       pushHistory();
       state.zone = 1;
+      state.hudTeamsAlive = null;
+      state.hudPlayersAlive = null;
       delete state.matchSnapshots[state.activeMatchId];
       const activeM = matches.find(m => m.id === state.activeMatchId);
       if (activeM) {
@@ -1999,6 +2013,8 @@
     document.getElementById('resetAllStatsZeroBtn').addEventListener('click', async () => {
       pushHistory();
       state.zone = 1;
+      state.hudTeamsAlive = null;
+      state.hudPlayersAlive = null;
       delete state.matchSnapshots[state.activeMatchId];
       state.liveStats = initialTeams.map(t => ({
         teamId: t.id, alive: 4, kills: 0, placeRank: null, isBooyah: false
@@ -2240,7 +2256,33 @@
       try {
         const base64 = dataUrl.split(',')[1];
         const mime = dataUrl.split(';')[0].split(':')[1] || 'image/png';
-        const promptText = `You are reading a Free Fire / Battle Royale esports broadcast screenshot (often showing a live team list overlay on the right/left side with team tags, 4 alive bars/dots, and kill counts, OR a full end-of-match standings table). Look closely even if the overlay is small. If NO team list or scoreboard is visible anywhere in the image, return {"isScoreboard": false, "teams": []}. Otherwise extract EVERY visible team row (up to 12 teams) as ONLY valid JSON: {"isScoreboard": true, "teams": [{"slot": 1, "tag": "TEAM", "kills": 5, "alive": 4, "placeRank": null}]}. Rules: slot is 1..12 in top-to-bottom order, tag is the exact short team name/tag shown on screen, alive is 0..4 (count bright/active bars or icons; 0 if crossed out/eliminated), kills is integer >= 0, placeRank is integer 1..12 if eliminated or end-of-match else null.`;
+        const promptText = `You are an expert Free Fire Esports Observer HUD reader. Inspect EVERY part of this screenshot carefully and return ONLY valid JSON:
+{
+  "isScoreboard": true,
+  "matchClock": "14:05",
+  "teamsAlive": 6,
+  "playersAlive": 21,
+  "zone": 4,
+  "killFeed": "RNTX·VINCENT eliminated NKG.Mani7",
+  "detectedPlayers": [{"teamTag": "RNTX", "ign": "RNTX·VINCENT", "gotKill": true}, {"teamTag": "NKG", "ign": "NKG.Mani7", "gotKill": false}, {"teamTag": "NG", "ign": "NG.ANUBHAV", "gotKill": false}],
+  "teams": [{"slot": 1, "tag": "NBE", "kills": 10, "alive": 2, "placeRank": null}]
+}
+EXACT FREE FIRE HUD LOCATIONS TO READ:
+1. TOP-RIGHT HUD BAR:
+   - Stopwatch icon (e.g. "14:05") -> put in "matchClock" (or null if not visible).
+   - Flag icon (e.g. "6") -> exact number of ALIVE TEAMS -> put integer in "teamsAlive".
+   - Mini person/man icon (e.g. "21") -> exact number of ALIVE PLAYERS -> put integer in "playersAlive".
+2. TOP-RIGHT KILL FEED BANNER (just below the top-right bar, e.g. "RNTX·VINCENT [gun] NKG.Mani7"):
+   - Put a clean sentence like "RNTX·VINCENT eliminated NKG.Mani7" in "killFeed" (or null if no kill feed banner is visible).
+3. TOP-LEFT UNDER MINIMAP (circle icon with fraction like "4/8" next to "Safe Zone"):
+   - The FIRST number (e.g. 4 in "4/8") is the current Safe Zone -> put integer in "zone" (or null if not visible).
+4. RIGHT-SIDE SCOREBOARD ("TEAM | ELIMS | ALIVE"):
+   - Read all 12 rows top-to-bottom.
+   - CRITICAL FOR "alive" (0 to 4): Under ALIVE there are 4 vertical bars per team. Count ONLY the BRIGHT YELLOW / GOLD bars! Dark, grey, or faded bars are DEAD players. If a team row is dark/dimmed and has NO bright yellow bars, you MUST set alive = 0!
+   - Cross-check: The number of teams with alive > 0 should match the top-right Flag icon ("teamsAlive"), and the sum of alive across all teams should match the top-right Person icon ("playersAlive")!
+5. PLAYER NAMES ("detectedPlayers"):
+   - Read any clearly visible player IGNs from the Kill Feed banner (e.g. "RNTX·VINCENT", "NKG.Mani7") AND any floating 3D player nameplates on the map (e.g. "NG.ANUBHAV"). Match each IGN to its teamTag prefix when clear (e.g. "RNTX", "NKG", "NG"). Set gotKill: true ONLY for the killer in the Kill Feed banner.
+If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboard": false, "teams": []}.`;
 
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`, {
           method: 'POST',
@@ -2282,9 +2324,20 @@
           mapped.push({ teamId: matchTeam.id, tag: cleanTag, kills: k, alive: a, placeRank: pr });
         });
 
+        state.aiHudMeta = {
+          zone: (parsed.zone && Number(parsed.zone) >= 1 && Number(parsed.zone) <= 8) ? Number(parsed.zone) : null,
+          teamsAlive: (parsed.teamsAlive !== null && parsed.teamsAlive !== undefined && !Number.isNaN(Number(parsed.teamsAlive))) ? Number(parsed.teamsAlive) : null,
+          playersAlive: (parsed.playersAlive !== null && parsed.playersAlive !== undefined && !Number.isNaN(Number(parsed.playersAlive))) ? Number(parsed.playersAlive) : null,
+          matchClock: parsed.matchClock ? String(parsed.matchClock).trim() : null,
+          killFeed: parsed.killFeed ? String(parsed.killFeed).trim() : null,
+          detectedPlayers: Array.isArray(parsed.detectedPlayers) ? parsed.detectedPlayers : []
+        };
+        state.aiDetectedZone = state.aiHudMeta.zone;
         state.aiPendingRows = mapped;
+
+        const hudSummary = `<div class="mb-2 pb-2 border-b border-themed text-main">HUD: <strong>${state.aiHudMeta.teamsAlive ?? '-'} Teams</strong> | <strong>${state.aiHudMeta.playersAlive ?? '-'} Players</strong> | <strong>Zone ${state.aiHudMeta.zone ?? '-'}</strong> | <strong>${state.aiHudMeta.matchClock ?? '--:--'}</strong>${state.aiHudMeta.killFeed ? `<br/>Kill Feed: <strong>${state.aiHudMeta.killFeed}</strong>` : ''}</div>`;
         document.getElementById('aiPreviewTable').innerHTML = mapped.length
-          ? mapped.map(r => `<div>#${r.teamId} <strong>${r.tag}</strong> — Kills: <strong>${r.kills}</strong> | Alive: <strong>${r.alive}/4</strong> | Rank: <strong>${r.placeRank || '-'}</strong></div>`).join('')
+          ? hudSummary + mapped.map(r => `<div>#${r.teamId} <strong>${r.tag}</strong> — Kills: <strong>${r.kills}</strong> | Alive: <strong>${r.alive}/4</strong> | Rank: <strong>${r.placeRank || '-'}</strong></div>`).join('')
           : 'No teams parsed.';
 
         statusEl.textContent = `Parsed ${mapped.length} squads cleanly at ${new Date().toLocaleTimeString()}!`;
@@ -2319,12 +2372,95 @@
         cur.isBooyah = cur.placeRank === 1;
         await syncStatToSupabase(cur);
       }
+      const meta = state.aiHudMeta || {};
+      const matchUpdate = {};
+      if (meta.zone) {
+        state.zone = meta.zone;
+        matchUpdate.zone_no = state.zone;
+      }
+      if (meta.matchClock) {
+        const activeM = matches.find(m => m.id === state.activeMatchId);
+        if (activeM) activeM.clock = `${meta.matchClock} elapsed`;
+        matchUpdate.clock_label = `${meta.matchClock} elapsed`;
+      }
+      if (meta.teamsAlive !== null && meta.teamsAlive !== undefined) {
+        state.hudTeamsAlive = meta.teamsAlive;
+      }
+      if (meta.playersAlive !== null && meta.playersAlive !== undefined) {
+        state.hudPlayersAlive = meta.playersAlive;
+      }
+      if (sb && Object.keys(matchUpdate).length) {
+        await sb.from('matches').update(matchUpdate).eq('id', state.activeMatchId);
+      }
+      const isNewKillFeed = Boolean(meta.killFeed && meta.killFeed !== state.lastKillFeedText);
+      if (isNewKillFeed) {
+        state.lastKillFeedText = meta.killFeed;
+        const hiFeed = `${meta.killFeed} (Live Kill Feed)`;
+        addAutoCommentary('Kill Feed', 'dark', meta.killFeed, hiFeed);
+        await syncCommentaryToSupabase('Kill Feed', 'dark', meta.killFeed, hiFeed);
+      }
+      // Auto-populate detected real player names into squad rosters & player_stats
+      if (Array.isArray(meta.detectedPlayers) && meta.detectedPlayers.length) {
+        const placeholderNames = new Set(['Aarav','RohanX','Vex','Kira','Zayn','Maverick','Daksh','Ryder','Blaze','Nikhil','SniperZ','Onyx','Kabir','Pulse','Yash','Volt','Dev','Phantom','Ritik','Ace','Arjun','Ghost','Sagar','Neo','Harsh','Pyro','Tejas','Kunal','Vikram','Rex','Manav','Iron','Ankit','Gale','Pranav','Sky','Rishi','Zero','Varun','Apex','Sahil','Vandal','Aadi','Kage','Ishaan','Flare','Om','Spark','Player 1','Player 2','Player 3','Player 4']);
+        const updatedPlayers = [];
+        meta.detectedPlayers.forEach(dp => {
+          const ign = String(dp.ign || '').trim();
+          const tTag = String(dp.teamTag || '').trim().toUpperCase();
+          if (!ign || !tTag) return;
+          const team = initialTeams.find(t => t.tag.toUpperCase() === tTag || t.name.toUpperCase() === tTag);
+          if (!team) return;
+          const teamPlayers = state.playerStats.filter(p => p.teamId === team.id);
+          let targetP = teamPlayers.find(p => p.ign.toLowerCase() === ign.toLowerCase());
+          if (!targetP) {
+            targetP = teamPlayers.find(p => placeholderNames.has(p.ign));
+            if (targetP) targetP.ign = ign;
+          }
+          if (targetP) {
+            if (dp.gotKill && isNewKillFeed) targetP.kills = (targetP.kills || 0) + 1;
+            const idxInTeam = teamPlayers.indexOf(targetP);
+            if (idxInTeam >= 0 && idxInTeam < 4) team.roster[idxInTeam] = targetP.ign;
+            updatedPlayers.push({
+              id: targetP.id, team_id: targetP.teamId, ign: targetP.ign, kills: targetP.kills,
+              knocks: targetP.knocks, damage: targetP.damage, mvps: targetP.mvps,
+              wins: targetP.wins, losses: targetP.losses, updated_at: new Date().toISOString()
+            });
+            if (!teamUpdates.some(u => u.id === team.id)) {
+              teamUpdates.push({
+                id: team.id, tournament_id: 'ffws-2026', tag: team.tag, name: team.name,
+                color: team.color, prev_booyahs: team.prevBooyahs, prev_losses: team.prevLosses || 0,
+                prev_place: team.prevPlace, prev_kills: team.prevKills, roster: team.roster
+              });
+            }
+          }
+        });
+        if (sb && updatedPlayers.length) {
+          await sb.from('player_stats').upsert(updatedPlayers);
+        }
+      }
       if (sb && teamUpdates.length) {
         await sb.from('teams').upsert(teamUpdates);
       }
-      logAudit(`Applied Gemini AI read (${state.aiPendingRows.length} squads)`);
+      // Auto-sync Fan Poll options to top 3 real squads whenever real teams change
+      const top3 = getSortedLiveRows().slice(0, 3);
+      if (top3.length >= 3) {
+        const activeM = matches.find(m => m.id === state.activeMatchId);
+        state.pollQuestion = `Who takes the Booyah in ${activeM ? activeM.title : 'this match'}?`;
+        state.pollOptions = [
+          { id: 'p1', label: `${top3[0].team.name}`, votes: 0 },
+          { id: 'p2', label: `${top3[1].team.name}`, votes: 0 },
+          { id: 'p3', label: `${top3[2].team.name}`, votes: 0 },
+          { id: 'p4', label: 'Another Squad', votes: 0 }
+        ];
+        state.pollVoted = null;
+        if (sb) {
+          await sb.from('tournaments').update({
+            poll_json: { active: state.pollActive, question: state.pollQuestion, options: state.pollOptions }
+          }).eq('id', 'ffws-2026');
+        }
+      }
+      logAudit(`Applied Gemini AI read (${state.aiPendingRows.length} squads${state.aiDetectedZone ? ', Zone ' + state.aiDetectedZone : ''})`);
       renderAll();
-      showToast('AI scoreboard applied & pushed live!');
+      showToast('AI scoreboard, Alive count, Zone & Fan Poll synced live!');
     }
 
     document.getElementById('runVisionAiBtn').addEventListener('click', () => {
