@@ -480,6 +480,9 @@
               <button id="startFreshMatchBtn" class="px-3 py-2 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">
                 Reset Active Lobby
               </button>
+              <button id="resetAllStatsZeroBtn" class="px-3 py-2 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">
+                Reset All Stats to 0
+              </button>
               <button id="clearCommentaryBtn" class="px-3 py-2 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">
                 Clear Commentary
               </button>
@@ -1965,6 +1968,12 @@
     document.getElementById('startFreshMatchBtn').addEventListener('click', async () => {
       pushHistory();
       state.zone = 1;
+      delete state.matchSnapshots[state.activeMatchId];
+      const activeM = matches.find(m => m.id === state.activeMatchId);
+      if (activeM) {
+        activeM.status = 'live';
+        activeM.clock = '00:00 elapsed';
+      }
       state.liveStats = initialTeams.map(t => ({
         teamId: t.id, alive: 4, kills: 0, placeRank: null, isBooyah: false
       }));
@@ -1978,12 +1987,50 @@
           is_booyah: false,
           updated_at: new Date().toISOString()
         }));
-        await sb.from('match_team_stats').upsert(rows);
-        await sb.from('matches').update({ zone_no: 1 }).eq('id', state.activeMatchId);
+        const { error: e1 } = await sb.from('match_team_stats').upsert(rows);
+        const { error: e2 } = await sb.from('matches').update({ zone_no: 1, status: 'live', archived_snapshot: null, clock_label: '00:00 elapsed' }).eq('id', state.activeMatchId);
+        if (e1 || e2) return showToast('Reset error: ' + (e1?.message || e2?.message));
       }
-      logAudit('Started fresh match (0 kills, 12 squads alive)');
+      logAudit('Reset active lobby to 0 kills, 12 squads alive');
       renderAll();
-      showToast('Fresh match started: 12 squads alive, 0 kills!');
+      showToast('Active lobby reset: all 12 squads at 0 kills, 0 pts, 4/4 alive!');
+    });
+
+    document.getElementById('resetAllStatsZeroBtn').addEventListener('click', async () => {
+      pushHistory();
+      state.zone = 1;
+      delete state.matchSnapshots[state.activeMatchId];
+      state.liveStats = initialTeams.map(t => ({
+        teamId: t.id, alive: 4, kills: 0, placeRank: null, isBooyah: false
+      }));
+      initialTeams.forEach(t => {
+        t.prevBooyahs = 0;
+        t.prevLosses = 0;
+        t.prevPlace = 0;
+        t.prevKills = 0;
+      });
+      state.playerStats.forEach(p => {
+        p.kills = 0; p.knocks = 0; p.damage = 0; p.mvps = 0; p.wins = 0; p.losses = 0;
+      });
+      if (sb) {
+        const teamRows = initialTeams.map(t => ({
+          id: t.id, tournament_id: 'ffws-2026', tag: t.tag, name: t.name, color: t.color,
+          prev_booyahs: 0, prev_losses: 0, prev_place: 0, prev_kills: 0, roster: t.roster
+        }));
+        const statRows = state.liveStats.map(st => ({
+          match_id: state.activeMatchId, team_id: st.teamId, alive: 4, kills: 0, place_rank: null, is_booyah: false
+        }));
+        const playerRows = state.playerStats.map(p => ({
+          id: p.id, team_id: p.teamId, ign: p.ign, kills: 0, knocks: 0, damage: 0, mvps: 0, wins: 0, losses: 0
+        }));
+        await sb.from('teams').upsert(teamRows);
+        await sb.from('match_team_stats').upsert(statRows);
+        await sb.from('player_stats').upsert(playerRows);
+        await sb.from('matches').update({ zone_no: 1, status: 'live', archived_snapshot: null }).eq('id', state.activeMatchId);
+      }
+      logAudit('Reset ALL tournament, lobby & player stats to 0');
+      renderAll();
+      showToast('Everything reset to 0 — Live Lobby, Overall Standings & Player Stats!');
     });
 
 
