@@ -2242,7 +2242,7 @@
         const mime = dataUrl.split(';')[0].split(':')[1] || 'image/png';
         const promptText = `You are reading a Free Fire / Battle Royale esports broadcast screenshot (often showing a live team list overlay on the right/left side with team tags, 4 alive bars/dots, and kill counts, OR a full end-of-match standings table). Look closely even if the overlay is small. If NO team list or scoreboard is visible anywhere in the image, return {"isScoreboard": false, "teams": []}. Otherwise extract EVERY visible team row (up to 12 teams) as ONLY valid JSON: {"isScoreboard": true, "teams": [{"slot": 1, "tag": "TEAM", "kills": 5, "alive": 4, "placeRank": null}]}. Rules: slot is 1..12 in top-to-bottom order, tag is the exact short team name/tag shown on screen, alive is 0..4 (count bright/active bars or icons; 0 if crossed out/eliminated), kills is integer >= 0, placeRank is integer 1..12 if eliminated or end-of-match else null.`;
 
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
