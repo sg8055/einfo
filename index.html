@@ -170,6 +170,20 @@
 
     <!-- VIEW 1: LIVE MATCH CENTER (PUBLIC FAN VIEW) -->
     <section id="view-live" class="view-section space-y-5">
+      <!-- Empty State when NO match is currently live -->
+      <div id="noLiveMatchBanner" class="hidden surface-card rounded-xl border shadow-sm p-8 text-center space-y-3">
+        <div class="w-12 h-12 rounded-full subtle-box border mx-auto flex items-center justify-center">
+          <i data-lucide="tv-2" class="w-6 h-6 text-muted"></i>
+        </div>
+        <h2 class="text-lg font-extrabold text-main">No matches currently live</h2>
+        <p class="text-xs text-muted max-w-md mx-auto">The last match has finished and been saved to Completed. Check final scoreboards, commentary, or overall tournament standings below.</p>
+        <div class="flex items-center justify-center gap-2 pt-1 flex-wrap">
+          <button id="emptyViewCompletedBtn" class="px-4 py-2 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">View Completed Matches</button>
+          <button id="emptyViewOverallBtn" class="px-4 py-2 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Overall Standings</button>
+        </div>
+      </div>
+
+      <div id="activeMatchContainer" class="space-y-5">
       <div class="surface-card rounded-xl border shadow-sm p-4 sm:p-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-themed">
           <div>
@@ -216,9 +230,21 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Completed Match Segmented Tabs (Standings vs Commentary + Listen) -->
+      <div id="completedSegmentBar" class="hidden surface-card rounded-xl border p-2 flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-1.5">
+          <button data-comp-tab="standings" class="comp-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition">Final Standings</button>
+          <button data-comp-tab="commentary" class="comp-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition">Match Commentary</button>
+        </div>
+        <button id="listenCommentaryBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">
+          <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+          Listen Commentary
+        </button>
+      </div>
+
+      <div id="matchGridWrapper" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <!-- 12-Team Live Points Table -->
-        <div class="lg:col-span-8 surface-card rounded-xl border shadow-sm overflow-hidden">
+        <div id="liveTableCard" class="lg:col-span-8 surface-card rounded-xl border shadow-sm overflow-hidden">
           <div class="px-4 py-3 border-b border-themed flex items-center justify-between gap-2 flex-wrap">
             <div>
               <h2 class="text-base font-bold text-main">Live 12-Team Standings</h2>
@@ -249,7 +275,7 @@
         </div>
 
         <!-- Live Commentary & Fan Poll Sidebar -->
-        <div class="lg:col-span-4 space-y-5">
+        <div id="liveSidebarCard" class="lg:col-span-4 space-y-5">
           <div class="surface-card rounded-xl border shadow-sm overflow-hidden">
             <div class="px-4 py-3 border-b border-themed flex items-center justify-between gap-2">
               <h2 class="text-base font-bold text-main flex items-center gap-1.5">
@@ -277,6 +303,7 @@
             </div>
           </div>
         </div>
+      </div>
       </div>
     </section>
 
@@ -463,6 +490,19 @@
 
       <!-- ADMIN TAB D: EDIT REAL TEAMS & MATCH DETAILS -->
       <div id="admin-tab-teams" class="admin-subtab hidden space-y-4">
+        <!-- Pending Completed Matches -> Push to Overall Standings by Admin Permission -->
+        <div id="pendingOverallCard" class="surface-card rounded-xl border shadow-sm p-4 sm:p-5 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-main">Analyze &amp; Push Completed Matches to Overall Standings</h3>
+              <p class="text-xs text-muted">Finished matches wait here for your permission before their points are added to Overall Standings.</p>
+            </div>
+          </div>
+          <div id="pendingOverallList" class="space-y-2 text-xs">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
         <div class="surface-card rounded-xl border shadow-sm p-4 sm:p-5 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
@@ -640,10 +680,13 @@
             <div class="pt-3 border-t border-themed space-y-2">
               <div class="flex items-center justify-between gap-2 flex-wrap">
                 <h4 class="text-xs font-extrabold text-main uppercase">2. Paste (Ctrl + V) or Upload Screenshot</h4>
-                <select id="aiScanMode" class="text-[11px] font-bold px-2.5 py-1 rounded-lg subtle-box border text-main">
-                  <option value="live">Mode: Live Match HUD</option>
-                  <option value="overall">Mode: Overall Standings Table</option>
-                </select>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <select id="aiTargetMatchSelect" class="text-[11px] font-bold px-2 py-1 rounded-lg subtle-box border text-main max-w-[160px]"></select>
+                  <select id="aiScanMode" class="text-[11px] font-bold px-2 py-1 rounded-lg subtle-box border text-main">
+                    <option value="live">Mode: Match Scoreboard</option>
+                    <option value="overall">Mode: Overall Standings</option>
+                  </select>
+                </div>
               </div>
               <div id="pasteDropZone" tabindex="0" class="subtle-box border-2 border-dashed border-themed rounded-xl p-4 text-center cursor-pointer hover:opacity-85 transition">
                 <div class="text-xs font-bold text-main">Click here &amp; press Ctrl + V to paste scoreboard</div>
@@ -665,9 +708,10 @@
                 </div>
                 <div class="flex items-center gap-2">
                   <select id="autoWatchInterval" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg subtle-box border text-main">
+                    <option value="5">Every 5s</option>
+                    <option value="10" selected>Every 10s</option>
                     <option value="20">Every 20s</option>
-                    <option value="30" selected>Every 30s</option>
-                    <option value="60">Every 60s</option>
+                    <option value="30">Every 30s</option>
                   </select>
                   <button id="startAutoWatchBtn" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">Start Auto-Watch</button>
                 </div>
@@ -954,6 +998,9 @@
         }
       ],
       matchSnapshots: {},
+      matchCommentaries: {},
+      completedSubTab: 'standings',
+      pushedMatchIds: new Set(),
       aiPendingRows: [],
       aiPendingMode: 'live',
       includeLiveInOverall: true,
@@ -1132,7 +1179,42 @@
     }
 
     function renderLiveCenter() {
-      const activeMatch = matches.find(m => m.id === state.activeMatchId) || matches[0];
+      const activeMatch = state.activeMatchId ? matches.find(m => m.id === state.activeMatchId) : null;
+      const noLiveEl = document.getElementById('noLiveMatchBanner');
+      const activeWrap = document.getElementById('activeMatchContainer');
+      if (!activeMatch) {
+        if (noLiveEl) noLiveEl.classList.remove('hidden');
+        if (activeWrap) activeWrap.classList.add('hidden');
+        return;
+      }
+      if (noLiveEl) noLiveEl.classList.add('hidden');
+      if (activeWrap) activeWrap.classList.remove('hidden');
+
+      const isCompleted = activeMatch.status === 'completed';
+      const segBar = document.getElementById('completedSegmentBar');
+      const tableCard = document.getElementById('liveTableCard');
+      const sideCard = document.getElementById('liveSidebarCard');
+      if (segBar && tableCard && sideCard) {
+        segBar.classList.toggle('hidden', !isCompleted);
+        document.querySelectorAll('.comp-tab-btn').forEach(b => {
+          const on = b.dataset.compTab === state.completedSubTab;
+          b.className = `comp-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${on ? 'bg-neutral-800 text-white' : 'subtle-box text-main border'}`;
+        });
+        if (isCompleted) {
+          if (state.completedSubTab === 'standings') {
+            tableCard.className = 'lg:col-span-12 surface-card rounded-xl border shadow-sm overflow-hidden';
+            sideCard.classList.add('hidden');
+          } else {
+            tableCard.classList.add('hidden');
+            sideCard.className = 'lg:col-span-12 space-y-5';
+            sideCard.classList.remove('hidden');
+          }
+        } else {
+          tableCard.className = 'lg:col-span-8 surface-card rounded-xl border shadow-sm overflow-hidden';
+          sideCard.className = 'lg:col-span-4 space-y-5';
+          sideCard.classList.remove('hidden');
+        }
+      }
       const rows = getSortedLiveRows();
       const aliveSquads = state.liveStats.filter(s => s.alive > 0).length;
       const alivePlayers = state.liveStats.reduce((sum, s) => sum + s.alive, 0);
@@ -1242,7 +1324,8 @@
       });
 
       const feed = document.getElementById('commentaryFeed');
-      feed.innerHTML = state.commentary.length === 0 ? '<div class="p-4 text-xs text-muted text-center">No commentary posted yet.</div>' : state.commentary.map(c => {
+      const activeCommList = (isCompleted && state.matchCommentaries[activeMatch.id]) ? state.matchCommentaries[activeMatch.id] : state.commentary;
+      feed.innerHTML = activeCommList.length === 0 ? '<div class="p-4 text-xs text-muted text-center">No commentary recorded for this match.</div>' : activeCommList.map(c => {
         const body = state.lang === 'hi' ? (c.hi || c.en) : c.en;
         const badgeStyle = c.color === 'dark' ? 'bg-neutral-800 text-white border-neutral-700' : 'subtle-box text-main border-themed';
         return `
@@ -1460,7 +1543,48 @@
     }
 
 
+    function renderPendingOverallList() {
+      const wrap = document.getElementById('pendingOverallList');
+      if (!wrap) return;
+      const completed = matches.filter(m => m.status === 'completed' && state.matchSnapshots[m.id]);
+      if (!completed.length) {
+        wrap.innerHTML = '<div class="text-muted">No completed matches waiting for approval.</div>';
+        return;
+      }
+      wrap.innerHTML = completed.map(m => {
+        const pushed = state.pushedMatchIds.has(m.id);
+        const snap = state.matchSnapshots[m.id] || [];
+        const topRow = [...snap].sort((a, b) => (b.kills + getPlacePts(b)) - (a.kills + getPlacePts(a)))[0];
+        const topTeam = topRow ? getTeam(topRow.teamId) : null;
+        const topPts = topRow ? (topRow.kills + getPlacePts(topRow)) : 0;
+        return `
+          <div class="subtle-box border rounded-lg p-3 flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <div class="font-bold text-main">${m.title} <span class="text-[10px] font-normal text-muted">(${m.summary || ''})</span></div>
+              <div class="text-[11px] text-muted">Top squad: ${topTeam ? topTeam.name : '-'} (${topPts} pts)</div>
+            </div>
+            ${pushed
+              ? '<span class="px-2.5 py-1 rounded text-[11px] font-bold subtle-box border text-muted">Added to Overall ✓</span>'
+              : `<button data-push-overall="${m.id}" class="push-overall-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">Approve &amp; Push to Overall</button>`
+            }
+          </div>
+        `;
+      }).join('');
+      wrap.querySelectorAll('.push-overall-btn').forEach(btn => {
+        btn.addEventListener('click', () => pushMatchToOverallWithPermission(btn.dataset.pushOverall));
+      });
+    }
+
+    function renderAiTargetMatchDropdown() {
+      const sel = document.getElementById('aiTargetMatchSelect');
+      if (!sel) return;
+      const prev = sel.value || state.activeMatchId || (matches[0] && matches[0].id) || '';
+      sel.innerHTML = matches.map(m => `<option value="${m.id}">${m.title} (${m.status.toUpperCase()})</option>`).join('');
+      if (prev && matches.some(m => m.id === prev)) sel.value = prev;
+    }
+
     function renderTeamsEditor() {
+      renderPendingOverallList();
       const m = matches.find(x => x.id === state.activeMatchId) || matches[0];
       const tInput = document.getElementById('editTournamentName');
       const mInput = document.getElementById('editMatchTitle');
@@ -1558,7 +1682,7 @@
       autoBtn.textContent = state.autoSyncOn ? 'Stop Auto-Sync' : 'Enable Auto-Sync';
       if (state.adminTab === 'teams') renderTeamsEditor();
       if (state.adminTab === 'players') renderPlayersEditor();
-      if (state.adminTab === 'ai') loadSavedGeminiKey();
+      if (state.adminTab === 'ai') { loadSavedGeminiKey(); renderAiTargetMatchDropdown(); }
     }
 
     function renderShareModal() {
@@ -2211,21 +2335,53 @@
       showToast(`Deleted ${delTitle} permanently!`);
     });
 
-    // Archive Current Match Forever (works both manually AND automatically when a match finishes!)
+    // Archive Current Match Forever -> moves to Completed, clears Live Center, and waits for Admin Permission to push to Overall Standings
     async function archiveActiveMatch(isAuto) {
       const m = matches.find(x => x.id === state.activeMatchId) || matches[0];
       if (!m) return;
-      if (isAuto && state.matchSnapshots[m.id]) return; // already auto-archived, prevent double-counting
+      if (isAuto && state.matchSnapshots[m.id]) return;
       const snap = JSON.parse(JSON.stringify(state.liveStats));
+      const commSnap = JSON.parse(JSON.stringify(state.commentary));
       const rows = getSortedLiveRows();
       const winner = rows[0];
       m.status = 'completed';
       m.clock = 'Final Result (Saved)';
       m.summary = winner ? `BOOYAH: ${winner.team.name} (${winner.total} pts)` : 'Match Completed';
 
-      // Roll this completed match's points into each team's permanent cumulative Overall totals
+      state.matchSnapshots[m.id] = snap;
+      state.matchCommentaries[m.id] = commSnap;
+      state.includeLiveInOverall = false;
+
+      if (sb) {
+        const { error } = await sb.from('matches').upsert({
+          id: m.id, tournament_id: 'ffws-2026', title: m.title, map_name: m.map || 'Bermuda',
+          status: 'completed', zone_no: state.zone, clock_label: m.clock,
+          summary: m.summary, archived_snapshot: { teams: snap, commentary: commSnap, pushed: state.pushedMatchIds.has(m.id) }
+        });
+        if (error) return showToast('Archive error: ' + error.message);
+      }
+
+      // Clear active live board so fans see "No matches currently live" unless another live match exists
+      state.hudTeamsAlive = null;
+      state.hudPlayersAlive = null;
+      state.liveStats = initialTeams.map(t => ({ teamId: t.id, alive: 4, kills: 0, placeRank: null, isBooyah: false }));
+      state.commentary = [];
+      const nextLive = matches.find(x => x.status === 'live');
+      state.activeMatchId = nextLive ? nextLive.id : null;
+
+      logAudit(`${isAuto ? 'Auto-saved' : 'Archived'} ${m.title} (pending Overall permission)`);
+      renderAll();
+      showToast(`${m.title} finished & saved! Approve in Admin -> Teams & Matches to add to Overall Standings.`);
+    }
+
+    async function pushMatchToOverallWithPermission(matchId) {
+      const m = matches.find(x => x.id === matchId);
+      const snap = state.matchSnapshots[matchId];
+      if (!m || !snap) return showToast('No saved scoreboard found for this match.');
+      if (state.pushedMatchIds.has(matchId)) return showToast('Already added to Overall Standings!');
+
       const rolledTeams = [];
-      state.liveStats.forEach(st => {
+      snap.forEach(st => {
         const t = getTeam(st.teamId);
         if (!t) return;
         const pPts = getPlacePts(st);
@@ -2238,21 +2394,17 @@
           prev_booyahs: t.prevBooyahs, prev_losses: t.prevLosses, prev_place: t.prevPlace, prev_kills: t.prevKills, roster: t.roster
         });
       });
-      state.matchSnapshots[m.id] = snap;
-      state.includeLiveInOverall = false;
+      state.pushedMatchIds.add(matchId);
 
       if (sb) {
         if (rolledTeams.length) await sb.from('teams').upsert(rolledTeams);
-        const { error } = await sb.from('matches').upsert({
-          id: m.id, tournament_id: 'ffws-2026', title: m.title, map_name: m.map || 'Bermuda',
-          status: 'completed', zone_no: state.zone, clock_label: m.clock,
-          summary: m.summary, archived_snapshot: snap
-        });
-        if (error) return showToast('Archive error: ' + error.message);
+        await sb.from('matches').update({
+          archived_snapshot: { teams: snap, commentary: state.matchCommentaries[matchId] || [], pushed: true }
+        }).eq('id', matchId);
       }
-      logAudit(`${isAuto ? 'Auto-saved' : 'Archived'} ${m.title} permanently`);
+      logAudit(`Admin approved & pushed ${m.title} to Overall Standings`);
       renderAll();
-      showToast(isAuto ? `${m.title} finished — auto-saved & added to Overall Standings!` : `${m.title} archived permanently — watchable anytime!`);
+      showToast(`${m.title} added to Overall Standings!`);
     }
 
     document.getElementById('archiveMatchBtn').addEventListener('click', () => archiveActiveMatch(false));
@@ -2572,6 +2724,10 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         return;
       }
       state.includeLiveInOverall = true;
+      const targetSel = document.getElementById('aiTargetMatchSelect');
+      const targetMatchId = (targetSel && targetSel.value) || state.activeMatchId || (matches[0] && matches[0].id);
+      const targetMatch = matches.find(m => m.id === targetMatchId);
+
       state.aiPendingRows.forEach((r, idx) => {
         const kEl = document.querySelector(`[data-ai-kills="${idx}"]`);
         const aEl = document.querySelector(`[data-ai-alive="${idx}"]`);
@@ -2579,6 +2735,10 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         if (aEl) r.alive = Math.min(4, Math.max(0, Number(aEl.value) || 0));
       });
       pushHistory();
+      const targetStats = (targetMatch && targetMatch.status === 'completed')
+        ? (state.matchSnapshots[targetMatchId] || JSON.parse(JSON.stringify(state.liveStats)))
+        : state.liveStats;
+
       const teamUpdates = [];
       for (const r of state.aiPendingRows) {
         const team = getTeam(Number(r.teamId));
@@ -2591,13 +2751,15 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
             prev_place: team.prevPlace, prev_kills: team.prevKills, roster: team.roster
           });
         }
-        const cur = state.liveStats.find(s => s.teamId === Number(r.teamId));
+        const cur = targetStats.find(s => s.teamId === Number(r.teamId));
         if (!cur) continue;
         cur.kills = Number(r.kills);
         cur.alive = Number(r.alive);
         cur.placeRank = r.placeRank ? Number(r.placeRank) : (cur.alive === 0 ? (cur.placeRank || 12) : null);
         cur.isBooyah = cur.placeRank === 1;
-        await syncStatToSupabase(cur);
+        if (sb) {
+          await sb.from('match_team_stats').upsert({ match_id: targetMatchId, team_id: cur.teamId, alive: cur.alive, kills: cur.kills, place_rank: cur.placeRank, is_booyah: cur.isBooyah, updated_at: new Date().toISOString() });
+        }
       }
       const meta = state.aiHudMeta || {};
       const matchUpdate = {};
@@ -2688,6 +2850,22 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       }
       logAudit(`Applied Gemini AI read (${state.aiPendingRows.length} squads${state.aiDetectedZone ? ', Zone ' + state.aiDetectedZone : ''})`);
       renderAll();
+      if (targetMatch && targetMatch.status === 'completed') {
+        state.matchSnapshots[targetMatchId] = targetStats;
+        const sortedDone = [...targetStats].sort((a, b) => (b.kills + getPlacePts(b)) - (a.kills + getPlacePts(a)));
+        const wTeam = sortedDone[0] ? getTeam(sortedDone[0].teamId) : null;
+        const wPts = sortedDone[0] ? (sortedDone[0].kills + getPlacePts(sortedDone[0])) : 0;
+        targetMatch.summary = wTeam ? `BOOYAH: ${wTeam.name} (${wPts} pts)` : targetMatch.summary;
+        if (sb) {
+          await sb.from('matches').update({
+            summary: targetMatch.summary,
+            archived_snapshot: { teams: targetStats, commentary: state.matchCommentaries[targetMatchId] || [], pushed: state.pushedMatchIds.has(targetMatchId) }
+          }).eq('id', targetMatchId);
+        }
+        renderAll();
+        showToast(`Updated finished match "${targetMatch.title}" from screenshot!`);
+        return;
+      }
       const aiAliveCount = state.hudTeamsAlive !== null ? state.hudTeamsAlive : state.liveStats.filter(x => x.alive > 0).length;
       const aiHasBooyah = state.liveStats.some(x => x.isBooyah);
       if (aiHasBooyah || aiAliveCount === 1) {
@@ -2724,7 +2902,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         video.srcObject = stream;
         await video.play();
         const canvas = document.createElement('canvas');
-        const sec = Number(document.getElementById('autoWatchInterval').value) || 30;
+        const sec = Number(document.getElementById('autoWatchInterval').value) || 10;
         btn.textContent = 'Stop Auto-Watch';
         statusEl.textContent = `Auto-Watching selected tab every ${sec}s...`;
 
@@ -2763,7 +2941,15 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       if (dbMatches && dbMatches.length) {
         const tName = (tourney && tourney.name) || 'einfo Tournament';
         matches = dbMatches.map(dm => {
-          if (dm.archived_snapshot) state.matchSnapshots[dm.id] = dm.archived_snapshot;
+          if (dm.archived_snapshot) {
+            if (Array.isArray(dm.archived_snapshot)) {
+              state.matchSnapshots[dm.id] = dm.archived_snapshot;
+            } else if (Array.isArray(dm.archived_snapshot.teams)) {
+              state.matchSnapshots[dm.id] = dm.archived_snapshot.teams;
+              if (Array.isArray(dm.archived_snapshot.commentary)) state.matchCommentaries[dm.id] = dm.archived_snapshot.commentary;
+              if (dm.archived_snapshot.pushed) state.pushedMatchIds.add(dm.id);
+            }
+          }
           return {
             id: dm.id,
             tournament: tName,
@@ -2774,9 +2960,8 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
             summary: dm.summary || ''
           };
         });
-        if (!matches.some(m => m.id === state.activeMatchId)) {
-          state.activeMatchId = matches[0].id;
-        }
+        const liveOne = matches.find(m => m.status === 'live');
+        state.activeMatchId = liveOne ? liveOne.id : null;
         const activeDb = dbMatches.find(dm => dm.id === state.activeMatchId);
         if (activeDb && activeDb.zone_no) state.zone = activeDb.zone_no;
       }
@@ -2970,6 +3155,41 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       logAudit(`Updated Fan Poll (${state.pollActive ? 'LIVE' : 'HIDDEN'})`);
       renderAll();
       showToast(state.pollActive ? 'Fan Poll updated & LIVE!' : 'Fan Poll hidden from fans.');
+    });
+
+
+    document.getElementById('emptyViewCompletedBtn').addEventListener('click', () => {
+      state.matchFilter = 'completed';
+      const comp = matches.find(m => m.status === 'completed');
+      if (comp) state.activeMatchId = comp.id;
+      renderAll();
+    });
+    document.getElementById('emptyViewOverallBtn').addEventListener('click', () => {
+      state.activeView = 'standings';
+      renderAll();
+    });
+    document.querySelectorAll('.comp-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.completedSubTab = btn.dataset.compTab;
+        renderLiveCenter();
+        if (window.lucide) lucide.createIcons();
+      });
+    });
+    document.getElementById('listenCommentaryBtn').addEventListener('click', () => {
+      if (!('speechSynthesis' in window)) return showToast('Audio commentary not supported in this browser.');
+      const activeMatch = state.activeMatchId ? matches.find(m => m.id === state.activeMatchId) : null;
+      const list = (activeMatch && state.matchCommentaries[activeMatch.id]) ? state.matchCommentaries[activeMatch.id] : state.commentary;
+      if (!list.length) return showToast('No commentary to read.');
+      if (window.speechSynthesis.speaking) {
+        window.speechSynthesis.cancel();
+        showToast('Stopped audio commentary.');
+        return;
+      }
+      const script = list.map(c => `${c.tag}. ${state.lang === 'hi' ? (c.hi || c.en) : c.en}`).join(' ');
+      const utter = new SpeechSynthesisUtterance(script);
+      utter.rate = 1.02;
+      window.speechSynthesis.speak(utter);
+      showToast('Playing match commentary audio (tap again to stop).');
     });
 
     checkAdminDeviceUnlock();
