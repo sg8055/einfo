@@ -319,6 +319,7 @@
             <select id="overallArchiveSelect" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg subtle-box border text-main">
               <option value="current">Current Tournament (Live)</option>
             </select>
+            <button id="deleteSelectedOverallBtn" type="button" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">Delete Archive</button>
             <span id="overallQualBadge" class="inline-flex items-center gap-1.5 text-xs font-semibold text-main subtle-box border px-2.5 py-1 rounded-lg self-start">
               <span class="w-2 h-2 rounded-full bg-neutral-800"></span>
               <span id="overallQualText">Top 6 Qualify</span>
@@ -415,18 +416,33 @@
         </div>
       </div>
 
-      <!-- ADMIN TAB A: SCORER CONSOLE (ADMIN 1) -->
+      <!-- ADMIN TAB A: SCORER CONSOLE (ADMIN 1 — LINKED WITH SCREENSHOT AI & SUPABASE) -->
       <div id="admin-tab-scorer" class="admin-subtab space-y-4">
+        <!-- Top Linked Control Bar: Match Switcher + Zone + Screenshot AI Link -->
+        <div class="surface-card rounded-xl border shadow-sm p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex items-center gap-2 flex-wrap">
+            <label for="scorerMatchSelect" class="text-[11px] font-extrabold uppercase text-muted">Scoring Match:</label>
+            <select id="scorerMatchSelect" class="text-xs font-bold px-2.5 py-1.5 rounded-lg subtle-box border text-main"></select>
+            <div class="flex items-center gap-1 flex-wrap" id="scorerQuickZones">
+              <!-- Zone 1-8 buttons populated by JS -->
+            </div>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="scorerAiLinkStatus" class="text-[11px] font-mono-num subtle-box border px-2.5 py-1 rounded-lg text-muted">AI Link: Ready (Ctrl+V here)</span>
+            <button id="scorerQuickScanBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">Open Screenshot AI</button>
+          </div>
+        </div>
+
         <div class="bg-neutral-900 text-white rounded-xl p-4 border border-neutral-800">
           <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
-            <span class="text-xs font-semibold text-neutral-300">ThinkPad Hotkeys: Keys <strong class="text-white">1&ndash;9, 0, -, =</strong> select squad &middot; <strong class="text-white">K</strong> Kill &middot; <strong class="text-white">D</strong> Alive-1 &middot; <strong class="text-white">E</strong> Eliminate &middot; <strong class="text-white">B</strong> Booyah &middot; <strong class="text-white">Z</strong> Undo</span>
+            <span class="text-xs font-semibold text-neutral-300">ThinkPad Hotkeys: Keys <strong class="text-white">1&ndash;9, 0, -, =</strong> select &middot; <strong class="text-white">K</strong> Kill &middot; <strong class="text-white">D</strong> Alive-1 &middot; <strong class="text-white">E</strong> Eliminate &middot; <strong class="text-white">B</strong> Booyah &middot; <strong class="text-white">Z</strong> Undo</span>
             <div class="flex items-center gap-2">
               <button id="undoActionBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 transition flex items-center gap-1">
                 <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
                 Undo (Z)
               </button>
               <button id="resetMatchBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 transition">
-                Reset Demo
+                Reset Lobby (0)
               </button>
             </div>
           </div>
@@ -439,12 +455,19 @@
           </div>
         </div>
 
-        <div class="surface-card rounded-xl border shadow-sm p-4">
-          <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
-            <h3 class="text-sm font-bold text-main">Select Squad (Keys 1&ndash;9, 0, -, =)</h3>
-            <span id="selectedSquadLabel" class="text-xs font-bold text-main subtle-box border px-2.5 py-1 rounded-lg">Selected: #1 INDX</span>
+        <!-- Selected Squad Quick Player Kill Bar -->
+        <div class="surface-card rounded-xl border shadow-sm p-4 space-y-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-main">All Squads &mdash; Tap Card or Direct +/- Buttons</h3>
+              <p class="text-[11px] text-muted">Changes save to Supabase &amp; sync with Screenshot AI immediately.</p>
+            </div>
+            <span id="selectedSquadLabel" class="text-xs font-bold text-main subtle-box border px-2.5 py-1 rounded-lg">Selected: #1</span>
           </div>
-          <div id="scorerSquadGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
+          <div id="scorerPlayerQuickBar" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <!-- Selected squad's 4 players with +1 Kill button -->
+          </div>
+          <div id="scorerSquadGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             <!-- Populated by JS -->
           </div>
         </div>
@@ -493,106 +516,64 @@
         </div>
       </div>
 
-      <!-- ADMIN TAB D: EDIT REAL TEAMS & MATCH DETAILS -->
+      <!-- ADMIN TAB D: SIMPLIFIED TEAMS & MATCHES HUB (4 CLEAN SUB-SECTIONS) -->
       <div id="admin-tab-teams" class="admin-subtab hidden space-y-4">
-        <!-- Pending Completed Matches -> Push to Overall Standings by Admin Permission -->
-        <div id="pendingOverallCard" class="surface-card rounded-xl border shadow-sm p-4 sm:p-5 space-y-3">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h3 class="text-sm font-extrabold text-main">Analyze &amp; Push Completed Matches to Overall Standings</h3>
-              <p class="text-xs text-muted">Finished matches wait here for your permission before their points are added to Overall Standings.</p>
-            </div>
-          </div>
-          <div id="pendingOverallList" class="space-y-2 text-xs">
-            <!-- Populated by JS -->
-          </div>
-          <div class="pt-3 border-t border-themed space-y-2">
-            <h4 class="text-xs font-extrabold text-main uppercase">Saved Overall Standings Archives</h4>
-            <div id="savedOverallArchivesList" class="space-y-1.5 text-xs">
-              <!-- Populated by JS -->
-            </div>
-          </div>
+        <!-- Clean Sub-Tab Bar inside Teams & Matches -->
+        <div class="surface-card rounded-xl border shadow-sm p-2 flex items-center gap-1.5 flex-wrap">
+          <button type="button" data-tm-sub="match" class="tm-sub-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-neutral-800 text-white">1. Match &amp; Schedule</button>
+          <button type="button" data-tm-sub="squads" class="tm-sub-btn px-3 py-1.5 rounded-lg text-xs font-bold transition subtle-box text-main border">2. Squads &amp; Players</button>
+          <button type="button" data-tm-sub="display" class="tm-sub-btn px-3 py-1.5 rounded-lg text-xs font-bold transition subtle-box text-main border">3. Poll &amp; Display</button>
+          <button type="button" data-tm-sub="overall" class="tm-sub-btn px-3 py-1.5 rounded-lg text-xs font-bold transition subtle-box text-main border">4. Overall &amp; Archives</button>
         </div>
 
-        <div class="surface-card rounded-xl border shadow-sm p-4 sm:p-5 space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h3 class="text-sm font-extrabold text-main">Match &amp; Tournament Settings</h3>
-              <p class="text-xs text-muted">Update your real tournament name, map title, and YouTube live link.</p>
+        <!-- SUB-SECTION 1: MATCH & SCHEDULE -->
+        <div id="tm-sub-match" class="tm-sub-panel space-y-4">
+          <div class="surface-card rounded-xl border shadow-sm p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-extrabold text-main">Current Match &amp; Tournament</h3>
+                <p class="text-xs text-muted">Edit name, status, or stream link, then click Save.</p>
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button id="saveTeamsAndMatchBtn" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">Save All</button>
+                <button id="createNewMatchBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">+ New Match</button>
+                <button id="archiveMatchBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Finish &amp; Archive</button>
+                <button id="startFreshMatchBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Reset Lobby</button>
+                <button id="clearCommentaryBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Clear Chat</button>
+                <button id="deleteMatchBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-neutral-900 hover:bg-neutral-700 text-white border border-neutral-700 transition">Delete Match</button>
+              </div>
             </div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <button id="archiveMatchBtn" class="px-3 py-2 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">
-                Save &amp; Archive Match Forever
-              </button>
-              <button id="createNewMatchBtn" class="px-3 py-2 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">
-                + Create New Match
-              </button>
-              <button id="startFreshMatchBtn" class="px-3 py-2 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">
-                Reset Active Lobby
-              </button>
-              <button id="saveOverallArchiveBtn" class="px-3 py-2 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">
-                Save Overall Archive
-              </button>
-              <button id="resetOverallOnlyBtn" class="px-3 py-2 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">
-                Clear Overall Points (0)
-              </button>
-              <button id="resetAllStatsZeroBtn" class="px-3 py-2 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">
-                Reset All Stats to 0
-              </button>
-              <button id="clearCommentaryBtn" class="px-3 py-2 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">
-                Clear Commentary
-              </button>
-              <button id="deleteMatchBtn" class="px-3 py-2 rounded-lg text-xs font-bold bg-neutral-900 hover:bg-neutral-700 text-white border border-neutral-700 transition">
-                Delete Current Match
-              </button>
-              <button id="saveTeamsAndMatchBtn" class="px-4 py-2 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">
-                Save All Teams &amp; Match
-              </button>
-            </div>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-            <div>
-              <label for="editTournamentName" class="block text-[11px] font-bold text-muted uppercase mb-1">Tournament Name</label>
-              <input id="editTournamentName" type="text" class="w-full text-xs px-3 py-2 rounded-lg subtle-box border text-main focus:outline-none focus:ring-2 focus:ring-neutral-500" />
-            </div>
-            <div>
-              <label for="editMatchTitle" class="block text-[11px] font-bold text-muted uppercase mb-1">Match Title &amp; Map</label>
-              <input id="editMatchTitle" type="text" class="w-full text-xs px-3 py-2 rounded-lg subtle-box border text-main focus:outline-none focus:ring-2 focus:ring-neutral-500" />
-            </div>
-            <div>
-              <label for="editMatchStatus" class="block text-[11px] font-bold text-muted uppercase mb-1">Match Status (Live / Not Live)</label>
-              <select id="editMatchStatus" class="w-full text-xs font-semibold px-3 py-2 rounded-lg subtle-box border text-main focus:outline-none focus:ring-2 focus:ring-neutral-500">
-                <option value="live">LIVE (Active Now)</option>
-                <option value="upcoming">UPCOMING (Not Live Yet)</option>
-                <option value="completed">COMPLETED (Finished)</option>
-              </select>
-            </div>
-            <div>
-              <label for="editStreamUrl" class="block text-[11px] font-bold text-muted uppercase mb-1">YouTube Live Stream URL</label>
-              <input id="editStreamUrl" type="url" placeholder="https://youtube.com/..." class="w-full text-xs px-3 py-2 rounded-lg subtle-box border text-main focus:outline-none focus:ring-2 focus:ring-neutral-500" />
-            </div>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-            <div>
-              <label for="editQualCutoff" class="block text-[11px] font-bold text-muted uppercase mb-1">Overall Qualification Cutoff (Top N, 0 = Hide)</label>
-              <input id="editQualCutoff" type="number" min="0" max="12" value="0" class="w-full text-xs font-mono-num px-3 py-2 rounded-lg subtle-box border text-main" />
-            </div>
-            <div>
-              <label for="editQualLabel" class="block text-[11px] font-bold text-muted uppercase mb-1">Qualification Badge Text</label>
-              <input id="editQualLabel" type="text" placeholder="e.g. Top 6 Advance to Finals" class="w-full text-xs px-3 py-2 rounded-lg subtle-box border text-main" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label for="editTournamentName" class="block text-[11px] font-bold text-muted uppercase mb-1">Tournament Name</label>
+                <input id="editTournamentName" type="text" class="w-full text-xs px-3 py-2 rounded-lg subtle-box border text-main focus:outline-none focus:ring-2 focus:ring-neutral-500" />
+              </div>
+              <div>
+                <label for="editMatchTitle" class="block text-[11px] font-bold text-muted uppercase mb-1">Match Title &amp; Map</label>
+                <input id="editMatchTitle" type="text" class="w-full text-xs px-3 py-2 rounded-lg subtle-box border text-main focus:outline-none focus:ring-2 focus:ring-neutral-500" />
+              </div>
+              <div>
+                <label for="editMatchStatus" class="block text-[11px] font-bold text-muted uppercase mb-1">Match Status</label>
+                <select id="editMatchStatus" class="w-full text-xs font-semibold px-3 py-2 rounded-lg subtle-box border text-main focus:outline-none focus:ring-2 focus:ring-neutral-500">
+                  <option value="live">LIVE (Active Now)</option>
+                  <option value="upcoming">UPCOMING (Not Live Yet)</option>
+                  <option value="completed">COMPLETED (Finished)</option>
+                </select>
+              </div>
+              <div>
+                <label for="editStreamUrl" class="block text-[11px] font-bold text-muted uppercase mb-1">YouTube Live URL</label>
+                <input id="editStreamUrl" type="url" placeholder="https://youtube.com/..." class="w-full text-xs px-3 py-2 rounded-lg subtle-box border text-main focus:outline-none focus:ring-2 focus:ring-neutral-500" />
+              </div>
             </div>
           </div>
 
-          <!-- Pre-Schedule Upcoming Match -->
-          <div class="pt-4 border-t border-themed space-y-3">
+          <div class="surface-card rounded-xl border shadow-sm p-4 sm:p-5 space-y-3">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h4 class="text-xs font-extrabold text-main uppercase">Pre-Schedule Upcoming Match</h4>
-                <p class="text-[11px] text-muted">Schedule future matches with date &amp; time — fans see them under Upcoming, and they auto-flip to LIVE at start time.</p>
+                <p class="text-[11px] text-muted">Shows under Upcoming and auto-flips to LIVE at kickoff time.</p>
               </div>
-              <button id="scheduleMatchBtn" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition shrink-0">
-                + Schedule Match
-              </button>
+              <button id="scheduleMatchBtn" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition shrink-0">+ Schedule Match</button>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <input id="schedMatchTitle" type="text" placeholder="Match Title (e.g. Match 4 · Purgatory)" class="text-xs px-3 py-2 rounded-lg subtle-box border text-main" />
@@ -606,49 +587,84 @@
               <input id="schedMatchTime" type="datetime-local" class="text-xs font-mono-num px-3 py-2 rounded-lg subtle-box border text-main" />
             </div>
           </div>
-
-          <!-- Fan Poll Live Control -->
-          <div class="pt-4 border-t border-themed space-y-3">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h4 class="text-xs font-extrabold text-main uppercase">Fan Poll Control (Show / Hide &amp; Edit Options)</h4>
-                <p class="text-[11px] text-muted">Turn the Fan Poll LIVE or OFF for fans, edit the question, or reset votes.</p>
-              </div>
-              <div class="flex items-center gap-2">
-                <label class="inline-flex items-center gap-1.5 text-xs font-bold text-main cursor-pointer subtle-box border px-2.5 py-1.5 rounded-lg">
-                  <input id="editFraggersActive" type="checkbox" checked />
-                  Top Fraggers ON
-                </label>
-                <label class="inline-flex items-center gap-1.5 text-xs font-bold text-main cursor-pointer subtle-box border px-2.5 py-1.5 rounded-lg">
-                  <input id="editPollActive" type="checkbox" checked />
-                  Poll LIVE
-                </label>
-                <button id="savePollBtn" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">Save Poll</button>
-              </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input id="editPollQuestion" type="text" placeholder="Poll question (e.g. Who wins Match 3?)" class="sm:col-span-2 text-xs px-3 py-2 rounded-lg subtle-box border text-main" />
-              <input id="editPollOpt1" type="text" placeholder="Option 1" class="text-xs px-3 py-1.5 rounded-lg subtle-box border text-main" />
-              <input id="editPollOpt2" type="text" placeholder="Option 2" class="text-xs px-3 py-1.5 rounded-lg subtle-box border text-main" />
-              <input id="editPollOpt3" type="text" placeholder="Option 3" class="text-xs px-3 py-1.5 rounded-lg subtle-box border text-main" />
-              <input id="editPollOpt4" type="text" placeholder="Option 4" class="text-xs px-3 py-1.5 rounded-lg subtle-box border text-main" />
-            </div>
-          </div>
         </div>
 
-        <div class="surface-card rounded-xl border shadow-sm p-4 sm:p-5 space-y-3">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div class="flex items-center justify-between gap-2 w-full flex-wrap">
-              <div>
-                <h3 id="editSquadsHeading" class="text-sm font-extrabold text-main">Edit Real Squads</h3>
-                <p class="text-xs text-muted">Edit tag, name, roster, or delete a squad if only 11 teams are playing.</p>
-              </div>
-              <button id="addSquadBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">+ Add Squad</button>
+        <!-- SUB-SECTION 2: SQUADS & PLAYERS -->
+        <div id="tm-sub-squads" class="tm-sub-panel hidden surface-card rounded-xl border shadow-sm p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2 w-full flex-wrap">
+            <div>
+              <h3 id="editSquadsHeading" class="text-sm font-extrabold text-main">Edit Real Squads</h3>
+              <p class="text-xs text-muted">Edit tag, name, 4 players, or delete a squad (remember to click Save All in Match &amp; Schedule).</p>
             </div>
-
+            <div class="flex items-center gap-2">
+              <button id="addSquadBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">+ Add Squad</button>
+              <button id="saveSquadsMirrorBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">Save Squads</button>
+            </div>
           </div>
           <div id="editTeamsList" class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- SUB-SECTION 3: POLL & DISPLAY SETTINGS -->
+        <div id="tm-sub-display" class="tm-sub-panel hidden surface-card rounded-xl border shadow-sm p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h4 class="text-sm font-extrabold text-main">Fan Poll, Top Fraggers &amp; Qualification Cutoff</h4>
+              <p class="text-xs text-muted">Control what fans see on Live Center, Overall Standings, and Top Fraggers.</p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <label class="inline-flex items-center gap-1.5 text-xs font-bold text-main cursor-pointer subtle-box border px-2.5 py-1.5 rounded-lg">
+                <input id="editFraggersActive" type="checkbox" />
+                Top Fraggers ON
+              </label>
+              <label class="inline-flex items-center gap-1.5 text-xs font-bold text-main cursor-pointer subtle-box border px-2.5 py-1.5 rounded-lg">
+                <input id="editPollActive" type="checkbox" />
+                Poll LIVE
+              </label>
+              <button id="savePollBtn" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">Save Display &amp; Poll</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-themed">
+            <div>
+              <label for="editQualCutoff" class="block text-[11px] font-bold text-muted uppercase mb-1">Qualification Cutoff (Top N, 0 = Hide)</label>
+              <input id="editQualCutoff" type="number" min="0" max="12" value="0" class="w-full text-xs font-mono-num px-3 py-2 rounded-lg subtle-box border text-main" />
+            </div>
+            <div>
+              <label for="editQualLabel" class="block text-[11px] font-bold text-muted uppercase mb-1">Qualification Badge Text</label>
+              <input id="editQualLabel" type="text" placeholder="e.g. Top 6 Qualify" class="w-full text-xs px-3 py-2 rounded-lg subtle-box border text-main" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-themed">
+            <input id="editPollQuestion" type="text" placeholder="Poll question (e.g. Who wins Match 3?)" class="sm:col-span-2 text-xs px-3 py-2 rounded-lg subtle-box border text-main" />
+            <input id="editPollOpt1" type="text" placeholder="Option 1" class="text-xs px-3 py-1.5 rounded-lg subtle-box border text-main" />
+            <input id="editPollOpt2" type="text" placeholder="Option 2" class="text-xs px-3 py-1.5 rounded-lg subtle-box border text-main" />
+            <input id="editPollOpt3" type="text" placeholder="Option 3" class="text-xs px-3 py-1.5 rounded-lg subtle-box border text-main" />
+            <input id="editPollOpt4" type="text" placeholder="Option 4" class="text-xs px-3 py-1.5 rounded-lg subtle-box border text-main" />
+          </div>
+        </div>
+
+        <!-- SUB-SECTION 4: OVERALL APPROVAL & ARCHIVES -->
+        <div id="tm-sub-overall" class="tm-sub-panel hidden surface-card rounded-xl border shadow-sm p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-main">Overall Standings Approval &amp; Archives</h3>
+              <p class="text-xs text-muted">Push completed matches to Overall, save tournament archives, or reset points for a new event.</p>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button id="saveOverallArchiveBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">Save Overall Archive</button>
+              <button id="resetOverallOnlyBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Clear Overall (0)</button>
+              <button id="resetAllStatsZeroBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Reset All Stats (0)</button>
+            </div>
+          </div>
+          <div id="pendingOverallList" class="space-y-2 text-xs">
+            <!-- Populated by JS -->
+          </div>
+          <div class="pt-3 border-t border-themed space-y-2">
+            <h4 class="text-xs font-extrabold text-main uppercase">Saved Overall Standings Archives</h4>
+            <div id="savedOverallArchivesList" class="space-y-1.5 text-xs">
+              <!-- Populated by JS -->
+            </div>
           </div>
         </div>
       </div>
@@ -753,7 +769,7 @@
                   Auto-Publish validated reads straight to Supabase (with anti-drop sanity check)
                 </label>
                 <label class="inline-flex items-center gap-2 text-xs text-main font-medium cursor-pointer">
-                  <input id="autoCreateNextMatchToggle" type="checkbox" checked class="rounded" />
+                  <input id="autoCreateNextMatchToggle" type="checkbox" class="rounded" />
                   Auto-Create New Match when next lobby starts (keeps Live &amp; Overall updating hands-free)
                 </label>
                 <label class="inline-flex items-center gap-2 text-xs text-main font-medium cursor-pointer">
@@ -772,13 +788,14 @@
                 </div>
                 <button id="applyAiResultBtn" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">Apply &amp; Push Live</button>
               </div>
-              <div class="flex flex-wrap gap-2 text-[11px] font-semibold text-main subtle-box border rounded-lg px-2.5 py-2">
-                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushKills" type="checkbox" checked /> Kills</label>
-                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushAlive" type="checkbox" checked /> Alive</label>
-                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushTeamNames" type="checkbox" checked /> Team Names</label>
-                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushPlayerNames" type="checkbox" checked /> Player Names</label>
-                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushZoneClock" type="checkbox" checked /> Zone &amp; Clock</label>
-                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushKillFeed" type="checkbox" checked /> Kill Feed</label>
+              <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-main subtle-box border rounded-lg px-2.5 py-2">
+                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushKills" type="checkbox" /> Kills</label>
+                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushAlive" type="checkbox" /> Alive</label>
+                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushTeamNames" type="checkbox" /> Teams</label>
+                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushPlayerNames" type="checkbox" /> Players</label>
+                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushZoneClock" type="checkbox" /> Zone/Clock</label>
+                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushKillFeed" type="checkbox" /> Kill Feed</label>
+                <button id="aiToggleAllPushBtn" type="button" class="ml-auto text-[10px] font-bold underline text-muted hover:text-main">Select All</button>
               </div>
               <div id="aiPreviewTable" class="text-xs text-muted font-mono-num max-h-56 overflow-y-auto subtle-box border rounded-lg p-3">
                 No screenshot scanned yet.
@@ -965,6 +982,9 @@
     ];
 
     function createInitialLiveStats() {
+      if (isLiveBackend) {
+        return initialTeams.map(t => ({ teamId: t.id, alive: 4, kills: 0, placeRank: null, isBooyah: false }));
+      }
       return [
         { teamId: 1, alive: 4, kills: 9, placeRank: null, isBooyah: false },
         { teamId: 2, alive: 3, kills: 7, placeRank: null, isBooyah: false },
@@ -1017,8 +1037,8 @@
           return saved ? new Set(JSON.parse(saved)) : new Set();
         } catch (e) { return new Set(); }
       })(),
-      pollActive: true,
-      fraggersActive: true,
+      pollActive: false,
+      fraggersActive: false,
       pollQuestion: 'Who takes the Booyah?',
       qualCutoff: 0,
       qualLabel: '',
@@ -1502,6 +1522,8 @@
           state.archivedOveralls.map(a => `<option value="${a.id}">Saved: ${a.name} (${a.savedAt})</option>`).join('');
         arcSel.value = state.selectedOverallId || 'current';
       }
+      const delSelBtn = document.getElementById('deleteSelectedOverallBtn');
+      if (delSelBtn) delSelBtn.classList.toggle('hidden', !(state.currentAdmin && state.selectedOverallId !== 'current'));
       const selectedArchive = state.selectedOverallId !== 'current'
         ? state.archivedOveralls.find(a => a.id === state.selectedOverallId)
         : null;
@@ -1704,25 +1726,7 @@
             </div>
           `).join('');
           arcWrap.querySelectorAll('.del-overall-btn').forEach(btn => {
-            btn.addEventListener('click', async () => {
-              const delId = btn.dataset.delOverall;
-              const target = state.archivedOveralls.find(x => x.id === delId);
-              state.archivedOveralls = state.archivedOveralls.filter(x => x.id !== delId);
-              if (state.selectedOverallId === delId) state.selectedOverallId = 'current';
-              if (sb) {
-                const pollMeta = {
-                  active: state.pollActive, fraggersActive: state.fraggersActive,
-                  question: state.pollQuestion, options: state.pollOptions,
-                  qualCutoff: state.qualCutoff, qualLabel: state.qualLabel,
-                  archivedOveralls: state.archivedOveralls
-                };
-                const { error } = await sb.from('tournaments').update({ poll_json: pollMeta }).eq('id', 'ffws-2026');
-                if (error) return showToast('Delete archive error: ' + error.message);
-              }
-              logAudit(`Deleted archived Overall Standings: ${target ? target.name : delId}`);
-              renderAll();
-              showToast(`Deleted "${target ? target.name : 'archive'}" from Overall Standings!`);
-            });
+            btn.addEventListener('click', () => deleteArchivedOverall(btn.dataset.delOverall));
           });
         }
       }
@@ -1820,34 +1824,118 @@
       const selTeam = getTeam(state.selectedTeamId);
       document.getElementById('selectedSquadLabel').textContent = `Selected: #${selTeam.id} ${selTeam.tag} (${selTeam.name})`;
 
+      // Sync Scorer Match dropdown
+      const scMatchSel = document.getElementById('scorerMatchSelect');
+      if (scMatchSel) {
+        scMatchSel.innerHTML = matches.length
+          ? matches.map(m => `<option value="${m.id}">${m.title} (${m.status.toUpperCase()})</option>`).join('')
+          : '<option value="">No matches yet</option>';
+        if (state.activeMatchId && matches.some(m => m.id === state.activeMatchId)) {
+          scMatchSel.value = state.activeMatchId;
+        }
+      }
+
+      // Sync Scorer Quick Zones (Z1-Z8)
+      const qzWrap = document.getElementById('scorerQuickZones');
+      if (qzWrap) {
+        qzWrap.innerHTML = [1,2,3,4,5,6,7,8].map(z => `
+          <button type="button" data-sc-zone="${z}" class="sc-zone-btn px-2 py-1 rounded text-[11px] font-mono-num font-bold border transition ${state.zone === z ? 'bg-neutral-800 text-white border-neutral-800' : 'subtle-box text-main border-themed'}">Z${z}</button>
+        `).join('');
+        qzWrap.querySelectorAll('.sc-zone-btn').forEach(zb => {
+          zb.addEventListener('click', async () => {
+            state.zone = Number(zb.dataset.scZone);
+            if (sb && state.activeMatchId) await sb.from('matches').update({ zone_no: state.zone }).eq('id', state.activeMatchId);
+            logAudit(`Shifted Safe Zone to Zone ${state.zone}`);
+            renderAll();
+            showToast(`Safe Zone -> Zone ${state.zone}`);
+          });
+        });
+      }
+
+      // Update AI Link Status badge inside Scorer
+      const aiLinkEl = document.getElementById('scorerAiLinkStatus');
+      if (aiLinkEl) {
+        aiLinkEl.textContent = state.autoWatchIntervalId
+          ? 'Auto-Watch LIVE (Linked)'
+          : 'AI Link: Ready (Ctrl+V anywhere)';
+      }
+
+      // Render Selected Squad's 4 Players Quick-Kill Bar
+      const pBar = document.getElementById('scorerPlayerQuickBar');
+      if (pBar && selTeam) {
+        const tPlayers = state.playerStats.filter(p => p.teamId === selTeam.id);
+        pBar.innerHTML = tPlayers.slice(0, 4).map(p => `
+          <div class="subtle-box border rounded-lg px-2.5 py-2 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-main truncate">${p.ign}</div>
+              <div class="text-[10px] font-mono-num text-muted">${p.kills} Kills</div>
+            </div>
+            <button type="button" data-p-quick-kill="${p.id}" class="p-qk-btn px-2 py-1 rounded text-[10px] font-extrabold bg-neutral-800 hover:bg-neutral-700 text-white shrink-0">+1 K</button>
+          </div>
+        `).join('');
+        pBar.querySelectorAll('.p-qk-btn').forEach(pb => {
+          pb.addEventListener('click', async () => {
+            const pObj = state.playerStats.find(x => x.id === pb.dataset.pQuickKill);
+            if (!pObj) return;
+            pObj.kills = (pObj.kills || 0) + 1;
+            if (sb) {
+              await sb.from('player_stats').upsert({
+                id: pObj.id, team_id: pObj.teamId, ign: pObj.ign, kills: pObj.kills,
+                knocks: pObj.knocks || 0, damage: pObj.damage || 0, mvps: pObj.mvps || 0,
+                wins: pObj.wins || 0, losses: pObj.losses || 0, updated_at: new Date().toISOString()
+              });
+            }
+            mutateSelected('addKill');
+          });
+        });
+      }
+
       const activeM = state.activeMatchId ? matches.find(m => m.id === state.activeMatchId) : null;
       const isCompletedAdmin = activeM && activeM.status === 'completed';
       const activeStatsForAdmin = getActiveMatchStats();
       const grid = document.getElementById('scorerSquadGrid');
       grid.innerHTML = activeStatsForAdmin.map((s, i) => {
-        const team = getTeam(s.teamId);
+        const baseT = getTeam(s.teamId);
+        const team = (s.teamName || s.teamTag)
+          ? { id: s.teamId, tag: s.teamTag || (baseT ? baseT.tag : `T${s.teamId}`), name: s.teamName || (baseT ? baseT.name : `Team ${s.teamId}`) }
+          : (baseT || { id: s.teamId, tag: `T${s.teamId}`, name: `Team ${s.teamId}` });
         const selected = s.teamId === state.selectedTeamId;
         const eliminated = !isCompletedAdmin && s.alive === 0;
-        const keyLabel = SLOT_KEYS[i];
+        const keyLabel = SLOT_KEYS[i] || (i + 1);
         const statusTxt = isCompletedAdmin
           ? (s.isBooyah ? 'BOOYAH' : (s.placeRank ? `#${s.placeRank} FINAL` : 'COMPLETED'))
           : (s.isBooyah ? 'BOOYAH' : eliminated ? `#${s.placeRank} OUT` : `${s.alive}/4 Alive`);
         return `
-          <button data-select-team="${team.id}" class="scorer-card text-left p-3 rounded-xl border-2 transition ${selected ? 'border-neutral-800 subtle-box shadow-sm' : eliminated ? 'border-themed subtle-box opacity-60' : 'border-themed surface-card'}">
+          <div data-select-team="${team.id}" class="scorer-card cursor-pointer text-left p-3 rounded-xl border-2 transition ${selected ? 'border-neutral-800 subtle-box shadow-sm' : eliminated ? 'border-themed subtle-box opacity-60' : 'border-themed surface-card'}">
             <div class="flex items-center justify-between gap-1 mb-1">
               <span class="text-[10px] font-mono-num font-bold px-1.5 py-0.5 rounded bg-neutral-800 text-white">Key ${keyLabel}</span>
               <span class="text-[11px] font-mono-num font-bold ${eliminated ? 'text-muted' : 'text-main'}">${statusTxt}</span>
             </div>
             <div class="font-bold text-sm text-main truncate">${team.tag} · ${team.name}</div>
-            <div class="text-xs font-mono-num text-muted mt-1">Kills: <strong class="text-main">${s.kills}</strong> &middot; Pts: <strong class="text-main">${s.kills + getPlacePts(s)}</strong></div>
-          </button>
+            <div class="text-xs font-mono-num text-muted mt-0.5">Kills: <strong class="text-main">${s.kills}</strong> &middot; Place: <strong class="text-main">${getPlacePts(s)}</strong> &middot; Total: <strong class="text-main">${s.kills + getPlacePts(s)}</strong></div>
+            <div class="flex items-center gap-1 mt-2 pt-2 border-t border-themed flex-wrap">
+              <button type="button" data-sc-act="addKill" data-sc-tid="${team.id}" class="sc-inline-btn px-2 py-1 rounded text-[10px] font-bold bg-neutral-800 text-white hover:bg-neutral-700">+1K</button>
+              <button type="button" data-sc-act="subKill" data-sc-tid="${team.id}" class="sc-inline-btn px-2 py-1 rounded text-[10px] font-bold subtle-box border text-main">-1K</button>
+              <button type="button" data-sc-act="addAlive" data-sc-tid="${team.id}" class="sc-inline-btn px-2 py-1 rounded text-[10px] font-bold subtle-box border text-main">+1A</button>
+              <button type="button" data-sc-act="dropAlive" data-sc-tid="${team.id}" class="sc-inline-btn px-2 py-1 rounded text-[10px] font-bold subtle-box border text-main">-1A</button>
+              <button type="button" data-sc-act="eliminate" data-sc-tid="${team.id}" class="sc-inline-btn px-2 py-1 rounded text-[10px] font-bold subtle-box border text-main">OUT</button>
+            </div>
+          </div>
         `;
       }).join('');
 
       grid.querySelectorAll('.scorer-card').forEach(card => {
-        card.addEventListener('click', () => {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.sc-inline-btn')) return;
           state.selectedTeamId = Number(card.dataset.selectTeam);
           renderAdminConsole();
+        });
+      });
+      grid.querySelectorAll('.sc-inline-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.selectedTeamId = Number(btn.dataset.scTid);
+          mutateSelected(btn.dataset.scAct);
         });
       });
 
@@ -1917,6 +2005,12 @@
         stat.kills -= 1;
         logAudit(`-1 Kill correction for ${team.tag}`);
         showToast(`-1 Kill for ${team.tag}`);
+      } else if (action === 'addAlive') {
+        if (stat.alive >= 4) return;
+        pushHistory();
+        stat.alive += 1;
+        if (stat.alive > 0 && stat.placeRank) stat.placeRank = null;
+        showToast(`${team.tag} alive: ${stat.alive}/4`);
       } else if (action === 'dropAlive') {
         if (stat.alive <= 0) return;
         pushHistory();
@@ -2257,13 +2351,43 @@
       showToast('Undid last action');
     });
 
-    document.getElementById('resetMatchBtn').addEventListener('click', () => {
-      state.liveStats = createInitialLiveStats();
-      state.history = [];
-      state.zone = 4;
-      logAudit('Reset Match 3 demo');
+
+    document.getElementById('scorerMatchSelect').addEventListener('change', async (e) => {
+      const mid = e.target.value;
+      if (!mid) return;
+      state.activeMatchId = mid;
+      const aiSel = document.getElementById('aiTargetMatchSelect');
+      if (aiSel) aiSel.value = mid;
+      if (sb && !state.matchSnapshots[mid]) {
+        const { data: st } = await sb.from('match_team_stats').select('*').eq('match_id', mid);
+        if (st && st.length) {
+          state.liveStats = initialTeams.map(t => {
+            const found = st.find(x => x.team_id === t.id);
+            return found ? { teamId: t.id, alive: found.alive, kills: found.kills, placeRank: found.place_rank, isBooyah: found.is_booyah } : { teamId: t.id, alive: 4, kills: 0, placeRank: null, isBooyah: false };
+          });
+        }
+      }
       renderAll();
-      showToast('Match 3 demo reset');
+    });
+
+    document.getElementById('scorerQuickScanBtn').addEventListener('click', () => {
+      state.adminTab = 'ai';
+      renderAdminConsole();
+      if (window.lucide) lucide.createIcons();
+    });
+
+    document.getElementById('resetMatchBtn').addEventListener('click', async () => {
+      state.liveStats = initialTeams.map(t => ({ teamId: t.id, alive: 4, kills: 0, placeRank: null, isBooyah: false }));
+      state.history = [];
+      state.zone = 1;
+      if (sb && state.activeMatchId) {
+        await sb.from('match_team_stats').upsert(state.liveStats.map(st => ({
+          match_id: state.activeMatchId, team_id: st.teamId, alive: 4, kills: 0, place_rank: null, is_booyah: false
+        })));
+      }
+      logAudit('Reset active lobby to 0 kills, 4/4 alive');
+      renderAll();
+      showToast('Lobby reset to 0 kills, 4/4 alive!');
     });
 
     document.querySelectorAll('.preset-btn').forEach(btn => {
@@ -2355,6 +2479,24 @@
       logAudit(`Added new squad #${nextId}`);
       renderAll();
       showToast(`Added Squad #${nextId} (${initialTeams.length} teams total)!`);
+    });
+
+
+    document.querySelectorAll('.tm-sub-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tmSub;
+        document.querySelectorAll('.tm-sub-btn').forEach(b => {
+          const on = b.dataset.tmSub === target;
+          b.className = `tm-sub-btn px-3 py-1.5 rounded-lg text-xs font-bold transition ${on ? 'bg-neutral-800 text-white' : 'subtle-box text-main border'}`;
+        });
+        document.querySelectorAll('.tm-sub-panel').forEach(p => {
+          p.classList.toggle('hidden', p.id !== `tm-sub-${target}`);
+        });
+      });
+    });
+
+    document.getElementById('saveSquadsMirrorBtn').addEventListener('click', () => {
+      document.getElementById('saveTeamsAndMatchBtn').click();
     });
 
     document.getElementById('saveTeamsAndMatchBtn').addEventListener('click', async () => {
@@ -2465,6 +2607,38 @@
 
 
 
+
+    async function deleteArchivedOverall(delId) {
+      if (!delId || delId === 'current') return;
+      const target = state.archivedOveralls.find(x => x.id === delId);
+      state.archivedOveralls = state.archivedOveralls.filter(x => x.id !== delId);
+      if (state.selectedOverallId === delId) state.selectedOverallId = 'current';
+      if (sb) {
+        const pollMeta = {
+          active: state.pollActive, fraggersActive: state.fraggersActive,
+          question: state.pollQuestion, options: state.pollOptions,
+          qualCutoff: state.qualCutoff, qualLabel: state.qualLabel,
+          archivedOveralls: state.archivedOveralls
+        };
+        const { error } = await sb.from('tournaments').upsert({ id: 'ffws-2026', name: (matches[0] && matches[0].tournament) || 'einfo Tournament', poll_json: pollMeta });
+        if (error) return showToast('Delete archive error: ' + error.message);
+      }
+      logAudit(`Deleted archived Overall Standings: ${target ? target.name : delId}`);
+      renderAll();
+      showToast(`Deleted "${target ? target.name : 'archive'}" permanently!`);
+    }
+
+    document.getElementById('deleteSelectedOverallBtn').addEventListener('click', () => {
+      deleteArchivedOverall(state.selectedOverallId);
+    });
+
+    document.getElementById('aiToggleAllPushBtn').addEventListener('click', () => {
+      const ids = ['aiPushKills','aiPushAlive','aiPushTeamNames','aiPushPlayerNames','aiPushZoneClock','aiPushKillFeed'];
+      const anyOff = ids.some(id => !document.getElementById(id).checked);
+      ids.forEach(id => { document.getElementById(id).checked = anyOff; });
+      document.getElementById('aiToggleAllPushBtn').textContent = anyOff ? 'Clear All' : 'Select All';
+    });
+
     document.getElementById('overallArchiveSelect').addEventListener('change', (e) => {
       state.selectedOverallId = e.target.value || 'current';
       renderOverallStandings();
@@ -2495,7 +2669,7 @@
         if (error) return showToast('Archive error: ' + error.message);
       }
       logAudit(`Archived Overall Standings for "${tName}"`);
-      renderOverallStandings();
+      renderAll();
       showToast(`Saved "${tName}" Overall Standings forever — fans can view it anytime!`);
     });
 
@@ -2504,6 +2678,7 @@
         t.prevBooyahs = 0; t.prevLosses = 0; t.prevPlace = 0; t.prevKills = 0;
       });
       state.pushedMatchIds.clear();
+      state.includeLiveInOverall = false;
       if (sb) {
         const teamRows = initialTeams.map(t => ({
           id: t.id, tournament_id: 'ffws-2026', tag: t.tag, name: t.name, color: t.color,
@@ -2837,7 +3012,7 @@
     });
 
     document.addEventListener('paste', (e) => {
-      if (!state.currentAdmin || state.activeView !== 'admin' || state.adminTab !== 'ai') return;
+      if (!state.currentAdmin || state.activeView !== 'admin' || (state.adminTab !== 'ai' && state.adminTab !== 'scorer')) return;
       const items = e.clipboardData && e.clipboardData.items;
       if (!items) return;
       for (const item of items) {
@@ -3332,12 +3507,15 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         ? JSON.parse(JSON.stringify(state.matchSnapshots[targetMatchId] || state.liveStats))
         : state.liveStats;
 
-      const pushKills = document.getElementById('aiPushKills') ? document.getElementById('aiPushKills').checked : true;
-      const pushAlive = document.getElementById('aiPushAlive') ? document.getElementById('aiPushAlive').checked : true;
-      const pushTeamNames = document.getElementById('aiPushTeamNames') ? document.getElementById('aiPushTeamNames').checked : true;
-      const pushPlayerNames = document.getElementById('aiPushPlayerNames') ? document.getElementById('aiPushPlayerNames').checked : true;
-      const pushZoneClock = document.getElementById('aiPushZoneClock') ? document.getElementById('aiPushZoneClock').checked : true;
-      const pushKillFeed = document.getElementById('aiPushKillFeed') ? document.getElementById('aiPushKillFeed').checked : true;
+      const pushKills = document.getElementById('aiPushKills') ? document.getElementById('aiPushKills').checked : false;
+      const pushAlive = document.getElementById('aiPushAlive') ? document.getElementById('aiPushAlive').checked : false;
+      const pushTeamNames = document.getElementById('aiPushTeamNames') ? document.getElementById('aiPushTeamNames').checked : false;
+      const pushPlayerNames = document.getElementById('aiPushPlayerNames') ? document.getElementById('aiPushPlayerNames').checked : false;
+      const pushZoneClock = document.getElementById('aiPushZoneClock') ? document.getElementById('aiPushZoneClock').checked : false;
+      const pushKillFeed = document.getElementById('aiPushKillFeed') ? document.getElementById('aiPushKillFeed').checked : false;
+      if (!pushKills && !pushAlive && !pushTeamNames && !pushPlayerNames && !pushZoneClock && !pushKillFeed) {
+        return showToast('Tick at least one box (Kills, Alive, Teams, Players, Zone, or Kill Feed) before pushing!');
+      }
 
       const teamUpdates = [];
       for (const r of state.aiPendingRows) {
@@ -3589,8 +3767,8 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         matches.forEach(m => { if (m.id !== 'm5') m.tournament = tourney.name; });
         state.streamUrl = tourney.stream_url || '';
         if (tourney.poll_json) {
-          state.pollActive = tourney.poll_json.active !== false;
-          if (tourney.poll_json.fraggersActive !== undefined) state.fraggersActive = tourney.poll_json.fraggersActive !== false;
+          state.pollActive = tourney.poll_json.active === true;
+          if (tourney.poll_json.fraggersActive !== undefined) state.fraggersActive = tourney.poll_json.fraggersActive === true;
           if (tourney.poll_json.question) state.pollQuestion = tourney.poll_json.question;
           if (Array.isArray(tourney.poll_json.options)) state.pollOptions = tourney.poll_json.options;
           if (tourney.poll_json.qualCutoff !== undefined) state.qualCutoff = Number(tourney.poll_json.qualCutoff);
@@ -3648,13 +3826,14 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
           roster: Array.isArray(t.roster) ? t.roster : ['Player 1', 'Player 2', 'Player 3', 'Player 4']
         }));
       }
-      const { data: stats } = await sb.from('match_team_stats').select('*').eq('match_id', state.activeMatchId);
+      const loadStatsId = state.activeMatchId || (matches[0] && matches[0].id);
+      const { data: stats } = loadStatsId ? await sb.from('match_team_stats').select('*').eq('match_id', loadStatsId) : { data: [] };
       if (stats && stats.length) {
         state.liveStats = stats.map(r => ({
           teamId: r.team_id, alive: r.alive, kills: r.kills, placeRank: r.place_rank, isBooyah: r.is_booyah
         }));
       }
-      const { data: comms } = await sb.from('commentary').select('*').eq('match_id', state.activeMatchId).order('id', { ascending: false }).limit(40);
+      const { data: comms } = state.activeMatchId ? await sb.from('commentary').select('*').eq('match_id', state.activeMatchId).order('id', { ascending: false }).limit(40) : { data: [] };
       state.commentary = (comms || []).map(c => ({ time: c.time_label, tag: c.tag, color: c.color, en: c.en, hi: c.hi }));
       const { data: sessionData } = await sb.auth.getSession();
       if (sessionData && sessionData.session && sessionData.session.user) {
@@ -3800,6 +3979,10 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
 
     document.getElementById('savePollBtn').addEventListener('click', async () => {
       state.pollActive = document.getElementById('editPollActive').checked;
+      const qCutP = document.getElementById('editQualCutoff');
+      const qLblP = document.getElementById('editQualLabel');
+      if (qCutP) state.qualCutoff = Math.min(12, Math.max(0, Number(qCutP.value) || 0));
+      if (qLblP) state.qualLabel = qLblP.value.trim() || (state.qualCutoff > 0 ? `Top ${state.qualCutoff} Qualify` : '');
       const fActEl = document.getElementById('editFraggersActive');
       if (fActEl) state.fraggersActive = fActEl.checked;
       state.pollQuestion = document.getElementById('editPollQuestion').value.trim() || state.pollQuestion;
