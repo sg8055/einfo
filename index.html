@@ -132,10 +132,15 @@
           AUTO-SYNC ON
         </span>
       </div>
-      <div class="flex items-center gap-2">
-        <button id="openAdminViewBtn" class="px-2.5 py-1 rounded bg-white text-neutral-900 font-bold text-[11px] hover:bg-neutral-200 transition">Open /admin</button>
-        <button id="switchAdminBtn" class="px-2.5 py-1 rounded bg-neutral-800 border border-neutral-700 text-neutral-200 font-semibold text-[11px] hover:bg-neutral-700 transition">Switch Admin</button>
-        <button id="logoutAdminBtn" class="px-2.5 py-1 rounded bg-neutral-800 border border-neutral-700 text-neutral-300 font-semibold text-[11px] hover:bg-neutral-700 transition">Sign Out</button>
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button type="button" data-quick-jump="scorer" class="qj-btn px-2.5 py-1 rounded bg-white text-neutral-900 font-bold text-[11px] hover:bg-neutral-200 transition">Scorer</button>
+        <button type="button" data-quick-jump="ai" class="qj-btn px-2.5 py-1 rounded bg-neutral-800 border border-neutral-700 text-white font-semibold text-[11px] hover:bg-neutral-700 transition">AI Scan</button>
+        <button type="button" data-quick-jump="teams:match" class="qj-btn px-2.5 py-1 rounded bg-neutral-800 border border-neutral-700 text-neutral-200 font-semibold text-[11px] hover:bg-neutral-700 transition">Match</button>
+        <button type="button" data-quick-jump="teams:squads" class="qj-btn px-2.5 py-1 rounded bg-neutral-800 border border-neutral-700 text-neutral-200 font-semibold text-[11px] hover:bg-neutral-700 transition">Squads</button>
+        <button type="button" data-quick-jump="players" class="qj-btn px-2.5 py-1 rounded bg-neutral-800 border border-neutral-700 text-neutral-200 font-semibold text-[11px] hover:bg-neutral-700 transition">Players</button>
+        <button id="openAdminViewBtn" class="hidden">Open /admin</button>
+        <button id="switchAdminBtn" class="px-2 py-1 rounded bg-neutral-800 border border-neutral-700 text-neutral-300 font-semibold text-[11px] hover:bg-neutral-700 transition">Switch</button>
+        <button id="logoutAdminBtn" class="px-2 py-1 rounded bg-neutral-800 border border-neutral-700 text-neutral-400 font-semibold text-[11px] hover:bg-neutral-700 transition">Out</button>
       </div>
     </div>
   </div>
@@ -406,13 +411,22 @@
           </div>
 
           <div class="flex items-center gap-1.5 flex-wrap">
-            <button data-admin-tab="scorer" class="admin-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Scorer (Admin 1)</button>
-            <button data-admin-tab="comm" class="admin-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Commentary &amp; Ops (Admin 2)</button>
-            <button data-admin-tab="teams" class="admin-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Teams &amp; Matches</button>
-            <button data-admin-tab="players" class="admin-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Player Stats</button>
+            <button data-admin-tab="scorer" class="admin-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Scorer</button>
             <button data-admin-tab="ai" class="admin-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Screenshot AI</button>
-            <button data-admin-tab="auto" class="admin-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Auto-Sync / Away</button>
+            <button data-admin-tab="teams" class="admin-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Match &amp; Squads</button>
+            <button data-admin-tab="players" class="admin-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Players</button>
+            <button data-admin-tab="comm" class="admin-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Commentary</button>
+            <button data-admin-tab="auto" class="admin-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Away PIN</button>
           </div>
+        </div>
+        <!-- 1-Click Quick Actions Strip (Zero Tab Hunting) -->
+        <div class="mt-3 pt-3 border-t border-neutral-800 flex items-center gap-2 flex-wrap">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-neutral-400">1-Click:</span>
+          <button id="qaNewMatchBtn" type="button" class="px-2.5 py-1 rounded text-[11px] font-bold bg-white text-neutral-900 hover:bg-neutral-200 transition">+ New Match</button>
+          <button id="qaFinishBtn" type="button" class="px-2.5 py-1 rounded text-[11px] font-bold bg-neutral-800 border border-neutral-700 text-white hover:bg-neutral-700 transition">Finish &amp; Save</button>
+          <button id="qaResetLobbyBtn" type="button" class="px-2.5 py-1 rounded text-[11px] font-bold bg-neutral-800 border border-neutral-700 text-neutral-200 hover:bg-neutral-700 transition">Reset Lobby (0)</button>
+          <button id="qaTogglePollBtn" type="button" class="px-2.5 py-1 rounded text-[11px] font-bold bg-neutral-800 border border-neutral-700 text-neutral-200 hover:bg-neutral-700 transition">Poll: OFF</button>
+          <button id="qaToggleFraggersBtn" type="button" class="px-2.5 py-1 rounded text-[11px] font-bold bg-neutral-800 border border-neutral-700 text-neutral-200 hover:bg-neutral-700 transition">Fraggers: OFF</button>
         </div>
       </div>
 
@@ -1958,6 +1972,10 @@
       if (state.adminTab === 'teams') renderTeamsEditor();
       if (state.adminTab === 'players') renderPlayersEditor();
       if (state.adminTab === 'ai') { loadSavedGeminiKey(); renderAiTargetMatchDropdown(); }
+      const qaPoll = document.getElementById('qaTogglePollBtn');
+      const qaFrag = document.getElementById('qaToggleFraggersBtn');
+      if (qaPoll) qaPoll.textContent = state.pollActive ? 'Poll: LIVE' : 'Poll: OFF';
+      if (qaFrag) qaFrag.textContent = state.fraggersActive ? 'Fraggers: ON' : 'Fraggers: OFF';
     }
 
     function renderShareModal() {
@@ -2172,6 +2190,37 @@
       if (pin === '1111') loginAsAdmin(1);
       else if (pin === '2222') loginAsAdmin(2);
       else document.getElementById('adminLoginError').classList.remove('hidden');
+    });
+
+
+    // 1-Click Direct Jump from Admin Session Bar (works from ANY page!)
+    document.querySelectorAll('.qj-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.quickJump || 'scorer';
+        const [tab, sub] = val.split(':');
+        state.activeView = 'admin';
+        state.adminTab = tab;
+        renderAll();
+        if (sub) {
+          const subBtn = document.querySelector(`.tm-sub-btn[data-tm-sub="${sub}"]`);
+          if (subBtn) subBtn.click();
+        }
+      });
+    });
+
+    // 1-Click Admin Strip Actions
+    document.getElementById('qaNewMatchBtn').addEventListener('click', () => document.getElementById('createNewMatchBtn').click());
+    document.getElementById('qaFinishBtn').addEventListener('click', () => document.getElementById('archiveMatchBtn').click());
+    document.getElementById('qaResetLobbyBtn').addEventListener('click', () => document.getElementById('startFreshMatchBtn').click());
+    document.getElementById('qaTogglePollBtn').addEventListener('click', () => {
+      const cb = document.getElementById('editPollActive');
+      if (cb) cb.checked = !state.pollActive;
+      document.getElementById('savePollBtn').click();
+    });
+    document.getElementById('qaToggleFraggersBtn').addEventListener('click', () => {
+      const cb = document.getElementById('editFraggersActive');
+      if (cb) cb.checked = !state.fraggersActive;
+      document.getElementById('savePollBtn').click();
     });
 
     document.getElementById('openAdminViewBtn').addEventListener('click', () => {
