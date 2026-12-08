@@ -717,6 +717,7 @@
                 </div>
                 <div class="flex items-center gap-2">
                   <select id="autoWatchInterval" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg subtle-box border text-main">
+                    <option value="3">Every 3s (Fast)</option>
                     <option value="5">Every 5s</option>
                     <option value="10" selected>Every 10s</option>
                     <option value="20">Every 20s</option>
@@ -1062,7 +1063,10 @@
 
     function getSortedLiveRows() {
       return getActiveMatchStats().map(s => {
-        const team = getTeam(s.teamId);
+        const baseTeam = getTeam(s.teamId) || { id: s.teamId, tag: `T${s.teamId}`, name: `Team ${s.teamId}`, color: '#262626', roster: [] };
+        const team = (s.teamName || s.teamTag)
+          ? { ...baseTeam, tag: s.teamTag || baseTeam.tag, name: s.teamName || baseTeam.name, color: s.teamColor || baseTeam.color }
+          : baseTeam;
         const placePts = getPlacePts(s);
         return { ...s, team, placePts, total: s.kills + placePts };
       }).sort((a, b) => {
@@ -2437,7 +2441,10 @@
       const m = matches.find(x => x.id === state.activeMatchId) || matches[0];
       if (!m) return;
       if (isAuto && state.matchSnapshots[m.id]) return;
-      const snap = JSON.parse(JSON.stringify(state.liveStats));
+      const snap = state.liveStats.map(st => {
+        const tm = getTeam(st.teamId);
+        return { ...st, teamTag: tm ? tm.tag : `T${st.teamId}`, teamName: tm ? tm.name : `Team ${st.teamId}`, teamColor: tm ? tm.color : '#262626' };
+      });
       const commSnap = JSON.parse(JSON.stringify(state.commentary));
       const rows = getSortedLiveRows();
       const winner = rows[0];
@@ -2815,8 +2822,54 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
         const parsed = JSON.parse(raw);
 
+        const hasKillFeed = Boolean(parsed.killFeed && String(parsed.killFeed).trim());
+        const hasPlayers = Array.isArray(parsed.detectedPlayers) && parsed.detectedPlayers.length > 0;
         if (!parsed.isScoreboard || !Array.isArray(parsed.teams) || !parsed.teams.length) {
-          statusEl.textContent = 'Skipped frame — no scoreboard visible (Tip: press T for Theater Mode & hide YouTube chat!).';
+          if (hasKillFeed || hasPlayers) {
+            state.aiHudMeta = {
+              zone: (parsed.zone && Number(parsed.zone) >= 1 && Number(parsed.zone) <= 8) ? Number(parsed.zone) : null,
+              teamsAlive: (parsed.teamsAlive !== null && parsed.teamsAlive !== undefined && !Number.isNaN(Number(parsed.teamsAlive))) ? Number(parsed.teamsAlive) : null,
+              playersAlive: (parsed.playersAlive !== null && parsed.playersAlive !== undefined && !Number.isNaN(Number(parsed.playersAlive))) ? Number(parsed.playersAlive) : null,
+              matchClock: parsed.matchClock ? String(parsed.matchClock).trim() : null,
+              killFeed: hasKillFeed ? String(parsed.killFeed).trim() : null,
+              detectedPlayers: hasPlayers ? parsed.detectedPlayers : []
+            };
+            state.aiPendingRows = [];
+            if (autoApply) {
+              const latestEn = state.commentary[0] ? state.commentary[0].en : '';
+              if (state.aiHudMeta.killFeed && state.aiHudMeta.killFeed !== state.lastKillFeedText && state.aiHudMeta.killFeed !== latestEn) {
+                state.lastKillFeedText = state.aiHudMeta.killFeed;
+                addAutoCommentary('Kill Feed', 'dark', state.aiHudMeta.killFeed, `${state.aiHudMeta.killFeed} (Live Kill Feed)`);
+                await syncCommentaryToSupabase('Kill Feed', 'dark', state.aiHudMeta.killFeed, `${state.aiHudMeta.killFeed} (Live Kill Feed)`);
+              }
+              if (hasPlayers) {
+                state.aiPendingMode = 'live';
+                // Update player names directly without touching team kills
+                const pUpdates = [];
+                state.aiHudMeta.detectedPlayers.forEach(dp => {
+                  const ign = String(dp.ign || '').trim();
+                  const tTag = String(dp.teamTag || '').trim().toUpperCase();
+                  const tm = initialTeams.find(t => t.tag.toUpperCase() === tTag || t.name.toUpperCase() === tTag);
+                  if (!ign || !tm) return;
+                  const tPlayers = state.playerStats.filter(p => p.teamId === tm.id);
+                  if (!tPlayers.some(p => p.ign.toLowerCase() === ign.toLowerCase())) {
+                    const emptySlot = tPlayers.find(p => /^Player|^Aarav|^RohanX|^Vex|^Kira|^Zayn|^Maverick|^Daksh|^Ryder|^Blaze|^Nikhil|^SniperZ|^Onyx|^Kabir|^Pulse|^Yash|^Volt/.test(p.ign)) || tPlayers[0];
+                    if (emptySlot) {
+                      emptySlot.ign = ign;
+                      const idx = tPlayers.indexOf(emptySlot);
+                      if (idx >= 0 && idx < 4) tm.roster[idx] = ign;
+                      pUpdates.push({ id: emptySlot.id, team_id: tm.id, ign, kills: emptySlot.kills || 0, knocks: emptySlot.knocks || 0, damage: emptySlot.damage || 0, mvps: emptySlot.mvps || 0, wins: emptySlot.wins || 0, losses: emptySlot.losses || 0, updated_at: new Date().toISOString() });
+                    }
+                  }
+                });
+                if (sb && pUpdates.length) await sb.from('player_stats').upsert(pUpdates);
+              }
+              renderAll();
+            }
+            statusEl.textContent = `Updated Kill Feed & Player Names at ${new Date().toLocaleTimeString()} (waiting for scoreboard).`;
+            return;
+          }
+          statusEl.textContent = 'Skipped frame — no scoreboard, kill feed, or player box visible.';
           return;
         }
 
