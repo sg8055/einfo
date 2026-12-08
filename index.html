@@ -2669,21 +2669,48 @@
       return newId;
     }
 
-    function createRightScoreboardCrop(dataUrl) {
+    function safeParseGeminiJson(raw) {
+      if (!raw || typeof raw !== 'string') return {};
+      const cleaned = raw.replace(/```json\s*/gi, '').replace(/```/g, '').trim();
+      try { return JSON.parse(cleaned); } catch (e) {}
+      const start = cleaned.indexOf('{');
+      const end = cleaned.lastIndexOf('}');
+      if (start !== -1 && end > start) {
+        try { return JSON.parse(cleaned.slice(start, end + 1)); } catch (e) {}
+      }
+      return {};
+    }
+
+    function cropRegion(img, rx, ry, rw, rh, scale) {
+      const sx = Math.max(0, Math.floor(img.width * rx));
+      const sy = Math.max(0, Math.floor(img.height * ry));
+      const sw = Math.max(1, Math.min(img.width - sx, Math.floor(img.width * rw)));
+      const sh = Math.max(1, Math.min(img.height - sy, Math.floor(img.height * rh)));
+      const maxDim = 2800;
+      const ratio = Math.min(scale, maxDim / Math.max(sw, sh));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(sw * ratio));
+      c.height = Math.max(1, Math.round(sh * ratio));
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+      return c.toDataURL('image/png').split(',')[1];
+    }
+
+    function createHdHudCrops(dataUrl) {
       return new Promise((resolve) => {
         const img = new Image();
         img.onload = () => {
-          const sx = Math.floor(img.width * 0.68);
-          const sw = img.width - sx;
-          const sy = Math.floor(img.height * 0.14);
-          const sh = Math.floor(img.height * 0.84);
-          const c = document.createElement('canvas');
-          c.width = sw * 2;
-          c.height = sh * 2;
-          const ctx = c.getContext('2d');
-          ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
-          resolve(c.toDataURL('image/png').split(',')[1]);
+          resolve({
+            full3x: cropRegion(img, 0.0, 0.0, 1.0, 1.0, 3),
+            rightBoard: cropRegion(img, 0.68, 0.14, 0.32, 0.84, 3),
+            topRightHud: cropRegion(img, 0.58, 0.0, 0.42, 0.22, 3),
+            bottomLeftBox: cropRegion(img, 0.0, 0.55, 0.42, 0.45, 3),
+            topLeftZone: cropRegion(img, 0.0, 0.0, 0.30, 0.38, 3),
+            tableTopHalf: cropRegion(img, 0.0, 0.10, 1.0, 0.50, 3),
+            tableBottomHalf: cropRegion(img, 0.0, 0.48, 1.0, 0.52, 3)
+          });
         };
         img.onerror = () => resolve(null);
         img.src = dataUrl;
@@ -2712,13 +2739,22 @@
         if (scanMode === 'names') {
           const teamHintsN = initialTeams.map(t => `${t.id}:${t.tag}(${t.name})`).join(', ');
           const namesPrompt = `You are reading a Free Fire esports screenshot to extract ONLY TEAM AND PLAYER NAMES (do NOT calculate kills). Look closely at the bottom-left spectated squad box (showing 4 player names), any squad roster table, or visible nameplates/kill-feed. Match the squad to one of these teams: ${teamHintsN}. Return ONLY valid JSON: {"found": true, "teamId": 1, "teamTag": "RNTX", "players": ["Player1", "Player2", "Player3", "Player4"]}. If you see multiple teams/players in a roster table, you may also include "extraTeams": [{"teamId": 2, "players": ["P1","P2","P3","P4"]}]. If no player names are clearly readable, return {"found": false, "players": []}.`;
-          const callN = await callGeminiWithFallback(key, [{ text: namesPrompt }, { inline_data: { mime_type: mime, data: base64 } }]);
+          const cropsN = await createHdHudCrops(dataUrl);
+          const partsN = [
+            { text: namesPrompt + ' NOTE: Image 2 is a 3x ZOOMED close-up of the bottom-left squad player box, and Image 3 is a 3x ZOOMED close-up of the top-right Kill Feed. Read EVERY character, symbol, dot, and space of the player IGNs accurately from these zoomed images!' },
+            { inline_data: { mime_type: mime, data: base64 } }
+          ];
+          if (cropsN) {
+            partsN.push({ inline_data: { mime_type: 'image/png', data: cropsN.bottomLeftBox } });
+            partsN.push({ inline_data: { mime_type: 'image/png', data: cropsN.topRightHud } });
+          }
+          const callN = await callGeminiWithFallback(key, partsN);
           if (!callN.ok) {
             statusEl.textContent = 'Gemini API Error: ' + callN.error;
             return null;
           }
           const jsonN = callN.json;
-          const parsedN = JSON.parse(jsonN?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
+          const parsedN = safeParseGeminiJson(jsonN?.candidates?.[0]?.content?.parts?.[0]?.text);
           if (!parsedN.found) return null;
           const entries = [];
           if (parsedN.teamId && Array.isArray(parsedN.players) && parsedN.players.length) {
@@ -2735,13 +2771,22 @@
         }
         if (scanMode === 'overall') {
           const overallPrompt = `You are reading a Free Fire Esports OVERALL STANDINGS / POINTS TABLE screenshot (columns may be named RANK, TEAM, WIN/BOOYAH, POINT/PLACE PTS, KILLS/ELIMS, TOTAL). Read every single digit carefully. Extract ALL visible team rows (up to 12) as ONLY valid JSON: {"isScoreboard": true, "teams": [{"slot": 1, "tag": "RNTX", "name": "RNTX", "matches": 1, "booyahs": 1, "placePts": 45, "killPts": 83, "total": 128}]}. CRITICAL RULES: (1) If WIN / BOOYAH cell is blank or empty, set booyahs = 0. (2) POINT / PLACE column is placePts, KILLS / ELIMS column is killPts. Verify placePts + killPts == total! (3) tag is a short 2-6 char tag, name is the exact team name shown. If NO points table is visible, return {"isScoreboard": false, "teams": []}.`;
-          const callO = await callGeminiWithFallback(key, [{ text: overallPrompt }, { inline_data: { mime_type: mime, data: base64 } }]);
+          const cropsO = await createHdHudCrops(dataUrl);
+          const partsO = [
+            { text: overallPrompt + ' NOTE: Images 2 and 3 are 3x ZOOMED upper and lower halves of the table so every digit and team name is crystal clear.' },
+            { inline_data: { mime_type: mime, data: cropsO ? cropsO.full3x : base64 } }
+          ];
+          if (cropsO) {
+            partsO.push({ inline_data: { mime_type: 'image/png', data: cropsO.tableTopHalf } });
+            partsO.push({ inline_data: { mime_type: 'image/png', data: cropsO.tableBottomHalf } });
+          }
+          const callO = await callGeminiWithFallback(key, partsO);
           if (!callO.ok) {
             statusEl.textContent = 'Gemini API Error: ' + callO.error;
             return;
           }
           const jsonO = callO.json;
-          const parsedO = JSON.parse(jsonO?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
+          const parsedO = safeParseGeminiJson(jsonO?.candidates?.[0]?.content?.parts?.[0]?.text);
           if (!parsedO.isScoreboard || !Array.isArray(parsedO.teams) || !parsedO.teams.length) {
             statusEl.textContent = 'No Overall Standings table detected in this screenshot.';
             return;
@@ -2805,13 +2850,21 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         const targetSelEl = document.getElementById('aiTargetMatchSelect');
         const targetM = targetSelEl ? matches.find(m => m.id === targetSelEl.value) : null;
         const isTargetCompleted = targetM && targetM.status === 'completed';
-        const croppedBoardBase64 = isTargetCompleted ? null : await createRightScoreboardCrop(dataUrl);
+        const crops = await createHdHudCrops(dataUrl);
         const parts = [
-          { text: promptText + ' ALSO NOTE: If the image is a full-screen or vertical END-OF-MATCH / OVERALL STANDINGS table (not a live gameplay HUD), STILL extract all visible teams with placeRank = 1..12, kills = elimination/kill points, and alive = 0 (set isScoreboard = true!).' + (croppedBoardBase64 ? ' Image 2 is a 2x ZOOMED close-up of the right-side TEAM|ELIMS|ALIVE board — use Image 2 to count bright yellow vs dark grey ALIVE bars.' : '') },
+          { text: promptText + ' ALSO NOTE: If the image is a full-screen or vertical END-OF-MATCH / OVERALL STANDINGS table (not a live gameplay HUD), STILL extract all visible teams with placeRank = 1..12, kills = elimination/kill points, and alive = 0 (set isScoreboard = true!).' + (crops ? ' ZOOMED HD CROPS ATTACHED: Image 2 = 3x right-side TEAM|ELIMS|ALIVE board (use this for exact team tags, kills, and bright yellow vs dark grey ALIVE bars); Image 3 = 3x top-right Clock/Flag/Person/KillFeed (use this for exact teamsAlive, playersAlive, and exact player IGN spelling in killFeed); Image 4 = 3x bottom-left spectated squad box (use this for exact 4 player IGNs); Image 5 = 3x top-left minimap & Safe Zone fraction.' : '') },
           { inline_data: { mime_type: mime, data: base64 } }
         ];
-        if (croppedBoardBase64) {
-          parts.push({ inline_data: { mime_type: 'image/png', data: croppedBoardBase64 } });
+        if (crops) {
+          if (isTargetCompleted) {
+            parts.push({ inline_data: { mime_type: 'image/png', data: crops.tableTopHalf } });
+            parts.push({ inline_data: { mime_type: 'image/png', data: crops.tableBottomHalf } });
+          } else {
+            parts.push({ inline_data: { mime_type: 'image/png', data: crops.rightBoard } });
+            parts.push({ inline_data: { mime_type: 'image/png', data: crops.topRightHud } });
+            parts.push({ inline_data: { mime_type: 'image/png', data: crops.bottomLeftBox } });
+            parts.push({ inline_data: { mime_type: 'image/png', data: crops.topLeftZone } });
+          }
         }
         const callRes = await callGeminiWithFallback(key, parts);
         if (!callRes.ok) {
@@ -2820,7 +2873,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         }
         const json = callRes.json;
         const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-        const parsed = JSON.parse(raw);
+        const parsed = safeParseGeminiJson(raw);
 
         const hasKillFeed = Boolean(parsed.killFeed && String(parsed.killFeed).trim());
         const hasPlayers = Array.isArray(parsed.detectedPlayers) && parsed.detectedPlayers.length > 0;
@@ -3194,6 +3247,9 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
             }).join('')
           : 'No player names detected in the uploaded screenshots.';
         statusEl.textContent = `Batch complete: extracted player names for ${rows.length} squads from ${batch.length} screenshot(s)!`;
+        if (document.getElementById('autoPublishAiToggle')?.checked && rows.length) {
+          await applyAiPendingRows();
+        }
         return;
       }
 
@@ -3234,7 +3290,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
             canvas.width = video.videoWidth;
             canvas.height = video.videoHeight;
             canvas.getContext('2d').drawImage(video, 0, 0);
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
             setScreenshotPreview(dataUrl);
             const autoPub = document.getElementById('autoPublishAiToggle').checked;
             await analyzeScreenshotWithGemini(dataUrl, autoPub);
