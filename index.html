@@ -140,12 +140,7 @@
         </span>
       </div>
       <div class="flex items-center gap-1.5 flex-wrap">
-        <button type="button" data-quick-jump="scorer" class="qj-btn px-2.5 py-1 rounded bg-white text-neutral-900 font-bold text-[11px] hover:bg-neutral-200 transition">Scorer</button>
-        <button type="button" data-quick-jump="ai" class="qj-btn px-2.5 py-1 rounded bg-emerald-600 border border-emerald-800/70 text-white font-semibold text-[11px] hover:bg-neutral-700 transition">AI Scan</button>
-        <button type="button" data-quick-jump="teams:match" class="qj-btn px-2.5 py-1 rounded bg-emerald-600 border border-emerald-800/70 text-neutral-200 font-semibold text-[11px] hover:bg-neutral-700 transition">Match</button>
-        <button type="button" data-quick-jump="teams:squads" class="qj-btn px-2.5 py-1 rounded bg-emerald-600 border border-emerald-800/70 text-neutral-200 font-semibold text-[11px] hover:bg-neutral-700 transition">Squads</button>
-        <button type="button" data-quick-jump="players" class="qj-btn px-2.5 py-1 rounded bg-emerald-600 border border-emerald-800/70 text-neutral-200 font-semibold text-[11px] hover:bg-neutral-700 transition">Players</button>
-        <button id="openAdminViewBtn" class="hidden">Open /admin</button>
+        <button id="openAdminViewBtn" class="px-2.5 py-1 rounded bg-emerald-600 border border-emerald-800/70 text-white font-bold text-[11px] hover:bg-emerald-500 transition">Admin Console</button>
         <button id="switchAdminBtn" class="px-2 py-1 rounded bg-[#242E2A] border border-emerald-900/60 text-neutral-300 font-semibold text-[11px] hover:bg-[#2F3D37] transition">Switch</button>
         <button id="logoutAdminBtn" class="px-2 py-1 rounded bg-[#242E2A] border border-emerald-900/60 text-neutral-400 font-semibold text-[11px] hover:bg-[#2F3D37] transition">Out</button>
       </div>
@@ -490,12 +485,9 @@
           </div>
 
           <div class="flex items-center gap-1.5 flex-wrap">
-            <button data-admin-tab="scorer" class="admin-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Scorer</button>
-            <button data-admin-tab="ai" class="admin-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Screenshot AI</button>
-            <button data-admin-tab="teams" class="admin-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Match &amp; Squads</button>
-            <button data-admin-tab="players" class="admin-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Players</button>
-            <button data-admin-tab="comm" class="admin-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Commentary</button>
-            <button data-admin-tab="auto" class="admin-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Away PIN</button>
+            <button data-admin-tab="scorer" class="admin-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">1. Scorer &amp; AI</button>
+            <button data-admin-tab="teams" class="admin-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">2. Matches &amp; Squads</button>
+            <button data-admin-tab="comm" class="admin-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">3. Updates, Commentary &amp; PIN</button>
           </div>
         </div>
         <!-- 1-Click Quick Actions Strip (Zero Tab Hunting) -->
@@ -509,8 +501,13 @@
         </div>
       </div>
 
-      <!-- ADMIN TAB A: SCORER CONSOLE (ADMIN 1 — LINKED WITH SCREENSHOT AI & SUPABASE) -->
+      <!-- ADMIN SLOT 1: SCORER & SCREENSHOT AI -->
       <div id="admin-tab-scorer" class="admin-subtab space-y-4">
+        <div class="surface-card rounded-xl border shadow-sm p-2 flex items-center gap-1.5 flex-wrap">
+          <button type="button" data-sai-sub="scorer" class="sai-sub-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-emerald-600 text-white">Live Scorer</button>
+          <button type="button" data-sai-sub="ai" class="sai-sub-btn px-3 py-1.5 rounded-lg text-xs font-bold transition subtle-box text-main border">Screenshot AI (3x/4x Zoom)</button>
+        </div>
+        <div id="sai-sub-scorer" class="sai-sub-panel space-y-4">
         <!-- Top Linked Control Bar: Match Switcher + Zone + Screenshot AI Link -->
         <div class="surface-card rounded-xl border shadow-sm p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div class="flex items-center gap-2 flex-wrap">
@@ -565,8 +562,115 @@
           </div>
         </div>
       </div>
+      </div>
 
-      <!-- ADMIN TAB B: COMMENTARY & ZONE OPS (ADMIN 2) -->
+        <div id="sai-sub-ai" class="sai-sub-panel hidden space-y-4">
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-5 surface-card rounded-xl border shadow-sm p-4 space-y-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-main">1. Gemini Vision API Key (Admin Browser Only)</h3>
+              <p class="text-xs text-muted mt-0.5">Saved only in your local browser storage—fans never see this key.</p>
+            </div>
+            <div class="flex gap-2">
+              <input id="geminiKeyInput" type="password" placeholder="Paste Gemini API key (AIza...)" class="flex-1 text-xs px-3 py-2 rounded-lg subtle-box border text-main" />
+              <button id="saveGeminiKeyBtn" class="px-3 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Save Key</button>
+            </div>
+            <div class="pt-3 border-t border-themed space-y-2">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <h4 class="text-xs font-extrabold text-main uppercase">2. Paste (Ctrl + V) or Upload Screenshot</h4>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <select id="aiTargetMatchSelect" class="text-[11px] font-bold px-2 py-1 rounded-lg subtle-box border text-main max-w-[160px]"></select>
+                  <select id="aiScanMode" class="text-[11px] font-bold px-2 py-1 rounded-lg subtle-box border text-main">
+                    <option value="live">Mode: Match Scoreboard</option>
+                    <option value="names">Mode: Player Names Only (No Kills)</option>
+                    <option value="overall">Mode: Overall Standings</option>
+                  </select>
+                </div>
+              </div>
+              <div id="pasteDropZone" tabindex="0" class="subtle-box border-2 border-dashed border-themed rounded-xl p-4 text-center cursor-pointer hover:opacity-85 transition">
+                <div class="text-xs font-bold text-main">Click here &amp; press Ctrl + V to paste scoreboard</div>
+                <div class="text-[11px] text-muted mt-1">Or select up to 12 screenshots at once (batch auto-fill!)</div>
+                <input id="screenshotFileInput" type="file" accept="image/*" multiple class="hidden" />
+                <div class="mt-2.5 flex items-center justify-center gap-2 flex-wrap">
+                  <button id="triggerUploadBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white">Choose 1&ndash;12 Images</button>
+                  <span id="batchQueueBadge" class="hidden text-[11px] font-mono-num font-bold subtle-box border px-2 py-1 rounded-lg text-main">0 images queued</span>
+                  <button id="clearQueueBtn" type="button" class="hidden text-[11px] font-bold underline text-muted hover:text-main">Clear</button>
+                </div>
+              </div>
+              <img id="screenshotPreviewImg" class="hidden w-full max-h-40 object-contain rounded-lg border border-themed" alt="Screenshot preview" />
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button id="runVisionAiBtn" class="w-full py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Read Scoreboard with Gemini AI</button>
+                <button id="readDirectOverallBtn" type="button" class="w-full py-2 rounded-lg text-xs font-bold bg-[#242E2A] hover:bg-[#2F3D37] border border-emerald-500/60 text-emerald-300 transition">Full Page &rarr; Direct Overall</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 space-y-4">
+            <div class="surface-card rounded-xl border shadow-sm p-4 space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-extrabold text-main">3. Chrome Auto-Watch Tab (Hands-Free)</h3>
+                  <p class="text-xs text-muted">Pick your muted YouTube livestream tab and let Chrome snap &amp; read the scoreboard automatically.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <select id="autoWatchInterval" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg subtle-box border text-main">
+                    <option value="3">Every 3s (Fast)</option>
+                    <option value="5">Every 5s</option>
+                    <option value="10" selected>Every 10s</option>
+                    <option value="20">Every 20s</option>
+                    <option value="30">Every 30s</option>
+                  </select>
+                  <button id="startAutoWatchBtn" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Start Auto-Watch</button>
+                </div>
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label class="inline-flex items-center gap-2 text-xs text-main font-medium cursor-pointer">
+                  <input id="autoPublishAiToggle" type="checkbox" class="rounded" />
+                  Auto-Publish validated reads straight to Supabase (with anti-drop sanity check)
+                </label>
+                <label class="inline-flex items-center gap-2 text-xs text-main font-medium cursor-pointer">
+                  <input id="autoCreateNextMatchToggle" type="checkbox" class="rounded" />
+                  Auto-Create New Match when next lobby starts (keeps Live &amp; Overall updating hands-free)
+                </label>
+                <label class="inline-flex items-center gap-2 text-xs text-main font-medium cursor-pointer">
+                  <input id="lockKillsAiToggle" type="checkbox" class="rounded" />
+                  Keep Existing Kills Fixed (lock kills so only Admin can change them)
+                </label>
+              </div>
+              <div id="autoWatchStatus" class="text-[11px] font-mono-num text-muted subtle-box border rounded-lg px-3 py-2">Idle — select a YouTube tab or paste a screenshot to begin.</div>
+            </div>
+
+            <div class="surface-card rounded-xl border shadow-sm p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div>
+                  <h3 class="text-sm font-extrabold text-main">AI Extracted Preview (Choose What to Push)</h3>
+                  <p class="text-xs text-muted">Tick only the fields you want to update from this screenshot, then click Apply &amp; Push Live.</p>
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <button id="openOverallPopupBtn" type="button" class="hidden px-3 py-2 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Open Popup</button>
+                  <button id="applyAiResultBtn" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Apply &amp; Push Live</button>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-main subtle-box border rounded-lg px-2.5 py-2">
+                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushKills" type="checkbox" /> Kills</label>
+                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushAlive" type="checkbox" /> Alive</label>
+                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushTeamNames" type="checkbox" /> Teams</label>
+                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushPlayerNames" type="checkbox" /> Players</label>
+                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushZoneClock" type="checkbox" /> Zone/Clock</label>
+                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushKillFeed" type="checkbox" /> Kill Feed</label>
+                <button id="aiToggleAllPushBtn" type="button" class="ml-auto text-[10px] font-bold underline text-muted hover:text-main">Select All</button>
+              </div>
+              <div id="aiPreviewTable" class="text-xs text-muted font-mono-num max-h-56 overflow-y-auto subtle-box border rounded-lg p-3">
+                No screenshot scanned yet.
+              </div>
+            </div>
+          </div>
+        </div>
+        </div>
+      </div>
+
+      <!-- ADMIN SLOT 3: UPDATES, COMMENTARY & AWAY PIN -->
       <div id="admin-tab-comm" class="admin-subtab hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div class="lg:col-span-7 surface-card rounded-xl border shadow-sm p-4 space-y-4">
           <div>
@@ -593,8 +697,14 @@
 
           <div class="pt-4 border-t border-themed space-y-3">
             <div>
-              <h3 class="text-sm font-bold text-main">Post Front-Page Update (News / Schedule / Roster)</h3>
-              <p class="text-xs text-muted">Shows on the front page — automatically moves below Live Commentary whenever a match is live.</p>
+              <h3 class="text-sm font-bold text-main">Updates Composer (Shown on Live Center When No Match Is Live)</h3>
+              <p class="text-xs text-muted">Just like Commentary — post schedule, lobby delay, or roster updates directly below the Live Center box.</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-upd-preset="Schedule" data-upd-title="Next match starts at 8:00 PM IST" class="upd-preset-btn text-[11px] font-semibold px-2.5 py-1 rounded-full subtle-box border text-main">Schedule</button>
+              <button type="button" data-upd-preset="Alert" data-upd-title="Lobby delayed by 10 mins — stay tuned!" class="upd-preset-btn text-[11px] font-semibold px-2.5 py-1 rounded-full subtle-box border text-main">Match Delay</button>
+              <button type="button" data-upd-preset="Update" data-upd-title="Lobby room open — squads joining now" class="upd-preset-btn text-[11px] font-semibold px-2.5 py-1 rounded-full subtle-box border text-main">Lobby Open</button>
+              <button type="button" data-upd-preset="Roster" data-upd-title="Roster update confirmed for upcoming match" class="upd-preset-btn text-[11px] font-semibold px-2.5 py-1 rounded-full subtle-box border text-main">Roster Change</button>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <select id="updateTagSelect" class="text-xs font-semibold px-3 py-2 rounded-lg subtle-box border text-main">
@@ -622,6 +732,26 @@
             </div>
           </div>
 
+          <div class="surface-card rounded-xl border shadow-sm p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-main">Auto-Sync Away Mode</h3>
+                <p class="text-[11px] text-muted">Simulate background updates every 4s when admins are away.</p>
+              </div>
+              <button id="toggleAutoSyncBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition shrink-0">Enable Auto-Sync</button>
+            </div>
+            <div class="pt-3 border-t border-themed flex items-center justify-between gap-2 flex-wrap">
+              <div>
+                <h4 class="text-xs font-bold text-main">Temporary Match PIN</h4>
+                <p class="text-[11px] text-muted">Single-match PIN for local hosts.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <div id="organizerPinDisplay" class="font-mono-num text-xs font-extrabold tracking-widest subtle-box border rounded-lg px-3 py-1.5 text-main">FF-4829</div>
+                <button id="generatePinBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">New PIN</button>
+              </div>
+            </div>
+          </div>
+
           <div class="surface-card rounded-xl border shadow-sm p-4">
             <h3 class="text-sm font-bold text-main mb-2">2-Admin Live Audit Log</h3>
             <div id="adminAuditLog" class="space-y-1.5 text-xs text-muted max-h-48 overflow-y-auto font-mono-num">
@@ -633,12 +763,11 @@
 
       <!-- ADMIN TAB D: SIMPLIFIED TEAMS & MATCHES HUB (4 CLEAN SUB-SECTIONS) -->
       <div id="admin-tab-teams" class="admin-subtab hidden space-y-4">
-        <!-- Clean Sub-Tab Bar inside Teams & Matches -->
+        <!-- Clean 3-Slot Sub-Tab Bar inside Matches & Squads -->
         <div class="surface-card rounded-xl border shadow-sm p-2 flex items-center gap-1.5 flex-wrap">
           <button type="button" data-tm-sub="match" class="tm-sub-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-emerald-600 text-white">1. Match &amp; Schedule</button>
           <button type="button" data-tm-sub="squads" class="tm-sub-btn px-3 py-1.5 rounded-lg text-xs font-bold transition subtle-box text-main border">2. Squads &amp; Players</button>
-          <button type="button" data-tm-sub="display" class="tm-sub-btn px-3 py-1.5 rounded-lg text-xs font-bold transition subtle-box text-main border">3. Poll &amp; Display</button>
-          <button type="button" data-tm-sub="overall" class="tm-sub-btn px-3 py-1.5 rounded-lg text-xs font-bold transition subtle-box text-main border">4. Overall &amp; Archives</button>
+          <button type="button" data-tm-sub="overall" class="tm-sub-btn px-3 py-1.5 rounded-lg text-xs font-bold transition subtle-box text-main border">3. Overall &amp; Poll</button>
         </div>
 
         <!-- SUB-SECTION 1: MATCH & SCHEDULE -->
@@ -655,7 +784,7 @@
                 <button id="archiveMatchBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Finish &amp; Archive</button>
                 <button id="startFreshMatchBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Reset Lobby</button>
                 <button id="clearCommentaryBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Clear Chat</button>
-                <button id="deleteMatchBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-neutral-900 hover:bg-neutral-700 text-white border border-emerald-800/70 transition">Delete Match</button>
+                <button id="openOverallFromMatchBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#242E2A] hover:bg-[#2F3D37] border border-emerald-500/60 text-emerald-300 transition">Put Overall Standings</button>
               </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -695,7 +824,7 @@
               <select id="schedMatchMap" class="text-xs font-semibold px-3 py-2 rounded-lg subtle-box border text-main">
                 <option value="Bermuda">Map: Bermuda</option>
                 <option value="Purgatory">Map: Purgatory</option>
-                <option value="Alpine">Map: Alpine</option>
+                <option value="Solara">Map: Solara</option>
                 <option value="Kalahari">Map: Kalahari</option>
                 <option value="NeXTerra">Map: NeXTerra</option>
               </select>
@@ -793,10 +922,46 @@
               <!-- Populated by JS -->
             </div>
           </div>
+
+        <div class="surface-card rounded-xl border shadow-sm p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-main">Individual Player Stats Editor</h3>
+              <p class="text-xs text-muted">Edit Kills, Knocks, Damage, MVPs, Wins, and Losses for any player (auto-updates Top Fraggers &amp; Squad Drawers).</p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button id="playersOpenBulkBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Bulk Paste / CSV</button>
+              <select id="playerTeamFilter" class="text-xs font-semibold px-3 py-1.5 rounded-lg subtle-box border text-main"></select>
+              <button id="savePlayerStatsBtn" class="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">
+                Save Player Stats
+              </button>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="subtle-box border-b border-themed text-[10px] font-bold text-muted uppercase">
+                  <th class="py-2 px-2">Player IGN</th>
+                  <th class="py-2 px-2">Squad</th>
+                  <th class="py-2 px-2 w-16">Kills</th>
+                  <th class="py-2 px-2 w-16">Knocks</th>
+                  <th class="py-2 px-2 w-20">Damage</th>
+                  <th class="py-2 px-2 w-16">MVPs</th>
+                  <th class="py-2 px-2 w-16">Wins</th>
+                  <th class="py-2 px-2 w-16">Losses</th>
+                </tr>
+              </thead>
+              <tbody id="editPlayersTableBody" class="divide-y divide-emerald-900/25">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
         </div>
 
-        <!-- SUB-SECTION 3: POLL & DISPLAY SETTINGS -->
-        <div id="tm-sub-display" class="tm-sub-panel hidden surface-card rounded-xl border shadow-sm p-4 sm:p-5 space-y-4">
+        <!-- SUB-SECTION 3: OVERALL, POLL & ARCHIVES -->
+        <div id="tm-sub-overall" class="tm-sub-panel hidden space-y-4">
+        <div id="tm-sub-display" class="surface-card rounded-xl border shadow-sm p-4 sm:p-5 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <h4 class="text-sm font-extrabold text-main">Fan Poll, Top Fraggers &amp; Qualification Cutoff</h4>
@@ -841,8 +1006,7 @@
           </div>
         </div>
 
-        <!-- SUB-SECTION 4: OVERALL APPROVAL & ARCHIVES -->
-        <div id="tm-sub-overall" class="tm-sub-panel hidden surface-card rounded-xl border shadow-sm p-4 sm:p-5 space-y-4">
+        <div class="surface-card rounded-xl border shadow-sm p-4 sm:p-5 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <h3 class="text-sm font-extrabold text-main">Overall Standings Approval &amp; Archives</h3>
@@ -864,188 +1028,82 @@
             </div>
           </div>
         </div>
-      </div>
-
-      <!-- ADMIN TAB E: INDIVIDUAL PLAYER STATS EDITOR (KILLS, KNOCKS, DAMAGE, MVPS, WINS, LOSSES) -->
-      <div id="admin-tab-players" class="admin-subtab hidden space-y-4">
-        <div class="surface-card rounded-xl border shadow-sm p-4 sm:p-5 space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h3 class="text-sm font-extrabold text-main">Individual Player Stats Editor</h3>
-              <p class="text-xs text-muted">Edit Kills, Knocks, Damage, MVPs, Wins, and Losses for any player (auto-updates Top Fraggers &amp; Squad Drawers).</p>
-            </div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <button id="playersOpenBulkBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Bulk Paste / CSV</button>
-              <select id="playerTeamFilter" class="text-xs font-semibold px-3 py-1.5 rounded-lg subtle-box border text-main"></select>
-              <button id="savePlayerStatsBtn" class="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">
-                Save Player Stats
-              </button>
-            </div>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="subtle-box border-b border-themed text-[10px] font-bold text-muted uppercase">
-                  <th class="py-2 px-2">Player IGN</th>
-                  <th class="py-2 px-2">Squad</th>
-                  <th class="py-2 px-2 w-16">Kills</th>
-                  <th class="py-2 px-2 w-16">Knocks</th>
-                  <th class="py-2 px-2 w-20">Damage</th>
-                  <th class="py-2 px-2 w-16">MVPs</th>
-                  <th class="py-2 px-2 w-16">Wins</th>
-                  <th class="py-2 px-2 w-16">Losses</th>
-                </tr>
-              </thead>
-              <tbody id="editPlayersTableBody" class="divide-y divide-emerald-900/25">
-                <!-- Populated by JS -->
-              </tbody>
-            </table>
-          </div>
         </div>
       </div>
 
-      <!-- ADMIN TAB F: SCREENSHOT AI READER + CHROME AUTO-WATCH TAB -->
-      <div id="admin-tab-ai" class="admin-subtab hidden space-y-4">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div class="lg:col-span-5 surface-card rounded-xl border shadow-sm p-4 space-y-3">
-            <div>
-              <h3 class="text-sm font-extrabold text-main">1. Gemini Vision API Key (Admin Browser Only)</h3>
-              <p class="text-xs text-muted mt-0.5">Saved only in your local browser storage—fans never see this key.</p>
-            </div>
-            <div class="flex gap-2">
-              <input id="geminiKeyInput" type="password" placeholder="Paste Gemini API key (AIza...)" class="flex-1 text-xs px-3 py-2 rounded-lg subtle-box border text-main" />
-              <button id="saveGeminiKeyBtn" class="px-3 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Save Key</button>
-            </div>
-            <div class="pt-3 border-t border-themed space-y-2">
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                <h4 class="text-xs font-extrabold text-main uppercase">2. Paste (Ctrl + V) or Upload Screenshot</h4>
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <select id="aiTargetMatchSelect" class="text-[11px] font-bold px-2 py-1 rounded-lg subtle-box border text-main max-w-[160px]"></select>
-                  <select id="aiScanMode" class="text-[11px] font-bold px-2 py-1 rounded-lg subtle-box border text-main">
-                    <option value="live">Mode: Match Scoreboard</option>
-                    <option value="names">Mode: Player Names Only (No Kills)</option>
-                    <option value="overall">Mode: Overall Standings</option>
-                  </select>
-                </div>
-              </div>
-              <div id="pasteDropZone" tabindex="0" class="subtle-box border-2 border-dashed border-themed rounded-xl p-4 text-center cursor-pointer hover:opacity-85 transition">
-                <div class="text-xs font-bold text-main">Click here &amp; press Ctrl + V to paste scoreboard</div>
-                <div class="text-[11px] text-muted mt-1">Or select up to 12 screenshots at once (batch auto-fill!)</div>
-                <input id="screenshotFileInput" type="file" accept="image/*" multiple class="hidden" />
-                <div class="mt-2.5 flex items-center justify-center gap-2 flex-wrap">
-                  <button id="triggerUploadBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white">Choose 1&ndash;12 Images</button>
-                  <span id="batchQueueBadge" class="hidden text-[11px] font-mono-num font-bold subtle-box border px-2 py-1 rounded-lg text-main">0 images queued</span>
-                  <button id="clearQueueBtn" type="button" class="hidden text-[11px] font-bold underline text-muted hover:text-main">Clear</button>
-                </div>
-              </div>
-              <img id="screenshotPreviewImg" class="hidden w-full max-h-40 object-contain rounded-lg border border-themed" alt="Screenshot preview" />
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <button id="runVisionAiBtn" class="w-full py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Read Scoreboard with Gemini AI</button>
-                <button id="readDirectOverallBtn" type="button" class="w-full py-2 rounded-lg text-xs font-bold bg-[#242E2A] hover:bg-[#2F3D37] border border-emerald-500/60 text-emerald-300 transition">Full Page &rarr; Direct Overall</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="lg:col-span-7 space-y-4">
-            <div class="surface-card rounded-xl border shadow-sm p-4 space-y-3">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <h3 class="text-sm font-extrabold text-main">3. Chrome Auto-Watch Tab (Hands-Free)</h3>
-                  <p class="text-xs text-muted">Pick your muted YouTube livestream tab and let Chrome snap &amp; read the scoreboard automatically.</p>
-                </div>
-                <div class="flex items-center gap-2">
-                  <select id="autoWatchInterval" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg subtle-box border text-main">
-                    <option value="3">Every 3s (Fast)</option>
-                    <option value="5">Every 5s</option>
-                    <option value="10" selected>Every 10s</option>
-                    <option value="20">Every 20s</option>
-                    <option value="30">Every 30s</option>
-                  </select>
-                  <button id="startAutoWatchBtn" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Start Auto-Watch</button>
-                </div>
-              </div>
-              <div class="flex flex-col gap-1.5">
-                <label class="inline-flex items-center gap-2 text-xs text-main font-medium cursor-pointer">
-                  <input id="autoPublishAiToggle" type="checkbox" class="rounded" />
-                  Auto-Publish validated reads straight to Supabase (with anti-drop sanity check)
-                </label>
-                <label class="inline-flex items-center gap-2 text-xs text-main font-medium cursor-pointer">
-                  <input id="autoCreateNextMatchToggle" type="checkbox" class="rounded" />
-                  Auto-Create New Match when next lobby starts (keeps Live &amp; Overall updating hands-free)
-                </label>
-                <label class="inline-flex items-center gap-2 text-xs text-main font-medium cursor-pointer">
-                  <input id="lockKillsAiToggle" type="checkbox" class="rounded" />
-                  Keep Existing Kills Fixed (lock kills so only Admin can change them)
-                </label>
-              </div>
-              <div id="autoWatchStatus" class="text-[11px] font-mono-num text-muted subtle-box border rounded-lg px-3 py-2">Idle — select a YouTube tab or paste a screenshot to begin.</div>
-            </div>
-
-            <div class="surface-card rounded-xl border shadow-sm p-4 space-y-3">
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                <div>
-                  <h3 class="text-sm font-extrabold text-main">AI Extracted Preview (Choose What to Push)</h3>
-                  <p class="text-xs text-muted">Tick only the fields you want to update from this screenshot, then click Apply &amp; Push Live.</p>
-                </div>
-                <button id="applyAiResultBtn" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Apply &amp; Push Live</button>
-              </div>
-              <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-main subtle-box border rounded-lg px-2.5 py-2">
-                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushKills" type="checkbox" /> Kills</label>
-                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushAlive" type="checkbox" /> Alive</label>
-                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushTeamNames" type="checkbox" /> Teams</label>
-                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushPlayerNames" type="checkbox" /> Players</label>
-                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushZoneClock" type="checkbox" /> Zone/Clock</label>
-                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushKillFeed" type="checkbox" /> Kill Feed</label>
-                <button id="aiToggleAllPushBtn" type="button" class="ml-auto text-[10px] font-bold underline text-muted hover:text-main">Select All</button>
-              </div>
-              <div id="aiPreviewTable" class="text-xs text-muted font-mono-num max-h-56 overflow-y-auto subtle-box border rounded-lg p-3">
-                No screenshot scanned yet.
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- ADMIN TAB C: AUTO-SYNC & AWAY MODE -->
-      <div id="admin-tab-auto" class="admin-subtab hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div class="lg:col-span-6 surface-card rounded-xl border shadow-sm p-5 space-y-3">
-          <div class="flex items-center justify-between gap-3">
-            <div>
-              <h3 class="text-sm font-extrabold text-main">Auto-Sync Away Mode (Live Demo)</h3>
-              <p class="text-xs text-muted mt-0.5">When both admins are busy, simulate automated background updates every 4 seconds (like a cron/OCR feed).</p>
-            </div>
-            <button id="toggleAutoSyncBtn" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition shrink-0">
-              Enable Auto-Sync
-            </button>
-          </div>
-          <div class="subtle-box border rounded-lg p-3 text-xs text-muted">
-            <strong class="text-main">How this works in production:</strong> A scheduled GitHub Actions / Vercel Cron worker syncs finished Free Fire results from Liquipedia every 10 minutes, and flips upcoming matches to Live automatically at kickoff time.
-          </div>
-        </div>
-
-        <div class="lg:col-span-6 surface-card rounded-xl border shadow-sm p-5 space-y-3">
-          <div>
-            <h3 class="text-sm font-extrabold text-main">Temporary Match PIN for Local Organizers</h3>
-            <p class="text-xs text-muted mt-0.5">Generate a single-match PIN so a tournament host can update their own lobby without accessing your main 2-admin accounts.</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <div id="organizerPinDisplay" class="font-mono-num text-base font-extrabold tracking-widest subtle-box border rounded-lg px-4 py-2 text-main">FF-4829</div>
-            <button id="generatePinBtn" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Generate New PIN</button>
-          </div>
-        </div>
-      </div>
     </section>
 
   </main>
 
   <!-- Subtle Public Footer with Private /admin Link -->
+
+  <!-- Overall Standings AI Review Popup Modal -->
+  <div id="overallAiPopupModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3 sm:p-4">
+    <div class="surface-card border rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-themed flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold text-main">Overall Standings Preview &amp; Push (Up to 24 Teams)</h3>
+          <p class="text-[11px] text-muted">Verify or edit any team row, then push directly to live Overall Standings.</p>
+        </div>
+        <button id="closeOverallPopupBtn" type="button" class="p-1.5 rounded-lg subtle-box border text-muted hover:text-main">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="overallPopupBody" class="p-4 overflow-y-auto space-y-1.5 flex-1 text-xs">
+        <!-- Populated by JS -->
+      </div>
+      <div class="px-4 py-3 border-t border-themed flex items-center justify-between gap-2 flex-wrap">
+        <button id="popupAddTeamRowBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80">+ Add Row</button>
+        <div class="flex items-center gap-2">
+          <button id="popupCancelBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold subtle-box border text-muted hover:text-main">Close</button>
+          <button id="popupConfirmOverallBtn" type="button" class="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Confirm &amp; Push to Overall</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- + New Match Picker Modal (Choose Map & Direct LIVE or Upcoming) -->
+  <div id="newMatchModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="surface-card border rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold text-main">Start / Create Match</h3>
+          <p class="text-xs text-muted">Select map &amp; choose whether to start LIVE now or add to Upcoming.</p>
+        </div>
+        <button id="closeNewMatchModalBtn" type="button" class="p-1.5 rounded-lg subtle-box border text-muted hover:text-main">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label for="newMatchTitleInput" class="block text-[11px] font-bold text-muted uppercase mb-1">Match Title</label>
+          <input id="newMatchTitleInput" type="text" class="w-full text-xs px-3 py-2 rounded-lg subtle-box border text-main" placeholder="e.g. Match 1 · Bermuda" />
+        </div>
+        <div>
+          <label for="newMatchMapSelect" class="block text-[11px] font-bold text-muted uppercase mb-1">Select Map</label>
+          <select id="newMatchMapSelect" class="w-full text-xs font-semibold px-3 py-2 rounded-lg subtle-box border text-main">
+            <option value="Bermuda">Bermuda</option>
+            <option value="Purgatory">Purgatory</option>
+            <option value="Solara">Solara</option>
+            <option value="Kalahari">Kalahari</option>
+            <option value="NeXTerra">NeXTerra</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="confirmNewMatchLiveBtn" type="button" class="py-2.5 px-3 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Start LIVE Now</button>
+          <button id="confirmNewMatchUpcomingBtn" type="button" class="py-2.5 px-3 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Save as Upcoming</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <footer class="border-t border-themed surface-card py-4 mt-8">
     <div class="max-w-6xl mx-auto px-4 flex items-center justify-between gap-3 text-xs text-muted flex-wrap">
       <span>einfo &middot; Live Free Fire Esports Scores</span>
       <div class="flex items-center gap-3 flex-wrap">
-        <a id="footerHelplineLink" href="mailto:einfo.helpline@gmail.com" class="inline-flex items-center gap-1.5 text-emerald-400 hover:underline font-semibold">
+        <a id="footerHelplineLink" href="mailto:einfo.askqry@gmail.com" class="inline-flex items-center gap-1.5 text-emerald-400 hover:underline font-semibold">
           <i data-lucide="mail" class="w-3.5 h-3.5"></i>
-          <span id="footerHelplineText">einfo.helpline@gmail.com</span>
+          <span id="footerHelplineText">einfo.askqry@gmail.com</span>
         </a>
         <button id="openHelplineModalBtn" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] transition">
           Help / Send Query
@@ -1068,7 +1126,7 @@
         </button>
       </div>
       <div class="subtle-box border rounded-lg px-3 py-2 flex items-center justify-between gap-2 text-xs">
-        <span class="text-muted">Gmail: <strong id="modalHelplineEmail" class="text-main font-mono-num">einfo.helpline@gmail.com</strong></span>
+        <span class="text-muted">Gmail: <strong id="modalHelplineEmail" class="text-main font-mono-num">einfo.askqry@gmail.com</strong></span>
         <button id="copyHelplineEmailBtn" type="button" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px]">Copy</button>
       </div>
       <div class="space-y-2.5">
@@ -1247,7 +1305,7 @@
     let matches = isLiveBackend ? [] : [
       { id: 'm3', tournament: 'FFWS India Open · Finals', title: 'Match 3 · Bermuda', map: 'Bermuda', status: 'live', clock: '14:22 elapsed', summary: 'Zone 4 closing on Peak' },
       { id: 'm5', tournament: 'College Cup Finals', title: 'Match 5 · Purgatory', map: 'Purgatory', status: 'live', clock: '18:05 elapsed', summary: '3 squads left near Brasilia' },
-      { id: 'm4', tournament: 'FFWS India Open · Finals', title: 'Match 4 · Alpine', map: 'Alpine', status: 'upcoming', clock: 'Starts in 35m', summary: 'Starts in 35 mins · 12 Squads' },
+      { id: 'm4', tournament: 'FFWS India Open · Finals', title: 'Match 4 · Solara', map: 'Solara', status: 'upcoming', clock: 'Starts in 35m', summary: 'Starts in 35 mins · 12 Squads' },
       { id: 'm2', tournament: 'FFWS India Open · Finals', title: 'Match 2 · Kalahari', map: 'Kalahari', status: 'completed', clock: 'Final Result', summary: 'BOOYAH: Nova Squad (28 pts)' }
     ];
 
@@ -1367,6 +1425,9 @@
       })))
     };
 
+    if (isLiveBackend) {
+      initialTeams.forEach(t => { t.prevBooyahs = 0; t.prevLosses = 0; t.prevPlace = 0; t.prevKills = 0; });
+    }
     function getTeam(id) { return initialTeams.find(t => t.id === id); }
     function getPlacePts(stat) { return stat.placeRank ? (PLACEMENT_PTS[stat.placeRank] ?? 0) : 0; }
 
@@ -2298,9 +2359,8 @@
       document.getElementById('adminAuditLog').innerHTML = state.auditLog.map(item => `<div>${item}</div>`).join('');
       const autoBtn = document.getElementById('toggleAutoSyncBtn');
       autoBtn.textContent = state.autoSyncOn ? 'Stop Auto-Sync' : 'Enable Auto-Sync';
-      if (state.adminTab === 'teams') renderTeamsEditor();
-      if (state.adminTab === 'players') renderPlayersEditor();
-      if (state.adminTab === 'ai') { loadSavedGeminiKey(); renderAiTargetMatchDropdown(); }
+      if (state.adminTab === 'teams') { renderTeamsEditor(); renderPlayersEditor(); }
+      if (state.adminTab === 'scorer') { loadSavedGeminiKey(); renderAiTargetMatchDropdown(); }
       const qaPoll = document.getElementById('qaTogglePollBtn');
       const qaFrag = document.getElementById('qaToggleFraggersBtn');
       if (qaPoll) qaPoll.textContent = state.pollActive ? 'Poll: LIVE' : 'Poll: OFF';
@@ -2753,9 +2813,28 @@
       renderAll();
     });
 
+    function switchSaiSubTab(target) {
+      document.querySelectorAll('.sai-sub-btn').forEach(b => {
+        const on = b.dataset.saiSub === target;
+        b.className = `sai-sub-btn px-3 py-1.5 rounded-lg text-xs font-bold transition ${on ? 'bg-emerald-600 text-white' : 'subtle-box text-main border'}`;
+      });
+      document.querySelectorAll('.sai-sub-panel').forEach(p => {
+        p.classList.toggle('hidden', p.id !== `sai-sub-${target}`);
+      });
+    }
+    document.querySelectorAll('.sai-sub-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        switchSaiSubTab(btn.dataset.saiSub || 'scorer');
+        if (btn.dataset.saiSub === 'ai') { loadSavedGeminiKey(); renderAiTargetMatchDropdown(); }
+      });
+    });
+
     document.getElementById('scorerQuickScanBtn').addEventListener('click', () => {
-      state.adminTab = 'ai';
+      state.adminTab = 'scorer';
       renderAdminConsole();
+      switchSaiSubTab('ai');
+      loadSavedGeminiKey();
+      renderAiTargetMatchDropdown();
       if (window.lucide) lucide.createIcons();
     });
 
@@ -3173,11 +3252,7 @@
       showToast('Commentary cleared!');
     });
 
-    document.getElementById('deleteMatchBtn').addEventListener('click', async () => {
-      const delId = state.activeMatchId || (matches[0] && matches[0].id);
-      if (!delId) return showToast('No match to delete.');
-      await deleteMatchesByIds([delId]);
-    });
+
 
     // Archive Current Match Forever -> moves to Completed, clears Live Center, and waits for Admin Permission to push to Overall Standings
     async function archiveActiveMatch(isAuto) {
@@ -3285,36 +3360,60 @@
 
     document.getElementById('archiveMatchBtn').addEventListener('click', () => archiveActiveMatch(false));
 
-    // Create New Match
-    document.getElementById('createNewMatchBtn').addEventListener('click', async () => {
+    // Create New Match -> Opens Map & Direct LIVE / Upcoming Picker Modal
+    function openNewMatchPickerModal() {
       const num = matches.length + 1;
-      const maps = ['Bermuda', 'Purgatory', 'Alpine', 'Kalahari', 'NeXTerra'];
+      const maps = ['Bermuda', 'Purgatory', 'Solara', 'Kalahari', 'NeXTerra'];
       const mapName = maps[(num - 1) % maps.length];
+      const tIn = document.getElementById('newMatchTitleInput');
+      const mSel = document.getElementById('newMatchMapSelect');
+      if (mSel) mSel.value = mapName;
+      if (tIn) tIn.value = `Match ${num} · ${mapName}`;
+      const modal = document.getElementById('newMatchModal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    async function createMatchWithChoice(statusChoice) {
+      const mapName = (document.getElementById('newMatchMapSelect')?.value || 'Bermuda').trim();
+      const rawTitle = (document.getElementById('newMatchTitleInput')?.value || '').trim();
+      const num = matches.length + 1;
+      const title = rawTitle || `Match ${num} · ${mapName}`;
       const newId = `m_${Date.now().toString().slice(-5)}`;
-      const tourneyName = (matches[0] && matches[0].tournament) || 'FFWS India Open · Finals';
+      const tourneyName = (document.getElementById('editTournamentName')?.value || '').trim() || (matches[0] && matches[0].tournament) || 'einfo Tournament';
+      const isLive = statusChoice === 'live';
       const newMatch = {
-        id: newId, tournament: tourneyName, title: `Match ${num} · ${mapName}`,
-        map: mapName, status: 'live', clock: '00:00 elapsed', summary: `Live on ${mapName}`
+        id: newId, tournament: tourneyName, title,
+        map: mapName, status: isLive ? 'live' : 'upcoming',
+        clock: isLive ? '00:00 elapsed' : 'Upcoming',
+        summary: isLive ? `Live on ${mapName}` : `Scheduled on ${mapName}`
       };
       matches.unshift(newMatch);
-      state.activeMatchId = newId;
-      state.zone = 1;
-      state.includeLiveInOverall = true;
-      state.liveStats = initialTeams.map(t => ({ teamId: t.id, alive: 4, kills: 0, placeRank: null, isBooyah: false }));
-      reconcilePlayerStatsWithRosters();
+      if (isLive) {
+        state.activeMatchId = newId;
+        state.zone = 1;
+        state.includeLiveInOverall = true;
+        state.liveStats = initialTeams.map(t => ({ teamId: t.id, alive: 4, kills: 0, placeRank: null, isBooyah: false }));
+        reconcilePlayerStatsWithRosters();
+      }
       if (sb) {
         await sb.from('matches').upsert({
           id: newId, tournament_id: 'ffws-2026', title: newMatch.title, map_name: mapName,
-          status: 'live', zone_no: 1, clock_label: newMatch.clock, summary: newMatch.summary
+          status: newMatch.status, zone_no: 1, clock_label: newMatch.clock, summary: newMatch.summary
         });
-        await sb.from('match_team_stats').upsert(state.liveStats.map(st => ({
-          match_id: newId, team_id: st.teamId, alive: 4, kills: 0, place_rank: null, is_booyah: false
-        })));
+        if (isLive) {
+          await sb.from('match_team_stats').upsert(state.liveStats.map(st => ({
+            match_id: newId, team_id: st.teamId, alive: 4, kills: 0, place_rank: null, is_booyah: false
+          })));
+        }
       }
-      logAudit(`Created new match: ${newMatch.title}`);
+      const modal = document.getElementById('newMatchModal');
+      if (modal) modal.classList.add('hidden');
+      logAudit(`Created ${newMatch.status.toUpperCase()} match: ${newMatch.title}`);
       renderAll();
-      showToast(`Created ${newMatch.title} — previous matches stay saved forever!`);
-    });
+      showToast(isLive ? `${newMatch.title} is LIVE now!` : `${newMatch.title} added to Upcoming!`);
+    }
+
+    document.getElementById('createNewMatchBtn').addEventListener('click', openNewMatchPickerModal);
 
     // Screenshot AI Reader & Chrome Auto-Watch Tab
     function loadSavedGeminiKey() {
@@ -3378,7 +3477,7 @@
     });
 
     document.addEventListener('paste', (e) => {
-      if (!state.currentAdmin || state.activeView !== 'admin' || (state.adminTab !== 'ai' && state.adminTab !== 'scorer')) return;
+      if (!state.currentAdmin || state.activeView !== 'admin' || state.adminTab !== 'scorer') return;
       const items = e.clipboardData && e.clipboardData.items;
       if (!items) return;
       for (const item of items) {
@@ -3488,7 +3587,7 @@
       const sy = Math.max(0, Math.floor(img.height * ry));
       const sw = Math.max(1, Math.min(img.width - sx, Math.floor(img.width * rw)));
       const sh = Math.max(1, Math.min(img.height - sy, Math.floor(img.height * rh)));
-      const maxDim = 2800;
+      const maxDim = 3400;
       const ratio = Math.min(scale, maxDim / Math.max(sw, sh));
       const c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(sw * ratio));
@@ -3497,7 +3596,7 @@
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
-      return c.toDataURL('image/jpeg', 0.92).split(',')[1];
+      return c.toDataURL('image/jpeg', 0.94).split(',')[1];
     }
 
     function createHdHudCrops(dataUrl) {
@@ -3507,12 +3606,19 @@
           resolve({
             full3x: cropRegion(img, 0.0, 0.0, 1.0, 1.0, 3),
             rightBoard: cropRegion(img, 0.68, 0.14, 0.32, 0.84, 3),
-            topRightHud: cropRegion(img, 0.58, 0.0, 0.42, 0.22, 3),
-            bottomLeftBox: cropRegion(img, 0.0, 0.55, 0.42, 0.45, 3),
+            topRightHud: cropRegion(img, 0.58, 0.0, 0.42, 0.22, 4),
+            bottomLeftBox: cropRegion(img, 0.0, 0.55, 0.42, 0.45, 4),
             topLeftZone: cropRegion(img, 0.0, 0.0, 0.30, 0.38, 3),
-            tableTopHalf: cropRegion(img, 0.0, 0.04, 1.0, 0.42, 3),
-            tableMidHalf: cropRegion(img, 0.0, 0.34, 1.0, 0.40, 3),
-            tableBottomHalf: cropRegion(img, 0.0, 0.62, 1.0, 0.38, 3)
+            leftRosterTop4x: cropRegion(img, 0.0, 0.0, 0.28, 0.52, 4),
+            leftRosterBottom4x: cropRegion(img, 0.0, 0.48, 0.28, 0.52, 4),
+            rightRosterTop4x: cropRegion(img, 0.72, 0.0, 0.28, 0.52, 4),
+            rightRosterBottom4x: cropRegion(img, 0.72, 0.48, 0.28, 0.52, 4),
+            tableTopHalf: cropRegion(img, 0.0, 0.04, 1.0, 0.48, 3),
+            tableBottomHalf: cropRegion(img, 0.0, 0.48, 1.0, 0.52, 3),
+            leftTop: cropRegion(img, 0.0, 0.14, 0.52, 0.44, 3),
+            leftBottom: cropRegion(img, 0.0, 0.50, 0.52, 0.46, 3),
+            rightTop: cropRegion(img, 0.48, 0.14, 0.52, 0.44, 3),
+            rightBottom: cropRegion(img, 0.48, 0.50, 0.52, 0.46, 3)
           });
         };
         img.onerror = () => resolve(null);
@@ -3541,13 +3647,17 @@
         const mime = dataUrl.split(';')[0].split(':')[1] || 'image/png';
         if (scanMode === 'names') {
           const teamHintsN = initialTeams.map(t => `${t.id}:${t.tag}(${t.name})`).join(', ');
-          const namesPrompt = `You are reading a Free Fire esports screenshot to extract TEAM AND PLAYER NAMES ONLY (do NOT count kills). Look carefully at the 3x zoomed bottom-left squad box (showing 4 player IGNs), any roster/lineup table, or top-right kill feed. Known teams: ${teamHintsN}. Return ONLY valid JSON: {"found": true, "teamId": 1, "teamTag": "RNTX", "players": ["IGN1", "IGN2", "IGN3", "IGN4"], "extraTeams": [{"teamId": 2, "teamTag": "NKG", "players": ["P1","P2","P3","P4"]}]}. If the team name is visible even if not in the list, set teamTag to that visible tag and teamId to the best slot 1..12. If no player names are readable anywhere, return {"found": false, "players": []}.`;
+          const namesPrompt = `You are reading a Free Fire esports screenshot to extract TEAM AND PLAYER NAMES ONLY (do NOT count kills). It may be a 12-team Map/Lobby Roster screenshot (Slots 1-6 on left sidebar, Slots 7-12 on right sidebar, each showing team tag + 4 player IGNs) OR a live gameplay HUD (bottom-left squad box + top-right kill feed). Known teams: ${teamHintsN}. Return ONLY valid JSON: {"found": true, "teamId": 1, "teamTag": "FLCN", "players": ["IGN1", "IGN2", "IGN3", "IGN4"], "extraTeams": [{"teamId": 2, "teamTag": "WAG", "players": ["P1","P2","P3","P4"]}]}. For 12-team roster screenshots, extract ALL 12 slots (slot 1 in teamId/players and slots 2..12 in extraTeams with exact teamId 2..12 and teamTag). Read EVERY character, dot (.), number, and prefix (e.g. iQOO., FLCN., EVOS.) at 4x zoom without guessing. If no player names are readable anywhere, return {"found": false, "players": []}.`;
           const cropsN = await createHdHudCrops(dataUrl);
           const partsN = [
-            { text: namesPrompt + ' NOTE: Image 2 is a 3x ZOOMED close-up of the bottom-left squad player box, and Image 3 is a 3x ZOOMED close-up of the top-right Kill Feed. Read EVERY character, symbol, dot, and space of the player IGNs accurately from these zoomed images!' },
+            { text: namesPrompt + ' 4x ZOOMED CROPS ATTACHED: Image 2 = 4x Left Roster Top (Slots 1-3); Image 3 = 4x Left Roster Bottom (Slots 4-6); Image 4 = 4x Right Roster Top (Slots 7-9); Image 5 = 4x Right Roster Bottom (Slots 10-12); Image 6 = 4x Bottom-Left Squad Box; Image 7 = 4x Top-Right Kill Feed. Read EVERY character, dot, symbol, and digit from these 4x zoomed crops!' },
             { inline_data: { mime_type: mime, data: base64 } }
           ];
           if (cropsN) {
+            partsN.push({ inline_data: { mime_type: 'image/jpeg', data: cropsN.leftRosterTop4x } });
+            partsN.push({ inline_data: { mime_type: 'image/jpeg', data: cropsN.leftRosterBottom4x } });
+            partsN.push({ inline_data: { mime_type: 'image/jpeg', data: cropsN.rightRosterTop4x } });
+            partsN.push({ inline_data: { mime_type: 'image/jpeg', data: cropsN.rightRosterBottom4x } });
             partsN.push({ inline_data: { mime_type: 'image/jpeg', data: cropsN.bottomLeftBox } });
             partsN.push({ inline_data: { mime_type: 'image/jpeg', data: cropsN.topRightHud } });
           }
@@ -3573,16 +3683,26 @@
           return entries;
         }
         if (scanMode === 'overall') {
-          const overallPrompt = `You are reading a FULL-PAGE Free Fire Esports OVERALL STANDINGS / POINTS TABLE image (which may contain 12 to 24 teams across columns like RANK/#, TEAM/SQUAD, MATCHES/M, WIN/BOOYAH/W, PLACE/POS/PP, KILLS/ELIMS/KP, TOTAL/PTS). Read EVERY SINGLE ROW visible from top to bottom without skipping any team. Extract ALL visible team rows (up to 24) as ONLY valid JSON: {"isScoreboard": true, "teams": [{"slot": 1, "tag": "RNTX", "name": "RNTX", "matches": 1, "booyahs": 1, "placePts": 45, "killPts": 83, "total": 128}]}. CRITICAL RULES: (1) Read EVERY row #1 through #24. (2) If WIN/BOOYAH cell is blank or "-", set booyahs = 0. (3) PLACE/POS column is placePts, KILLS/ELIMS column is killPts. Double-check placePts + killPts == total! (4) tag is 2-6 uppercase chars, name is the full team name shown. If NO points table is visible, return {"isScoreboard": false, "teams": []}.`;
+          const overallPrompt = `You are reading a FULL-PAGE Free Fire Esports OVERALL STANDINGS / POINTS TABLE graphic. Notice the layout carefully: it may be a SINGLE-COLUMN table (#1-#12) OR a TWO-COLUMN SIDE-BY-SIDE table (Left side = 1st to 12th, Right side = 13th to 24th). Read the EXACT column header names in the table:
+- GAME / M / MP -> matches
+- BOOYAH! / WIN / W -> booyahs (if cell is blank or empty, set 0)
+- ELIMS / KILLS / KP -> killPts
+- PLACEMENT / PLACE / POS / PP -> placePts
+- TOTAL / PTS -> total
+CRITICAL: Do NOT swap ELIMS and PLACEMENT! Read the column header above each number! Verify on EVERY row that killPts + placePts == total.
+Extract ALL visible rows from 1st to 24th as ONLY valid JSON:
+{"isScoreboard": true, "teams": [{"slot": 1, "tag": "SHDW", "name": "SHADOW ESPORTS", "matches": 10, "booyahs": 3, "killPts": 157, "placePts": 76, "total": 233}]}.
+For "tag", create a clean 2-6 uppercase letter tag from the team name (e.g. SHADOW ESPORTS -> SHDW, FALCONS ACADEMY -> FLCN, TSG ARMY -> TSG, WAG -> WAG). For "name", copy the exact full team name shown. If no table is visible, return {"isScoreboard": false, "teams": []}.`;
           const cropsO = await createHdHudCrops(dataUrl);
           const partsO = [
-            { text: overallPrompt + ' NOTE: Image 1 is the full page, and Images 2, 3, 4 are 3x ZOOMED Top, Middle, and Bottom bands of the table so every single row (#1 to #24) and digit is crystal clear.' },
+            { text: overallPrompt + ' NOTE: Image 1 is the full graphic. Images 2-5 are 3x ZOOMED quadrants (Left-Top #1-6, Left-Bottom #7-12, Right-Top #13-18, Right-Bottom #19-24) so every single team name and digit is razor sharp!' },
             { inline_data: { mime_type: mime, data: cropsO ? cropsO.full3x : base64 } }
           ];
           if (cropsO) {
-            partsO.push({ inline_data: { mime_type: 'image/jpeg', data: cropsO.tableTopHalf } });
-            partsO.push({ inline_data: { mime_type: 'image/jpeg', data: cropsO.tableMidHalf } });
-            partsO.push({ inline_data: { mime_type: 'image/jpeg', data: cropsO.tableBottomHalf } });
+            partsO.push({ inline_data: { mime_type: 'image/jpeg', data: cropsO.leftTop } });
+            partsO.push({ inline_data: { mime_type: 'image/jpeg', data: cropsO.leftBottom } });
+            partsO.push({ inline_data: { mime_type: 'image/jpeg', data: cropsO.rightTop } });
+            partsO.push({ inline_data: { mime_type: 'image/jpeg', data: cropsO.rightBottom } });
           }
           const callO = await callGeminiWithFallback(key, partsO);
           if (!callO.ok) {
@@ -3868,7 +3988,10 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         state.includeLiveInOverall = false;
         state.directOverallLoaded = true;
         if (sb && teamRows.length) {
-          await sb.from('teams').delete().eq('tournament_id', 'ffws-2026');
+          // Clear child FK rows first so teams upsert/cleanup never fails silently
+          await sb.from('player_stats').delete().neq('id', '__none__');
+          await sb.from('match_team_stats').delete().gt('team_id', teamRows.length);
+          await sb.from('teams').delete().eq('tournament_id', 'ffws-2026').gt('id', teamRows.length);
           const { error } = await sb.from('teams').upsert(teamRows);
           if (error) return showToast('Overall save error: ' + error.message);
           await syncCleanPlayersToSupabase();
@@ -5341,7 +5464,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
 
     // v10.9: Helpline Gmail & Query Modal
     (function initHelplineUi() {
-      const email = (typeof HELPLINE_EMAIL === 'string' && HELPLINE_EMAIL.trim()) ? HELPLINE_EMAIL.trim() : 'einfo.helpline@gmail.com';
+      const email = (typeof HELPLINE_EMAIL === 'string' && HELPLINE_EMAIL.trim()) ? HELPLINE_EMAIL.trim() : 'einfo.askqry@gmail.com';
       const fLink = document.getElementById('footerHelplineLink');
       const fText = document.getElementById('footerHelplineText');
       const mText = document.getElementById('modalHelplineEmail');
@@ -5393,9 +5516,11 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       const wrap = document.getElementById('frontUpdatesList');
       const cnt = document.getElementById('frontUpdatesCount');
       if (card && wrap) {
-        card.classList.toggle('hidden', list.length === 0);
+        card.classList.remove('hidden');
         if (cnt) cnt.textContent = `${list.length} ${list.length === 1 ? 'update' : 'updates'}`;
-        wrap.innerHTML = list.map(u => `
+        wrap.innerHTML = !list.length
+          ? '<div class="p-4 text-xs text-muted">No updates posted yet. Schedule changes, lobby timings, and tournament announcements will appear here.</div>'
+          : list.map(u => `
           <div class="p-4 space-y-1">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <div class="flex items-center gap-2">
@@ -5437,6 +5562,18 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         }
       }
     }
+
+    document.querySelectorAll('.upd-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tagEl = document.getElementById('updateTagSelect');
+        const titleEl = document.getElementById('updateTitleInput');
+        if (tagEl && btn.dataset.updPreset) tagEl.value = btn.dataset.updPreset;
+        if (titleEl && btn.dataset.updTitle) {
+          titleEl.value = btn.dataset.updTitle;
+          titleEl.focus();
+        }
+      });
+    });
 
     const pubUpdBtn = document.getElementById('publishFrontUpdateBtn');
     if (pubUpdBtn) {
@@ -5528,6 +5665,146 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
     if (directOverallBtn) {
       directOverallBtn.addEventListener('click', () => runOverallBatchScan(true));
     }
+
+
+    // =========================================================================
+    // v11.5: OVERALL POPUP EDITOR, NEW MATCH MODAL WIRE, MATCH->OVERALL SHORTCUT
+    // =========================================================================
+    function renderOverallPopupTable(rows) {
+      const body = document.getElementById('overallPopupBody');
+      if (!body) return;
+      if (!rows || !rows.length) {
+        body.innerHTML = '<div class="text-muted text-center py-6">No Overall rows loaded yet. Paste a screenshot or click + Add Row.</div>';
+        return;
+      }
+      body.innerHTML = rows.map((r, idx) => {
+        const tot = (Number(r.placePts) || 0) + (Number(r.killPts) || 0);
+        return `
+        <div class="subtle-box border rounded-lg px-2.5 py-2 flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="font-mono-num font-bold text-muted w-6">#${idx + 1}</span>
+            <input data-pop-tag="${idx}" type="text" value="${r.tag || ''}" maxlength="6" class="w-14 px-1.5 py-1 rounded border border-themed surface-card text-main font-mono-num font-bold uppercase text-[11px]" />
+            <input data-pop-name="${idx}" type="text" value="${r.name || ''}" class="w-36 sm:w-44 px-2 py-1 rounded border border-themed surface-card text-main font-semibold text-[11px]" />
+          </div>
+          <div class="flex items-center gap-2 text-[11px]">
+            <label class="text-muted">B <input data-pop-b="${idx}" type="number" min="0" value="${r.booyahs || 0}" class="pop-num w-11 px-1 py-1 rounded border border-themed surface-card text-main text-center font-mono-num" /></label>
+            <label class="text-muted">Kills <input data-pop-k="${idx}" type="number" min="0" value="${r.killPts || 0}" class="pop-num w-14 px-1 py-1 rounded border border-themed surface-card text-main text-center font-mono-num" /></label>
+            <label class="text-muted">Place <input data-pop-p="${idx}" type="number" min="0" value="${r.placePts || 0}" class="pop-num w-14 px-1 py-1 rounded border border-themed surface-card text-main text-center font-mono-num" /></label>
+            <span data-pop-tot="${idx}" class="font-mono-num font-extrabold text-emerald-400 w-10 text-right">${tot}</span>
+          </div>
+        </div>`;
+      }).join('');
+
+      body.querySelectorAll('.pop-num').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const m = inp.dataset.popB ?? inp.dataset.popK ?? inp.dataset.popP;
+          const idx = inp.getAttribute('data-pop-b') || inp.getAttribute('data-pop-k') || inp.getAttribute('data-pop-p');
+          const kVal = Number(body.querySelector(`[data-pop-k="${idx}"]`)?.value) || 0;
+          const pVal = Number(body.querySelector(`[data-pop-p="${idx}"]`)?.value) || 0;
+          const totEl = body.querySelector(`[data-pop-tot="${idx}"]`);
+          if (totEl) totEl.textContent = kVal + pVal;
+        });
+      });
+    }
+
+    function openOverallAiPopup() {
+      state.aiPendingMode = 'overall';
+      if (!state.aiPendingRows || !state.aiPendingRows.length) {
+        state.aiPendingRows = initialTeams.map((t, idx) => ({
+          slot: idx + 1, teamId: t.id, tag: t.tag, name: t.name,
+          booyahs: t.prevBooyahs || 0, losses: t.prevLosses || 0,
+          placePts: t.prevPlace || 0, killPts: t.prevKills || 0
+        }));
+      }
+      renderOverallPopupTable(state.aiPendingRows);
+      const modal = document.getElementById('overallAiPopupModal');
+      if (modal) modal.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // Hook renderOverallAiPreview so it also reveals "Open Popup" button and auto-opens popup
+    const _origRenderOverallAiPreview = renderOverallAiPreview;
+    renderOverallAiPreview = function(rows) {
+      _origRenderOverallAiPreview(rows);
+      const popBtn = document.getElementById('openOverallPopupBtn');
+      if (popBtn) popBtn.classList.remove('hidden');
+      renderOverallPopupTable(rows);
+      const modal = document.getElementById('overallAiPopupModal');
+      if (modal) modal.classList.remove('hidden');
+    };
+
+    const closeOvBtn = document.getElementById('closeOverallPopupBtn');
+    const cancelOvBtn = document.getElementById('popupCancelBtn');
+    const ovModal = document.getElementById('overallAiPopupModal');
+    if (closeOvBtn && ovModal) closeOvBtn.addEventListener('click', () => ovModal.classList.add('hidden'));
+    if (cancelOvBtn && ovModal) cancelOvBtn.addEventListener('click', () => ovModal.classList.add('hidden'));
+
+    const openOvBtn = document.getElementById('openOverallPopupBtn');
+    if (openOvBtn) openOvBtn.addEventListener('click', openOverallAiPopup);
+
+    const openOvFromMatchBtn = document.getElementById('openOverallFromMatchBtn');
+    if (openOvFromMatchBtn) {
+      openOvFromMatchBtn.addEventListener('click', () => {
+        state.aiPendingRows = initialTeams.map((t, idx) => ({
+          slot: idx + 1, teamId: t.id, tag: t.tag, name: t.name,
+          booyahs: t.prevBooyahs || 0, losses: t.prevLosses || 0,
+          placePts: t.prevPlace || 0, killPts: t.prevKills || 0
+        }));
+        openOverallAiPopup();
+      });
+    }
+
+    const addPopRowBtn = document.getElementById('popupAddTeamRowBtn');
+    if (addPopRowBtn) {
+      addPopRowBtn.addEventListener('click', () => {
+        if ((state.aiPendingRows || []).length >= 24) return showToast('Maximum 24 teams supported.');
+        const idx = state.aiPendingRows.length + 1;
+        state.aiPendingRows.push({ slot: idx, teamId: null, tag: `T${idx}`, name: `Team ${idx}`, booyahs: 0, losses: 0, placePts: 0, killPts: 0 });
+        renderOverallPopupTable(state.aiPendingRows);
+      });
+    }
+
+    const confirmOvBtn = document.getElementById('popupConfirmOverallBtn');
+    if (confirmOvBtn) {
+      confirmOvBtn.addEventListener('click', async () => {
+        const body = document.getElementById('overallPopupBody');
+        if (body && Array.isArray(state.aiPendingRows)) {
+          state.aiPendingRows.forEach((r, idx) => {
+            const tEl = body.querySelector(`[data-pop-tag="${idx}"]`);
+            const nEl = body.querySelector(`[data-pop-name="${idx}"]`);
+            const bEl = body.querySelector(`[data-pop-b="${idx}"]`);
+            const kEl = body.querySelector(`[data-pop-k="${idx}"]`);
+            const pEl = body.querySelector(`[data-pop-p="${idx}"]`);
+            if (tEl) r.tag = (tEl.value.trim() || r.tag).toUpperCase().slice(0, 6);
+            if (nEl) r.name = nEl.value.trim() || r.name;
+            if (bEl) r.booyahs = Math.max(0, Number(bEl.value) || 0);
+            if (kEl) r.killPts = Math.max(0, Number(kEl.value) || 0);
+            if (pEl) r.placePts = Math.max(0, Number(pEl.value) || 0);
+          });
+          // Sync edited values back to inline preview inputs before applyAiPendingRows() reads them
+          _origRenderOverallAiPreview(state.aiPendingRows);
+        }
+        state.aiPendingMode = 'overall';
+        await applyAiPendingRows();
+        if (ovModal) ovModal.classList.add('hidden');
+      });
+    }
+
+    // Wire New Match Picker Modal buttons
+    const nmModal = document.getElementById('newMatchModal');
+    const closeNmBtn = document.getElementById('closeNewMatchModalBtn');
+    const nmLiveBtn = document.getElementById('confirmNewMatchLiveBtn');
+    const nmUpcBtn = document.getElementById('confirmNewMatchUpcomingBtn');
+    const nmMapSel = document.getElementById('newMatchMapSelect');
+    if (closeNmBtn && nmModal) closeNmBtn.addEventListener('click', () => nmModal.classList.add('hidden'));
+    if (nmMapSel) {
+      nmMapSel.addEventListener('change', () => {
+        const tIn = document.getElementById('newMatchTitleInput');
+        if (tIn) tIn.value = `Match ${matches.length + 1} · ${nmMapSel.value}`;
+      });
+    }
+    if (nmLiveBtn) nmLiveBtn.addEventListener('click', () => createMatchWithChoice('live'));
+    if (nmUpcBtn) nmUpcBtn.addEventListener('click', () => createMatchWithChoice('upcoming'));
 
     checkAdminDeviceUnlock();
     renderAll();
