@@ -583,7 +583,7 @@
                   <select id="aiTargetMatchSelect" class="text-[11px] font-bold px-2 py-1 rounded-lg subtle-box border text-main max-w-[160px]"></select>
                   <select id="aiScanMode" class="text-[11px] font-bold px-2 py-1 rounded-lg subtle-box border text-main">
                     <option value="live">Mode: Match Scoreboard</option>
-                    <option value="names">Mode: Player Names Only (No Kills)</option>
+                    <option value="names">Mode: Teams &amp; Player Names (Lobby)</option>
                     <option value="overall">Mode: Overall Standings</option>
                   </select>
                 </div>
@@ -600,8 +600,8 @@
               </div>
               <img id="screenshotPreviewImg" class="hidden w-full max-h-40 object-contain rounded-lg border border-themed" alt="Screenshot preview" />
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <button id="runVisionAiBtn" class="w-full py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Read Scoreboard with Gemini AI</button>
-                <button id="readDirectOverallBtn" type="button" class="w-full py-2 rounded-lg text-xs font-bold bg-[#242E2A] hover:bg-[#2F3D37] border border-emerald-500/60 text-emerald-300 transition">Full Page &rarr; Direct Overall</button>
+                <button id="runVisionAiBtn" class="w-full py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Full Page Reading</button>
+                <button id="readDirectOverallBtn" type="button" class="w-full py-2 rounded-lg text-xs font-bold bg-[#242E2A] hover:bg-[#2F3D37] border border-emerald-500/60 text-emerald-300 transition">Direct Overall</button>
               </div>
             </div>
           </div>
@@ -3667,8 +3667,7 @@
         const base64 = dataUrl.split(',')[1];
         const mime = dataUrl.split(';')[0].split(':')[1] || 'image/png';
         if (scanMode === 'names') {
-          const teamHintsN = initialTeams.map(t => `${t.id}:${t.tag}(${t.name})`).join(', ');
-          const namesPrompt = `You are reading a Free Fire esports screenshot to extract TEAM AND PLAYER NAMES ONLY (do NOT count kills). It may be a 12-team Map/Lobby Roster screenshot (Slots 1-6 on left sidebar, Slots 7-12 on right sidebar, each showing team tag + 4 player IGNs) OR a live gameplay HUD (bottom-left squad box + top-right kill feed). Known teams: ${teamHintsN}. Return ONLY valid JSON: {"found": true, "teamId": 1, "teamTag": "FLCN", "players": ["IGN1", "IGN2", "IGN3", "IGN4"], "extraTeams": [{"teamId": 2, "teamTag": "WAG", "players": ["P1","P2","P3","P4"]}]}. For 12-team roster screenshots, extract ALL 12 slots (slot 1 in teamId/players and slots 2..12 in extraTeams with exact teamId 2..12 and teamTag). Read EVERY character, dot (.), number, and prefix (e.g. iQOO., FLCN., EVOS.) at 6x zoom without guessing. If no player names are readable anywhere, return {"found": false, "players": []}.`;
+          const namesPrompt = `You are reading a Free Fire esports screenshot to extract EVERY TEAM TAG/NAME AND ITS 4 PLAYER NAMES (do NOT count kills). It may be a 12-team Map/Lobby Roster screenshot (Slots 1-6 on left sidebar, Slots 7-12 on right sidebar, each showing team tag/name + 4 player IGNs) OR a live gameplay HUD (bottom-left squad box + top-right kill feed). DO NOT assume any old team names—read the EXACT team tag and team name visible in THIS screenshot for each slot! Return ONLY valid JSON: {"found": true, "teamId": 1, "teamTag": "CTZ", "teamName": "CTZ", "players": ["IGN1", "IGN2", "IGN3", "IGN4"], "extraTeams": [{"teamId": 2, "teamTag": "RNTX", "teamName": "RNTX", "players": ["P1","P2","P3","P4"]}]}. For 12-team roster screenshots, extract ALL 12 slots (slot 1 in teamId/teamTag/teamName/players and slots 2..12 in extraTeams with exact teamId 2..12, teamTag, teamName, and 4 players). If only the tag is visible on a slot header or player prefix (e.g. CTZ, RNTX, TGT), put that exact tag in both teamTag and teamName. Read EVERY character, dot (.), hyphen (-), number, and prefix at 6x zoom without guessing. If no player names are readable anywhere, return {"found": false, "players": []}.`;
           const cropsN = await createHdHudCrops(dataUrl);
           const partsN = [
             { text: namesPrompt + ' 6x ZOOMED CROPS ATTACHED: Image 2 = 4x Left Roster Top (Slots 1-3); Image 3 = 4x Left Roster Bottom (Slots 4-6); Image 4 = 4x Right Roster Top (Slots 7-9); Image 5 = 4x Right Roster Bottom (Slots 10-12); Image 6 = 4x Bottom-Left Squad Box; Image 7 = 4x Top-Right Kill Feed. Read EVERY character, dot, symbol, and digit from these 4x zoomed crops!' },
@@ -3692,12 +3691,22 @@
           if (!parsedN.found) return null;
           const entries = [];
           if (parsedN.teamId && Array.isArray(parsedN.players) && parsedN.players.length) {
-            entries.push({ teamId: Number(parsedN.teamId), teamTag: parsedN.teamTag || '', players: parsedN.players.slice(0, 4) });
+            entries.push({
+              teamId: Number(parsedN.teamId),
+              teamTag: String(parsedN.teamTag || '').trim(),
+              teamName: String(parsedN.teamName || parsedN.teamTag || '').trim(),
+              players: parsedN.players.slice(0, 4)
+            });
           }
           if (Array.isArray(parsedN.extraTeams)) {
             parsedN.extraTeams.forEach(et => {
               if (et.teamId && Array.isArray(et.players) && et.players.length) {
-                entries.push({ teamId: Number(et.teamId), teamTag: et.teamTag || '', players: et.players.slice(0, 4) });
+                entries.push({
+                  teamId: Number(et.teamId),
+                  teamTag: String(et.teamTag || '').trim(),
+                  teamName: String(et.teamName || et.teamTag || '').trim(),
+                  players: et.players.slice(0, 4)
+                });
               }
             });
           }
@@ -3945,38 +3954,74 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       if (!state.aiPendingRows.length) return showToast('No scanned rows to apply yet.');
       if (state.aiPendingMode === 'names') {
         const teamRows = [];
-        const playerRows = [];
-        state.aiPendingRows.forEach(r => {
-          const team = getTeam(Number(r.teamId));
-          if (!team || !Array.isArray(r.players)) return;
-          r.players.slice(0, 4).forEach((ign, idx) => {
-            if (!ign) return;
-            team.roster[idx] = ign;
-            const tPlayers = state.playerStats.filter(p => p.teamId === team.id);
-            if (tPlayers[idx]) {
-              tPlayers[idx].ign = ign;
-              playerRows.push({
-                id: tPlayers[idx].id, team_id: team.id, ign,
-                kills: tPlayers[idx].kills || 0, knocks: tPlayers[idx].knocks || 0,
-                damage: tPlayers[idx].damage || 0, mvps: tPlayers[idx].mvps || 0,
-                wins: tPlayers[idx].wins || 0, losses: tPlayers[idx].losses || 0,
-                updated_at: new Date().toISOString()
-              });
-            }
-          });
+        const liveRowsToUpsert = [];
+        state.aiPendingRows.forEach((r, rowIdx) => {
+          const slotId = Math.max(1, Math.min(24, Number(r.teamId) || (rowIdx + 1)));
+          if (!Array.isArray(r.players) || !r.players.length) return;
+          const tagInput = document.querySelector(`[data-ain-tag="${rowIdx}"]`);
+          const nameInput = document.querySelector(`[data-ain-name="${rowIdx}"]`);
+          const rawTag = tagInput ? tagInput.value.trim() : (r.teamTag || '');
+          const rawName = nameInput ? nameInput.value.trim() : (r.teamName || rawTag);
+          const cleanTag = (rawTag || `T${slotId}`).toUpperCase().slice(0, 8);
+          const cleanName = (rawName || cleanTag).slice(0, 28);
+
+          let team = getTeam(slotId);
+          if (!team) {
+            team = {
+              id: slotId,
+              tag: cleanTag,
+              name: cleanName,
+              color: pickTeamColor(slotId - 1),
+              prevBooyahs: 0,
+              prevLosses: 0,
+              prevPlace: 0,
+              prevKills: 0,
+              roster: []
+            };
+            initialTeams.push(team);
+          } else {
+            team.tag = cleanTag;
+            team.name = cleanName;
+          }
+
+          const cleanRoster = [];
+          for (let i = 0; i < 4; i++) {
+            const pName = String(r.players[i] || '').trim() || (team.roster && team.roster[i]) || `${cleanTag}_P${i + 1}`;
+            cleanRoster.push(pName);
+          }
+          team.roster = cleanRoster;
+
+          if (!state.liveStats.some(s => Number(s.teamId) === slotId)) {
+            state.liveStats.push({ teamId: slotId, alive: 4, kills: 0, placeRank: null, isBooyah: false });
+          }
+          if (state.activeMatchId) {
+            const ls = state.liveStats.find(s => Number(s.teamId) === slotId) || { alive: 4, kills: 0, placeRank: null, isBooyah: false };
+            liveRowsToUpsert.push({
+              match_id: state.activeMatchId,
+              team_id: slotId,
+              alive: ls.alive ?? 4,
+              kills: ls.kills ?? 0,
+              place_rank: ls.placeRank ?? null,
+              is_booyah: Boolean(ls.isBooyah)
+            });
+          }
+
           teamRows.push({
             id: team.id, tournament_id: 'ffws-2026', tag: team.tag, name: team.name,
-            color: team.color, prev_booyahs: team.prevBooyahs, prev_losses: team.prevLosses || 0,
-            prev_place: team.prevPlace, prev_kills: team.prevKills, roster: team.roster
+            color: team.color, prev_booyahs: team.prevBooyahs || 0, prev_losses: team.prevLosses || 0,
+            prev_place: team.prevPlace || 0, prev_kills: team.prevKills || 0, roster: team.roster
           });
         });
+        initialTeams.sort((a, b) => a.id - b.id);
+        reconcilePlayerStatsWithRosters();
         if (sb) {
           if (teamRows.length) await sb.from('teams').upsert(teamRows);
-          if (playerRows.length) await sb.from('player_stats').upsert(playerRows);
+          await syncCleanPlayersToSupabase();
+          if (liveRowsToUpsert.length) await sb.from('match_team_stats').upsert(liveRowsToUpsert);
         }
-        logAudit(`Auto-filled player names for ${teamRows.length} squads (kills untouched)`);
+        logAudit(`Updated ${teamRows.length} teams & player names from AI Lobby scan`);
         renderAll();
-        showToast(`Saved player names for ${teamRows.length} squads — kills untouched!`);
+        showToast(`Saved ${teamRows.length} teams & player names — pushed live!`);
         return;
       }
       if (state.aiPendingMode === 'overall') {
@@ -4242,20 +4287,30 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
             entries.forEach(en => {
               const cleanPlayers = en.players.map(x => String(x || '').trim()).filter(Boolean).slice(0, 4);
               if (cleanPlayers.length) {
-                collected.set(en.teamId, { teamId: en.teamId, players: cleanPlayers });
+                const slotNum = Number(en.teamId) || (collected.size + 1);
+                const inferredTag = String(en.teamTag || '').trim() || String(cleanPlayers[0] || '').split(/[._\-·\s]/)[0] || `T${slotNum}`;
+                const cleanTag = inferredTag.toUpperCase().slice(0, 8);
+                const cleanName = String(en.teamName || cleanTag).trim().slice(0, 28);
+                collected.set(slotNum, { teamId: slotNum, teamTag: cleanTag, teamName: cleanName, players: cleanPlayers });
               }
             });
           }
         }
-        const rows = Array.from(collected.values());
+        const rows = Array.from(collected.values()).sort((a, b) => a.teamId - b.teamId);
         state.aiPendingRows = rows;
         document.getElementById('aiPreviewTable').innerHTML = rows.length
-          ? '<div class="mb-2 pb-1 border-b border-themed font-bold text-main">PLAYER NAMES PREVIEW (No Kills Changed — Click Apply &amp; Push Live)</div>' +
-            rows.map(r => {
-              const tm = getTeam(r.teamId);
-              return `<div class="py-1 border-b border-themed/50"><strong>#${r.teamId} ${tm ? tm.tag : ''}</strong>: ${r.players.join(', ')}</div>`;
-            }).join('')
-          : 'No player names detected in the uploaded screenshots.';
+          ? '<div class="mb-2 pb-1 border-b border-themed font-bold text-main">TEAMS &amp; PLAYER NAMES PREVIEW (Verify &amp; Click Apply &amp; Push Live)</div>' +
+            rows.map((r, idx) => `
+              <div class="py-1.5 border-b border-themed/50 space-y-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-mono-num font-bold text-main">#${r.teamId}</span>
+                  <input data-ain-tag="${idx}" type="text" value="${r.teamTag}" class="w-16 px-1.5 py-0.5 rounded border border-themed surface-card text-main text-[11px] font-bold uppercase" title="Team Tag" />
+                  <input data-ain-name="${idx}" type="text" value="${r.teamName}" class="w-36 px-1.5 py-0.5 rounded border border-themed surface-card text-main text-[11px]" title="Team Name" />
+                </div>
+                <div class="text-[11px] text-muted pl-5">${r.players.join(', ')}</div>
+              </div>
+            `).join('')
+          : 'No team or player names detected in the uploaded screenshots.';
         statusEl.textContent = `Batch complete: extracted player names for ${rows.length} squads from ${batch.length} screenshot(s)!`;
         if (document.getElementById('autoPublishAiToggle')?.checked && rows.length) {
           await applyAiPendingRows();
