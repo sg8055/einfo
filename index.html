@@ -626,11 +626,11 @@
               </div>
               <div class="flex flex-col gap-1.5">
                 <label class="inline-flex items-center gap-2 text-xs text-main font-medium cursor-pointer">
-                  <input id="autoPublishAiToggle" type="checkbox" class="rounded" />
+                  <input id="autoPublishAiToggle" type="checkbox" checked class="rounded" />
                   Auto-Publish validated reads straight to Supabase (with anti-drop sanity check)
                 </label>
                 <label class="inline-flex items-center gap-2 text-xs text-main font-medium cursor-pointer">
-                  <input id="autoCreateNextMatchToggle" type="checkbox" class="rounded" />
+                  <input id="autoCreateNextMatchToggle" type="checkbox" checked class="rounded" />
                   Auto-Create New Match when next lobby starts (keeps Live &amp; Overall updating hands-free)
                 </label>
                 <label class="inline-flex items-center gap-2 text-xs text-main font-medium cursor-pointer">
@@ -653,12 +653,12 @@
                 </div>
               </div>
               <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-main subtle-box border rounded-lg px-2.5 py-2">
-                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushKills" type="checkbox" /> Kills</label>
-                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushAlive" type="checkbox" /> Alive</label>
+                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushKills" type="checkbox" checked /> Kills</label>
+                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushAlive" type="checkbox" checked /> Alive</label>
                 <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushTeamNames" type="checkbox" /> Teams</label>
                 <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushPlayerNames" type="checkbox" /> Players</label>
-                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushZoneClock" type="checkbox" /> Zone/Clock</label>
-                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushKillFeed" type="checkbox" /> Kill Feed</label>
+                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushZoneClock" type="checkbox" checked /> Zone/Clock</label>
+                <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushKillFeed" type="checkbox" checked /> Kill Feed</label>
                 <button id="aiToggleAllPushBtn" type="button" class="ml-auto text-[10px] font-bold underline text-muted hover:text-main">Select All</button>
               </div>
               <div id="aiPreviewTable" class="text-xs text-muted font-mono-num max-h-56 overflow-y-auto subtle-box border rounded-lg p-3">
@@ -4090,7 +4090,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       let targetMatch = matches.find(m => m.id === targetMatchId);
       const autoCreateOn = document.getElementById('autoCreateNextMatchToggle') && document.getElementById('autoCreateNextMatchToggle').checked;
       const incomingAlive = state.aiHudMeta?.teamsAlive ?? state.aiPendingRows.filter(x => Number(x.alive) > 0).length;
-      if (autoCreateOn && state.autoWatchIntervalId && (!targetMatch || targetMatch.status === 'completed') && incomingAlive >= 6) {
+      if (state.autoWatchIntervalId && (!targetMatch || (autoCreateOn && targetMatch.status === 'completed' && incomingAlive >= 6))) {
         targetMatchId = await autoCreateLiveMatchFromAi('Bermuda');
         targetMatch = matches.find(m => m.id === targetMatchId);
         showToast(`New live lobby detected — auto-created ${targetMatch.title}!`);
@@ -4362,8 +4362,36 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
             canvas.getContext('2d').drawImage(video, 0, 0);
             const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
             setScreenshotPreview(dataUrl);
-            const autoPub = document.getElementById('autoPublishAiToggle').checked;
-            await analyzeScreenshotWithGemini(dataUrl, autoPub);
+            const autoPub = document.getElementById('autoPublishAiToggle')?.checked ?? true;
+            const scanMode = (document.getElementById('aiScanMode') && document.getElementById('aiScanMode').value) || 'live';
+            const res = await analyzeScreenshotWithGemini(dataUrl, autoPub);
+            if (scanMode === 'names' && Array.isArray(res) && res.length) {
+              const rows = res.map(en => {
+                const cleanPlayers = (en.players || []).map(x => String(x || '').trim()).filter(Boolean).slice(0, 4);
+                const slotNum = Number(en.teamId) || 1;
+                const inferredTag = String(en.teamTag || '').trim() || String(cleanPlayers[0] || '').split(/[._\-·\s]/)[0] || `T${slotNum}`;
+                const cleanTag = inferredTag.toUpperCase().slice(0, 8);
+                const cleanName = String(en.teamName || cleanTag).trim().slice(0, 28);
+                return { teamId: slotNum, teamTag: cleanTag, teamName: cleanName, players: cleanPlayers };
+              }).filter(r => r.players.length).sort((a, b) => a.teamId - b.teamId);
+              if (rows.length) {
+                state.aiPendingMode = 'names';
+                state.aiPendingRows = rows;
+                document.getElementById('aiPreviewTable').innerHTML =
+                  '<div class="mb-2 pb-1 border-b border-themed font-bold text-main">TEAMS &amp; PLAYER NAMES PREVIEW (Auto-Watch)</div>' +
+                  rows.map((r, idx) => `
+                    <div class="py-1.5 border-b border-themed/50 space-y-1">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="font-mono-num font-bold text-main">#${r.teamId}</span>
+                        <input data-ain-tag="${idx}" type="text" value="${r.teamTag}" class="w-16 px-1.5 py-0.5 rounded border border-themed surface-card text-main text-[11px] font-bold uppercase" />
+                        <input data-ain-name="${idx}" type="text" value="${r.teamName}" class="w-36 px-1.5 py-0.5 rounded border border-themed surface-card text-main text-[11px]" />
+                      </div>
+                      <div class="text-[11px] text-muted pl-5">${r.players.join(', ')}</div>
+                    </div>
+                  `).join('');
+                if (autoPub) await applyAiPendingRows();
+              }
+            }
           } finally {
             isAiBusy = false;
           }
