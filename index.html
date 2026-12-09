@@ -165,10 +165,10 @@
           </span>
         </div>
         <div class="flex items-center gap-1" role="tablist" aria-label="Match Status Filter">
-          <button data-filter="all" class="filter-pill px-2.5 py-1 rounded text-xs font-semibold transition">All</button>
           <button data-filter="live" class="filter-pill px-2.5 py-1 rounded text-xs font-semibold transition">Live</button>
           <button data-filter="upcoming" class="filter-pill px-2.5 py-1 rounded text-xs font-semibold transition">Upcoming</button>
           <button data-filter="completed" class="filter-pill px-2.5 py-1 rounded text-xs font-semibold transition">Completed</button>
+          <button data-filter="all" class="filter-pill px-2.5 py-1 rounded text-xs font-semibold transition">All</button>
         </div>
       </div>
 
@@ -654,6 +654,26 @@
               <input id="schedMatchTime" type="datetime-local" class="text-xs font-mono-num px-3 py-2 rounded-lg subtle-box border text-main" />
             </div>
           </div>
+
+          <div class="surface-card rounded-xl border shadow-sm p-4 sm:p-5 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h4 class="text-xs font-extrabold text-main uppercase">Manage &amp; Delete Matches (Select or Delete All)</h4>
+                <p class="text-[11px] text-muted">Tick any matches to delete selected, or clear all matches cleanly.</p>
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <label class="inline-flex items-center gap-1 text-[11px] font-bold text-main subtle-box border px-2.5 py-1.5 rounded-lg cursor-pointer">
+                  <input id="selectAllMatchesChk" type="checkbox" />
+                  Select All
+                </label>
+                <button id="deleteSelectedMatchesBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Delete Selected</button>
+                <button id="deleteAllMatchesBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-neutral-900 hover:bg-neutral-700 text-white border border-emerald-800/70 transition">Delete All Matches</button>
+              </div>
+            </div>
+            <div id="manageMatchesList" class="space-y-1.5 text-xs">
+              <!-- Populated by JS -->
+            </div>
+          </div>
         </div>
 
         <!-- SUB-SECTION 2: SQUADS & PLAYERS -->
@@ -681,19 +701,29 @@
             </div>
           </div>
 
-          <!-- 2B. SAVED TEAM LIBRARY (REUSABLE & EDITABLE FOR FUTURE TOURNAMENTS) -->
+          <!-- 2B. SAVED TEAM LIBRARY (SELECT ANY 12 OUT OF 50+ SAVED TEAMS & EDIT PLAYERS ANYTIME) -->
           <div class="surface-card rounded-xl border shadow-sm p-4 sm:p-5 space-y-3">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h3 id="savedLibHeading" class="text-sm font-extrabold text-main">Saved Team Library (0 Saved)</h3>
-                <p class="text-xs text-muted">Save teams once for future tournaments. Edit any released/new player name anytime &amp; click Save.</p>
+                <p class="text-xs text-muted">Tick the squads playing today (e.g. 12 out of 50 saved), edit any player name &amp; Save, then load into lobby.</p>
               </div>
               <div class="flex items-center gap-1.5 flex-wrap">
-                <button id="saveLobbyToLibBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Save Current Lobby to Library</button>
-                <button id="loadAllLibToLobbyBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Load All to Tournament</button>
+                <button id="saveLobbyToLibBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Save Lobby to Library</button>
+                <button id="loadSelectedReplaceBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Play Selected (Replace Lobby)</button>
+                <button id="loadSelectedAddBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">+ Add Selected</button>
+                <button id="loadAllLibToLobbyBtn" type="button" class="hidden">Load All</button>
               </div>
             </div>
-            <div id="savedTeamLibraryList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <input id="libSearchInput" type="text" placeholder="Search saved teams or player names..." class="flex-1 min-w-[200px] text-xs px-3 py-1.5 rounded-lg subtle-box border text-main" />
+              <div class="flex items-center gap-1.5 text-[11px]">
+                <span id="libSelectedBadge" class="px-2.5 py-1 rounded-lg subtle-box border font-mono-num font-bold text-main">Selected: 0</span>
+                <button id="libSelect12Btn" type="button" class="px-2.5 py-1 rounded-lg subtle-box border font-bold text-main hover:opacity-80">First 12</button>
+                <button id="libClearSelBtn" type="button" class="px-2.5 py-1 rounded-lg subtle-box border font-semibold text-muted hover:text-main">Clear</button>
+              </div>
+            </div>
+            <div id="savedTeamLibraryList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs max-h-[420px] overflow-y-auto pr-1">
               <!-- Populated by JS -->
             </div>
           </div>
@@ -1127,7 +1157,10 @@
       darkMode: true,
       lang: 'en',
       activeView: 'live',
-      matchFilter: 'all',
+      matchFilter: 'live',
+      tmSubTab: 'match',
+      selectedLibIds: new Set(),
+      libSearchQuery: '',
       activeMatchId: isLiveBackend ? null : 'm3',
       expandedTeamId: null,
       zone: 4,
@@ -1875,7 +1908,8 @@
 
     function renderTeamsEditor() {
       renderPendingOverallList();
-      const m = matches.find(x => x.id === state.activeMatchId) || matches[0];
+      renderManageMatchesList();
+      const m = matches.find(x => x.id === state.activeMatchId) || matches[0] || { id: '', tournament: 'einfo Tournament', title: '', status: 'live' };
       const tInput = document.getElementById('editTournamentName');
       const mInput = document.getElementById('editMatchTitle');
       const sInput = document.getElementById('editStreamUrl');
@@ -2099,6 +2133,7 @@
       const qaFrag = document.getElementById('qaToggleFraggersBtn');
       if (qaPoll) qaPoll.textContent = state.pollActive ? 'Poll: LIVE' : 'Poll: OFF';
       if (qaFrag) qaFrag.textContent = state.fraggersActive ? 'Fraggers: ON' : 'Fraggers: OFF';
+      renderQuickJumpHighlight();
     }
 
     function renderShareModal() {
@@ -2324,11 +2359,13 @@
         const [tab, sub] = val.split(':');
         state.activeView = 'admin';
         state.adminTab = tab;
+        if (sub) state.tmSubTab = sub;
         renderAll();
         if (sub) {
           const subBtn = document.querySelector(`.tm-sub-btn[data-tm-sub="${sub}"]`);
           if (subBtn) subBtn.click();
         }
+        renderQuickJumpHighlight();
       });
     });
 
@@ -2962,21 +2999,9 @@
     });
 
     document.getElementById('deleteMatchBtn').addEventListener('click', async () => {
-      if (matches.length <= 1) {
-        return showToast('Keep at least 1 match (create a new match first, then delete this one).');
-      }
-      const delId = state.activeMatchId;
-      const delTitle = (matches.find(m => m.id === delId) || {}).title || delId;
-      if (sb) {
-        const { error } = await sb.from('matches').delete().eq('id', delId);
-        if (error) return showToast('Delete error: ' + error.message);
-      }
-      matches = matches.filter(m => m.id !== delId);
-      delete state.matchSnapshots[delId];
-      state.activeMatchId = matches[0].id;
-      logAudit(`Deleted match: ${delTitle}`);
-      renderAll();
-      showToast(`Deleted ${delTitle} permanently!`);
+      const delId = state.activeMatchId || (matches[0] && matches[0].id);
+      if (!delId) return showToast('No match to delete.');
+      await deleteMatchesByIds([delId]);
     });
 
     // Archive Current Match Forever -> moves to Completed, clears Live Center, and waits for Admin Permission to push to Overall Standings
@@ -3099,6 +3124,7 @@
       state.zone = 1;
       state.includeLiveInOverall = true;
       state.liveStats = initialTeams.map(t => ({ teamId: t.id, alive: 4, kills: 0, placeRank: null, isBooyah: false }));
+      reconcilePlayerStatsWithRosters();
       if (sb) {
         await sb.from('matches').upsert({
           id: newId, tournament_id: 'ffws-2026', title: newMatch.title, map_name: mapName,
@@ -3996,6 +4022,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
           roster: Array.isArray(t.roster) ? t.roster : ['Player 1', 'Player 2', 'Player 3', 'Player 4']
         }));
       }
+      reconcilePlayerStatsWithRosters();
       const loadStatsId = state.activeMatchId || (matches[0] && matches[0].id);
       const { data: stats } = loadStatsId ? await sb.from('match_team_stats').select('*').eq('match_id', loadStatsId) : { data: [] };
       if (stats && stats.length) {
@@ -4445,24 +4472,48 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
     function renderSavedTeamLibrary() {
       const head = document.getElementById('savedLibHeading');
       const wrap = document.getElementById('savedTeamLibraryList');
+      const selBadge = document.getElementById('libSelectedBadge');
       if (head) head.textContent = `Saved Team Library (${state.savedTeamLibrary.length} Saved)`;
+      if (selBadge) selBadge.textContent = `Selected: ${state.selectedLibIds.size}`;
       if (!wrap) return;
       if (!state.savedTeamLibrary.length) {
-        wrap.innerHTML = '<div class="text-muted md:col-span-2">No saved teams yet. Click "Save Current Lobby to Library" or use Bulk Paste above.</div>';
+        wrap.innerHTML = '<div class="text-muted md:col-span-2">No saved teams yet. Click "Save Lobby to Library" or use Bulk Paste above.</div>';
         return;
       }
-      wrap.innerHTML = state.savedTeamLibrary.map(item => `
-        <div class="subtle-box border rounded-lg p-2.5 space-y-2">
+      const q = (state.libSearchQuery || '').trim().toLowerCase();
+      const visible = state.savedTeamLibrary.filter(item => {
+        if (!q) return true;
+        return (item.tag || '').toLowerCase().includes(q)
+          || (item.name || '').toLowerCase().includes(q)
+          || (item.roster || []).some(p => p.toLowerCase().includes(q));
+      });
+      if (!visible.length) {
+        wrap.innerHTML = '<div class="text-muted md:col-span-2">No saved teams match your search.</div>';
+        return;
+      }
+      wrap.innerHTML = visible.map(item => {
+        const checked = state.selectedLibIds.has(item.id);
+        return `
+        <div class="subtle-box border ${checked ? 'border-emerald-500 ring-1 ring-emerald-500/50' : ''} rounded-lg p-2.5 space-y-2">
           <div class="flex items-center gap-1.5">
+            <input data-lib-chk="${item.id}" type="checkbox" ${checked ? 'checked' : ''} class="lib-chk w-4 h-4 accent-emerald-500 cursor-pointer shrink-0" title="Select to play" />
             <input data-lib-tag="${item.id}" type="text" value="${item.tag}" maxlength="6" class="w-16 text-xs font-mono-num font-bold uppercase px-2 py-1 rounded border border-themed surface-card text-main" />
-            <input data-lib-name="${item.id}" type="text" value="${item.name}" class="flex-1 text-xs font-semibold px-2 py-1 rounded border border-themed surface-card text-main" />
+            <input data-lib-name="${item.id}" type="text" value="${item.name}" class="flex-1 min-w-0 text-xs font-semibold px-2 py-1 rounded border border-themed surface-card text-main" />
             <button data-lib-save="${item.id}" type="button" class="lib-save-btn px-2 py-1 rounded text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Save</button>
-            <button data-lib-load="${item.id}" type="button" class="lib-load-btn px-2 py-1 rounded text-[11px] font-bold subtle-box border text-main hover:opacity-80 transition">Load</button>
             <button data-lib-del="${item.id}" type="button" class="lib-del-btn px-2 py-1 rounded text-[11px] font-bold subtle-box border text-muted hover:text-main transition">Del</button>
           </div>
           <input data-lib-roster="${item.id}" type="text" value="${(item.roster || []).join(', ')}" placeholder="Player 1, Player 2, Player 3, Player 4" class="w-full text-[11px] px-2 py-1 rounded border border-themed surface-card text-muted" />
-        </div>
-      `).join('');
+        </div>`;
+      }).join('');
+
+      wrap.querySelectorAll('.lib-chk').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const id = cb.dataset.libChk;
+          if (cb.checked) state.selectedLibIds.add(id);
+          else state.selectedLibIds.delete(id);
+          renderSavedTeamLibrary();
+        });
+      });
 
       wrap.querySelectorAll('.lib-save-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
@@ -4481,19 +4532,10 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         });
       });
 
-      wrap.querySelectorAll('.lib-load-btn').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          const id = btn.dataset.libLoad;
-          const item = state.savedTeamLibrary.find(x => x.id === id);
-          if (!item) return;
-          await upsertTeamsIntoLobby([item], false);
-          showToast(`Loaded ${item.tag} into active tournament!`);
-        });
-      });
-
       wrap.querySelectorAll('.lib-del-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
           const id = btn.dataset.libDel;
+          state.selectedLibIds.delete(id);
           state.savedTeamLibrary = state.savedTeamLibrary.filter(x => x.id !== id);
           await persistPollMetaToSupabase();
           renderSavedTeamLibrary();
@@ -4793,6 +4835,233 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         deferredInstallPrompt = null;
         installPwaBtn.classList.add('hidden');
         installPwaBtn.classList.remove('inline-flex');
+      });
+    }
+
+
+    // =========================================================================
+    // v10.6: ACTIVE QUICK-JUMP HIGHLIGHT, SELECT/ALL MATCH DELETE, FIXED ROSTER SYNC, SELECTABLE 50->12 TEAM LIBRARY
+    // =========================================================================
+    function renderQuickJumpHighlight() {
+      document.querySelectorAll('.qj-btn').forEach(btn => {
+        const val = btn.dataset.quickJump || '';
+        let isActive = false;
+        if (state.activeView === 'admin') {
+          if (val === 'scorer') isActive = state.adminTab === 'scorer';
+          else if (val === 'ai') isActive = state.adminTab === 'ai';
+          else if (val === 'players') isActive = state.adminTab === 'players';
+          else if (val === 'teams:match') isActive = state.adminTab === 'teams' && state.tmSubTab !== 'squads';
+          else if (val === 'teams:squads') isActive = state.adminTab === 'teams' && state.tmSubTab === 'squads';
+        }
+        btn.className = isActive
+          ? 'qj-btn px-2.5 py-1 rounded bg-white text-neutral-900 font-bold text-[11px] hover:bg-neutral-200 transition'
+          : 'qj-btn px-2.5 py-1 rounded bg-emerald-600 border border-emerald-800/70 text-white font-semibold text-[11px] hover:bg-emerald-500 transition';
+      });
+    }
+
+    // Track sub-tab clicks so Match vs Squads highlights accurately in top bar
+    document.querySelectorAll('.tm-sub-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.tmSubTab = btn.dataset.tmSub || 'match';
+        renderQuickJumpHighlight();
+      });
+    });
+
+    // Authoritative Player Roster Sync: prevents any other team's player from ever appearing under a team
+    function reconcilePlayerStatsWithRosters() {
+      const oldList = Array.isArray(state.playerStats) ? state.playerStats : [];
+      const cleanList = [];
+      initialTeams.forEach(t => {
+        const roster = Array.isArray(t.roster) && t.roster.length
+          ? t.roster
+          : [`${t.tag}_P1`, `${t.tag}_P2`, `${t.tag}_P3`, `${t.tag}_P4`];
+        t.roster = roster;
+        roster.forEach((ign, pi) => {
+          const cleanIgn = String(ign || '').trim() || `${t.tag}_P${pi + 1}`;
+          const prev = oldList.find(p => Number(p.teamId) === Number(t.id) && String(p.ign || '').trim().toLowerCase() === cleanIgn.toLowerCase());
+          cleanList.push({
+            id: `t${t.id}_p${pi + 1}`,
+            teamId: t.id,
+            ign: cleanIgn,
+            kills: prev ? (Number(prev.kills) || 0) : 0,
+            knocks: prev ? (Number(prev.knocks) || 0) : 0,
+            damage: prev ? (Number(prev.damage) || 0) : 0,
+            mvps: prev ? (Number(prev.mvps) || 0) : 0,
+            wins: prev ? (Number(prev.wins) || 0) : 0,
+            losses: prev ? (Number(prev.losses) || 0) : 0
+          });
+        });
+      });
+      state.playerStats = cleanList;
+    }
+
+    async function syncCleanPlayersToSupabase() {
+      if (!sb) return;
+      await sb.from('player_stats').delete().neq('id', '__none__');
+      if (state.playerStats.length) {
+        await sb.from('player_stats').upsert(state.playerStats.map(p => ({
+          id: p.id, team_id: p.teamId, ign: p.ign, kills: p.kills || 0,
+          knocks: p.knocks || 0, damage: p.damage || 0, mvps: p.mvps || 0,
+          wins: p.wins || 0, losses: p.losses || 0
+        })));
+      }
+    }
+
+    // Manage & Delete Selected / All Matches
+    function renderManageMatchesList() {
+      const wrap = document.getElementById('manageMatchesList');
+      if (!wrap) return;
+      if (!matches.length) {
+        wrap.innerHTML = '<div class="text-muted">No matches created yet. Click "+ New Match" to start.</div>';
+        return;
+      }
+      wrap.innerHTML = matches.map(m => `
+        <label class="subtle-box border rounded-lg px-3 py-2 flex items-center justify-between gap-2 cursor-pointer">
+          <div class="flex items-center gap-2 min-w-0">
+            <input type="checkbox" value="${m.id}" class="match-del-chk w-4 h-4 accent-emerald-500 shrink-0" />
+            <span class="font-bold text-main truncate">${m.title}</span>
+            <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-600/20 text-emerald-400 border border-emerald-700/40">${m.status}</span>
+          </div>
+          <span class="text-[11px] text-muted truncate max-w-[140px]">${m.summary || m.map || ''}</span>
+        </label>
+      `).join('');
+    }
+
+    async function deleteMatchesByIds(ids) {
+      if (!ids || !ids.length) return showToast('Select at least 1 match to delete.');
+      const idSet = new Set(ids);
+      if (sb) {
+        for (const id of ids) {
+          await sb.from('commentary').delete().eq('match_id', id);
+          await sb.from('match_team_stats').delete().eq('match_id', id);
+          const { error } = await sb.from('matches').delete().eq('id', id);
+          if (error) return showToast('Delete error: ' + error.message);
+        }
+      }
+      matches = matches.filter(m => !idSet.has(m.id));
+      ids.forEach(id => {
+        delete state.matchSnapshots[id];
+        delete state.matchCommentaries[id];
+        state.pushedMatchIds.delete(id);
+      });
+      if (!matches.some(m => m.id === state.activeMatchId)) {
+        const liveOne = matches.find(m => m.status === 'live');
+        state.activeMatchId = liveOne ? liveOne.id : (matches[0] ? matches[0].id : null);
+      }
+      if (!matches.length) {
+        state.commentary = [];
+        state.liveStats = initialTeams.map(t => ({ teamId: t.id, alive: 4, kills: 0, placeRank: null, isBooyah: false }));
+      }
+      logAudit(`Deleted ${ids.length} match(es)`);
+      renderAll();
+      showToast(`Deleted ${ids.length} match${ids.length > 1 ? 'es' : ''} permanently!`);
+    }
+
+    const selAllMatchesChk = document.getElementById('selectAllMatchesChk');
+    if (selAllMatchesChk) {
+      selAllMatchesChk.addEventListener('change', () => {
+        document.querySelectorAll('.match-del-chk').forEach(cb => { cb.checked = selAllMatchesChk.checked; });
+      });
+    }
+    const delSelMatchesBtn = document.getElementById('deleteSelectedMatchesBtn');
+    if (delSelMatchesBtn) {
+      delSelMatchesBtn.addEventListener('click', async () => {
+        const ids = Array.from(document.querySelectorAll('.match-del-chk:checked')).map(cb => cb.value);
+        if (!ids.length) return showToast('Tick at least 1 match first.');
+        await deleteMatchesByIds(ids);
+        if (selAllMatchesChk) selAllMatchesChk.checked = false;
+      });
+    }
+    const delAllMatchesBtn = document.getElementById('deleteAllMatchesBtn');
+    if (delAllMatchesBtn) {
+      delAllMatchesBtn.addEventListener('click', async () => {
+        if (!matches.length) return showToast('No matches to delete.');
+        await deleteMatchesByIds(matches.map(m => m.id));
+        if (selAllMatchesChk) selAllMatchesChk.checked = false;
+      });
+    }
+
+    // Saved Team Library: Search, First 12, Clear, Play Selected (Replace Lobby), Add Selected
+    const libSearchIn = document.getElementById('libSearchInput');
+    if (libSearchIn) {
+      libSearchIn.addEventListener('input', () => {
+        state.libSearchQuery = libSearchIn.value || '';
+        renderSavedTeamLibrary();
+      });
+    }
+    const libSel12Btn = document.getElementById('libSelect12Btn');
+    if (libSel12Btn) {
+      libSel12Btn.addEventListener('click', () => {
+        state.selectedLibIds = new Set(state.savedTeamLibrary.slice(0, 12).map(x => x.id));
+        renderSavedTeamLibrary();
+      });
+    }
+    const libClearSelBtn = document.getElementById('libClearSelBtn');
+    if (libClearSelBtn) {
+      libClearSelBtn.addEventListener('click', () => {
+        state.selectedLibIds.clear();
+        renderSavedTeamLibrary();
+      });
+    }
+
+    async function replaceLobbyWithSelectedTeams(selectedItems) {
+      if (!selectedItems.length) return showToast('Tick the teams you want to play first!');
+      const activeM = matches.find(m => m.id === state.activeMatchId) || matches[0];
+      const activeMatchId = activeM ? activeM.id : null;
+
+      initialTeams = selectedItems.map((item, idx) => ({
+        id: idx + 1,
+        tag: String(item.tag || `T${idx + 1}`).toUpperCase().slice(0, 6),
+        name: item.name || item.tag,
+        color: item.color || pickTeamColor(idx),
+        prevBooyahs: 0,
+        prevLosses: 0,
+        prevPlace: 0,
+        prevKills: 0,
+        roster: (item.roster && item.roster.length) ? [...item.roster] : [`${item.tag}_P1`, `${item.tag}_P2`, `${item.tag}_P3`, `${item.tag}_P4`]
+      }));
+      state.liveStats = initialTeams.map(t => ({ teamId: t.id, alive: 4, kills: 0, placeRank: null, isBooyah: false }));
+      state.selectedTeamId = initialTeams[0] ? initialTeams[0].id : 1;
+      reconcilePlayerStatsWithRosters();
+
+      if (sb) {
+        if (activeMatchId) await sb.from('match_team_stats').delete().eq('match_id', activeMatchId);
+        await sb.from('player_stats').delete().neq('id', '__none__');
+        await sb.from('teams').delete().eq('tournament_id', 'ffws-2026');
+        await sb.from('teams').upsert(initialTeams.map(t => ({
+          id: t.id, tournament_id: 'ffws-2026', tag: t.tag, name: t.name, color: t.color,
+          prev_booyahs: 0, prev_losses: 0, prev_place: 0, prev_kills: 0, roster: t.roster
+        })));
+        if (activeMatchId) {
+          await sb.from('match_team_stats').upsert(state.liveStats.map(st => ({
+            match_id: activeMatchId, team_id: st.teamId, alive: 4, kills: 0, place_rank: null, is_booyah: false
+          })));
+        }
+        await syncCleanPlayersToSupabase();
+      }
+      renderAll();
+      showToast(`Loaded ${initialTeams.length} selected teams with fixed rosters!`);
+    }
+
+    const loadSelReplaceBtn = document.getElementById('loadSelectedReplaceBtn');
+    if (loadSelReplaceBtn) {
+      loadSelReplaceBtn.addEventListener('click', async () => {
+        const picked = state.savedTeamLibrary.filter(x => state.selectedLibIds.has(x.id));
+        if (!picked.length) return showToast('Tick the squads you want to play (e.g. 12 teams).');
+        await replaceLobbyWithSelectedTeams(picked);
+      });
+    }
+
+    const loadSelAddBtn = document.getElementById('loadSelectedAddBtn');
+    if (loadSelAddBtn) {
+      loadSelAddBtn.addEventListener('click', async () => {
+        const picked = state.savedTeamLibrary.filter(x => state.selectedLibIds.has(x.id));
+        if (!picked.length) return showToast('Tick at least 1 saved squad first.');
+        await upsertTeamsIntoLobby(picked, false);
+        reconcilePlayerStatsWithRosters();
+        await syncCleanPlayersToSupabase();
+        renderAll();
+        showToast(`Added ${picked.length} selected squads to lobby!`);
       });
     }
 
