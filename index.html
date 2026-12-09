@@ -1333,6 +1333,9 @@
       tournamentName: (() => {
         try { return localStorage.getItem('einfo_tournament_name') || 'einfo Tournament'; } catch (e) { return 'einfo Tournament'; }
       })(),
+      tournamentStatus: (() => {
+        try { return localStorage.getItem('einfo_tournament_status') || 'live'; } catch (e) { return 'live'; }
+      })(),
       directOverallLoaded: false,
       qualActive: false,
       qualCutoff: 0,
@@ -1799,7 +1802,8 @@
 
       const arcSel = document.getElementById('overallArchiveSelect');
       if (arcSel) {
-        arcSel.innerHTML = '<option value="current">Current Tournament (Live)</option>' +
+        const curLabel = state.tournamentStatus === 'completed' ? 'Completed' : 'Live';
+        arcSel.innerHTML = `<option value="current">Current Tournament (${curLabel})</option>` +
           state.archivedOveralls.map(a => `<option value="${a.id}">Saved: ${a.name} (${a.savedAt})</option>`).join('');
         arcSel.value = state.selectedOverallId || 'current';
       }
@@ -2089,7 +2093,7 @@
     function renderTeamsEditor() {
       renderPendingOverallList();
       renderManageMatchesList();
-      const m = matches.find(x => x.id === state.activeMatchId) || matches[0] || { id: '', tournament: state.tournamentName || 'einfo Tournament', title: '', map: 'Bermuda', status: 'live' };
+      const m = matches.find(x => x.id === state.activeMatchId) || matches[0] || { id: '', tournament: state.tournamentName || 'einfo Tournament', title: '', map: 'Bermuda', status: state.tournamentStatus || 'live' };
       const tInput = document.getElementById('editTournamentName');
       const mInput = document.getElementById('editMatchTitle');
       const sInput = document.getElementById('editStreamUrl');
@@ -2938,15 +2942,19 @@
     });
 
     document.getElementById('saveTeamsAndMatchBtn').addEventListener('click', async () => {
-      const m = matches.find(x => x.id === state.activeMatchId) || matches[0];
-      const newTournament = document.getElementById('editTournamentName').value.trim() || m.tournament;
-      const newTitle = document.getElementById('editMatchTitle').value.trim() || m.title;
+      const m = matches.find(x => x.id === state.activeMatchId) || matches[0] || null;
+      const newTournament = document.getElementById('editTournamentName').value.trim() || (m && m.tournament) || state.tournamentName || 'einfo Tournament';
+      const newTitle = document.getElementById('editMatchTitle').value.trim() || (m && m.title) || '';
       const newStream = document.getElementById('editStreamUrl').value.trim();
 
-      const newStatus = document.getElementById('editMatchStatus').value || m.status;
-      m.tournament = newTournament;
-      m.title = newTitle;
-      m.status = newStatus;
+      const newStatus = document.getElementById('editMatchStatus').value || (m && m.status) || state.tournamentStatus || 'live';
+      state.tournamentStatus = newStatus;
+      try { localStorage.setItem('einfo_tournament_status', newStatus); } catch (e) {}
+      if (m) {
+        m.tournament = newTournament;
+        if (newTitle) m.title = newTitle;
+        m.status = newStatus;
+      }
       state.streamUrl = newStream;
 
       const updatedRows = [];
@@ -3003,7 +3011,7 @@
         const fActEl2 = document.getElementById('editFraggersActive');
         if (fActEl2) state.fraggersActive = fActEl2.checked;
         const pollMeta = buildPollMeta();
-        const { error: e1 } = await sb.from('tournaments').upsert({ id: 'ffws-2026', name: newTournament, stream_url: newStream, status: 'live', poll_json: pollMeta });
+        const { error: e1 } = await sb.from('tournaments').upsert({ id: 'ffws-2026', name: newTournament, stream_url: newStream, status: newStatus, poll_json: pollMeta });
         let e2 = null, e3 = null;
         if (state.activeMatchId) {
           ({ error: e2 } = await sb.from('matches').update({ title: newTitle, map_name: newMap, status: newStatus }).eq('id', state.activeMatchId));
@@ -3016,9 +3024,27 @@
           return;
         }
       }
-      logAudit('Saved real 12 teams & match settings');
+      if (newStatus === 'completed' && initialTeams.length) {
+        const rowsSnap = getOverallCombined().map(r => ({
+          team: { id: r.team.id, tag: r.team.tag, name: r.team.name, color: r.team.color },
+          matches: r.matches, matches: r.matches, booyahs: r.booyahs, placePts: r.placePts, killPts: r.killPts, total: r.total
+        }));
+        const existingIdx = state.archivedOveralls.findIndex(a => a.name.toLowerCase() === newTournament.toLowerCase());
+        const arcEntry = {
+          id: existingIdx >= 0 ? state.archivedOveralls[existingIdx].id : `ov_${Date.now()}`,
+          name: newTournament,
+          savedAt: new Date().toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }),
+          rows: rowsSnap
+        };
+        if (existingIdx >= 0) state.archivedOveralls[existingIdx] = arcEntry;
+        else state.archivedOveralls.unshift(arcEntry);
+        if (sb) {
+          await sb.from('tournaments').update({ poll_json: buildPollMeta() }).eq('id', 'ffws-2026');
+        }
+      }
+      logAudit(`Saved tournament (${newTournament} · ${newStatus.toUpperCase()})`);
       renderAll();
-      showToast('All 12 real teams & match details saved!');
+      showToast(newStatus === 'completed' ? `Saved "${newTournament}" as COMPLETED!` : `Saved "${newTournament}"!`);
     });
 
     document.getElementById('startFreshMatchBtn').addEventListener('click', async () => {
@@ -4301,6 +4327,10 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         if (tourney.name) {
           state.tournamentName = tourney.name;
           try { localStorage.setItem('einfo_tournament_name', tourney.name); } catch (e) {}
+        }
+        if (tourney.status) {
+          state.tournamentStatus = tourney.status;
+          try { localStorage.setItem('einfo_tournament_status', tourney.status); } catch (e) {}
         }
         matches.forEach(m => { if (m.id !== 'm5') m.tournament = tourney.name; });
         state.streamUrl = tourney.stream_url || '';
