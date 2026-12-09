@@ -147,8 +147,8 @@
         <button type="button" data-quick-jump="teams:squads" class="qj-btn px-2.5 py-1 rounded bg-emerald-600 border border-emerald-800/70 text-neutral-200 font-semibold text-[11px] hover:bg-neutral-700 transition">Squads</button>
         <button type="button" data-quick-jump="players" class="qj-btn px-2.5 py-1 rounded bg-emerald-600 border border-emerald-800/70 text-neutral-200 font-semibold text-[11px] hover:bg-neutral-700 transition">Players</button>
         <button id="openAdminViewBtn" class="hidden">Open /admin</button>
-        <button id="switchAdminBtn" class="px-2 py-1 rounded bg-emerald-600 border border-emerald-800/70 text-neutral-300 font-semibold text-[11px] hover:bg-neutral-700 transition">Switch</button>
-        <button id="logoutAdminBtn" class="px-2 py-1 rounded bg-emerald-600 border border-emerald-800/70 text-neutral-400 font-semibold text-[11px] hover:bg-neutral-700 transition">Out</button>
+        <button id="switchAdminBtn" class="px-2 py-1 rounded bg-[#242E2A] border border-emerald-900/60 text-neutral-300 font-semibold text-[11px] hover:bg-[#2F3D37] transition">Switch</button>
+        <button id="logoutAdminBtn" class="px-2 py-1 rounded bg-[#242E2A] border border-emerald-900/60 text-neutral-400 font-semibold text-[11px] hover:bg-[#2F3D37] transition">Out</button>
       </div>
     </div>
   </div>
@@ -160,9 +160,7 @@
         <div class="flex items-center gap-2 text-xs font-semibold text-neutral-200">
           <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span>
           <span>MATCH CENTER</span>
-          <span id="liveTickerChip" class="hidden sm:inline-flex items-center gap-1.5 bg-emerald-600 border border-emerald-800/70 text-neutral-200 px-2.5 py-0.5 rounded-full text-[11px] font-medium max-w-md truncate">
-            Latest: Apex Hawks wipe Blaze Crew at Clock Tower!
-          </span>
+          <span id="liveTickerChip" class="hidden items-center gap-1.5 bg-[#242E2A] border border-emerald-900/60 text-neutral-300 px-2.5 py-0.5 rounded-full text-[11px] font-medium max-w-md truncate"></span>
         </div>
         <div class="flex items-center gap-1" role="tablist" aria-label="Match Status Filter">
           <button data-filter="live" class="filter-pill px-2.5 py-1 rounded text-xs font-semibold transition">Live</button>
@@ -407,6 +405,14 @@
 
     <!-- VIEW 3: TOP FRAGGERS, H2H & TEAMS -->
     <section id="view-fraggers" class="view-section hidden space-y-5">
+      <div id="noMatchesFraggersBanner" class="hidden surface-card rounded-xl border shadow-sm p-8 text-center space-y-2">
+        <div class="w-11 h-11 rounded-full subtle-box border mx-auto flex items-center justify-center">
+          <i data-lucide="trophy" class="w-5 h-5 text-muted"></i>
+        </div>
+        <h2 class="text-base font-extrabold text-main">No matches played yet</h2>
+        <p class="text-xs text-muted max-w-md mx-auto">Top Fraggers, Head-to-Head stats, and Participating Squads will appear here once a match starts.</p>
+      </div>
+      <div id="fraggersContentWrap" class="space-y-5">
       <div class="surface-card rounded-xl border shadow-sm p-4 sm:p-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
@@ -426,9 +432,15 @@
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div id="fraggersCard" class="lg:col-span-5 surface-card rounded-xl border shadow-sm overflow-hidden">
-          <div class="p-4 border-b border-themed">
-            <h2 class="text-base font-extrabold text-main">Tournament MVP &amp; Top Fraggers</h2>
-            <p class="text-xs text-muted mt-0.5">Ranked by total eliminations across 3 matches</p>
+          <div class="p-4 border-b border-themed flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <h2 id="fraggersHeading" class="text-base font-extrabold text-main">Match Top Fraggers</h2>
+              <p id="fraggersSubheading" class="text-xs text-muted mt-0.5">Match-wise eliminations (switch to Overall anytime)</p>
+            </div>
+            <div class="flex items-center rounded-lg p-0.5 subtle-box border text-[11px] font-bold">
+              <button type="button" data-frag-mode="match" class="frag-mode-btn px-2.5 py-1 rounded transition">Match-wise</button>
+              <button type="button" data-frag-mode="overall" class="frag-mode-btn px-2.5 py-1 rounded transition">Overall</button>
+            </div>
           </div>
           <div id="fraggersList" class="divide-y divide-emerald-900/25">
             <!-- Populated by JS -->
@@ -447,6 +459,7 @@
             <!-- Populated by JS -->
           </div>
         </div>
+      </div>
       </div>
     </section>
 
@@ -720,6 +733,7 @@
               <div class="flex items-center gap-1.5 text-[11px]">
                 <span id="libSelectedBadge" class="px-2.5 py-1 rounded-lg subtle-box border font-mono-num font-bold text-main">Selected: 0</span>
                 <button id="libSelect12Btn" type="button" class="px-2.5 py-1 rounded-lg subtle-box border font-bold text-main hover:opacity-80">First 12</button>
+                <button id="libSelect24Btn" type="button" class="px-2.5 py-1 rounded-lg subtle-box border font-bold text-main hover:opacity-80">First 24</button>
                 <button id="libClearSelBtn" type="button" class="px-2.5 py-1 rounded-lg subtle-box border font-semibold text-muted hover:text-main">Clear</button>
               </div>
             </div>
@@ -755,6 +769,10 @@
             </div>
             <div class="flex items-center gap-2 flex-wrap">
               <label class="inline-flex items-center gap-1.5 text-xs font-bold text-main cursor-pointer subtle-box border px-2.5 py-1.5 rounded-lg">
+                <input id="editQualActive" type="checkbox" />
+                Qual Cutoff ON
+              </label>
+              <label class="inline-flex items-center gap-1.5 text-xs font-bold text-main cursor-pointer subtle-box border px-2.5 py-1.5 rounded-lg">
                 <input id="editFraggersActive" type="checkbox" />
                 Top Fraggers ON
               </label>
@@ -771,8 +789,8 @@
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-themed">
             <div>
-              <label for="editQualCutoff" class="block text-[11px] font-bold text-muted uppercase mb-1">Qualification Cutoff (Top N, 0 = Hide)</label>
-              <input id="editQualCutoff" type="number" min="0" max="12" value="0" class="w-full text-xs font-mono-num px-3 py-2 rounded-lg subtle-box border text-main" />
+              <label for="editQualCutoff" class="block text-[11px] font-bold text-muted uppercase mb-1">Qualification Cutoff (Top N out of 12&ndash;24, 0 = OFF)</label>
+              <input id="editQualCutoff" type="number" min="0" max="24" value="0" class="w-full text-xs font-mono-num px-3 py-2 rounded-lg subtle-box border text-main" />
             </div>
             <div>
               <label for="editQualLabel" class="block text-[11px] font-bold text-muted uppercase mb-1">Qualification Badge Text</label>
@@ -1197,8 +1215,11 @@
         } catch (e) { return []; }
       })(),
       pollQuestion: 'Who takes the Booyah?',
+      qualActive: false,
       qualCutoff: 0,
       qualLabel: '',
+      fraggersMode: 'match',
+      matchPlayerSnapshots: {},
       isAdminDevice: false,
       pollVoted: null,
       pollOptions: [
@@ -1365,15 +1386,23 @@
     function renderMatchStrip() {
       document.querySelectorAll('.filter-pill').forEach(btn => {
         const active = btn.dataset.filter === state.matchFilter;
-        btn.className = `filter-pill px-2.5 py-1 rounded text-xs font-semibold transition ${active ? 'bg-white text-neutral-900' : 'bg-emerald-600 text-neutral-200 hover:bg-neutral-700'}`;
+        btn.className = `filter-pill px-2.5 py-1 rounded text-xs font-semibold transition ${active ? 'bg-white text-neutral-900' : 'bg-[#242E2A] border border-emerald-900/50 text-neutral-300 hover:bg-[#2F3D37]'}`;
       });
 
+      const tickerEl = document.getElementById('liveTickerChip');
+      const hasLive = matches.some(m => m.status === 'live');
       const latest = state.commentary[0];
-      if (latest) {
-        const text = state.lang === 'hi' ? (latest.hi || latest.en) : latest.en;
-        document.getElementById('liveTickerChip').textContent = `Latest: ${text}`;
-      } else {
-        document.getElementById('liveTickerChip').textContent = 'Live updates ready';
+      if (tickerEl) {
+        if (hasLive && latest) {
+          const text = state.lang === 'hi' ? (latest.hi || latest.en) : latest.en;
+          tickerEl.textContent = `Latest: ${text}`;
+          tickerEl.classList.remove('hidden');
+          tickerEl.classList.add('sm:inline-flex');
+        } else {
+          tickerEl.textContent = '';
+          tickerEl.classList.add('hidden');
+          tickerEl.classList.remove('sm:inline-flex');
+        }
       }
 
       const strip = document.getElementById('matchStrip');
@@ -1666,8 +1695,10 @@
       if (subEl) subEl.textContent = `Cumulative across ${matches.length} ${matches.length === 1 ? 'Match' : 'Matches'} · Live points auto-added · Tiebreaker: Booyahs → Kills → Latest Placement`;
       const qualBadge = document.getElementById('overallQualBadge');
       const qualText = document.getElementById('overallQualText');
+      const isViewingArchive = state.selectedOverallId && state.selectedOverallId !== 'current';
+      const qualOn = state.qualActive && state.qualCutoff > 0 && (isViewingArchive || matches.length > 0);
       if (qualBadge && qualText) {
-        qualBadge.classList.toggle('hidden', !state.qualCutoff || state.qualCutoff <= 0);
+        qualBadge.classList.toggle('hidden', !qualOn);
         qualText.textContent = state.qualLabel || `Top ${state.qualCutoff} Qualify`;
       }
       const adminTitle = document.getElementById('adminControlTitle');
@@ -1688,12 +1719,18 @@
         headEl.textContent = `${selectedArchive.name} — Saved Overall Table`;
         subEl.textContent = `Archived on ${selectedArchive.savedAt} · Permanent fan record`;
       }
-      const combined = selectedArchive ? selectedArchive.rows : getOverallCombined();
-      const cutoffRow = (state.qualCutoff > 0 && combined[state.qualCutoff - 1]) ? combined[state.qualCutoff - 1] : null;
       const tbody = document.getElementById('overallTableBody');
+      if (!selectedArchive && matches.length === 0) {
+        if (subEl) subEl.textContent = 'No matches played yet';
+        tbody.innerHTML = `<tr><td colspan="6" class="py-10 px-4 text-center text-xs text-muted">No matches played yet &mdash; Overall Standings will appear automatically once a match starts or is approved.</td></tr>`;
+        return;
+      }
+      const combined = (selectedArchive ? selectedArchive.rows : getOverallCombined()).slice(0, 24);
+      const effectiveQual = (state.qualActive && state.qualCutoff > 0) ? state.qualCutoff : 0;
+      const cutoffRow = (effectiveQual > 0 && combined[effectiveQual - 1]) ? combined[effectiveQual - 1] : null;
       tbody.innerHTML = combined.map((row, idx) => {
-        const isCutoff = state.qualCutoff > 0 && idx === (state.qualCutoff - 1);
-        const qualified = state.qualCutoff > 0 && idx < state.qualCutoff;
+        const isCutoff = effectiveQual > 0 && idx === (effectiveQual - 1);
+        const qualified = effectiveQual > 0 && idx < effectiveQual;
         const needsPts = (!qualified && cutoffRow && cutoffRow.total > 0) ? Math.max(1, (cutoffRow.total - row.total) + 1) : 0;
         const formBadge = row.booyahs > 0
           ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-600 text-white ml-1">${row.booyahs}x Booyah</span>`
@@ -1767,6 +1804,14 @@
     }
 
     function renderFraggersAndTeams() {
+      const noMBanner = document.getElementById('noMatchesFraggersBanner');
+      const fWrap = document.getElementById('fraggersContentWrap');
+      if (noMBanner && fWrap) {
+        const hasAnyMatch = matches.length > 0;
+        noMBanner.classList.toggle('hidden', hasAnyMatch);
+        fWrap.classList.toggle('hidden', !hasAnyMatch);
+        if (!hasAnyMatch) return;
+      }
       renderH2H();
       const fCard = document.getElementById('fraggersCard');
       const tCard = document.getElementById('teamsGridCard');
@@ -1776,7 +1821,41 @@
           ? 'lg:col-span-7 surface-card rounded-xl border shadow-sm p-4'
           : 'lg:col-span-12 surface-card rounded-xl border shadow-sm p-4';
       }
-      const topPlayers = [...state.playerStats].sort((a, b) => (b.kills - a.kills) || (b.knocks - a.knocks) || (b.damage - a.damage)).slice(0, 10);
+      document.querySelectorAll('.frag-mode-btn').forEach(btn => {
+        const act = btn.dataset.fragMode === state.fraggersMode;
+        btn.className = `frag-mode-btn px-2.5 py-1 rounded transition ${act ? 'bg-emerald-600 text-white' : 'text-muted hover:text-main'}`;
+      });
+      const activeM = matches.find(m => m.id === state.activeMatchId) || matches[0];
+      const fHead = document.getElementById('fraggersHeading');
+      const fSub = document.getElementById('fraggersSubheading');
+      let sourcePlayers = [...state.playerStats];
+      if (state.fraggersMode === 'match' && activeM) {
+        if (fHead) fHead.textContent = `${activeM.title} — Top Fraggers`;
+        if (fSub) fSub.textContent = 'Match-wise eliminations (tap Overall to view full tournament)';
+        if (activeM.status === 'completed' && state.matchPlayerSnapshots[activeM.id]) {
+          sourcePlayers = state.matchPlayerSnapshots[activeM.id];
+        }
+      } else {
+        if (fHead) fHead.textContent = 'Overall Tournament Top Fraggers';
+        if (fSub) fSub.textContent = `Cumulative across ${matches.length} ${matches.length === 1 ? 'match' : 'matches'}`;
+        // Sum across saved match snapshots + current live if applicable
+        const agg = {};
+        const addList = (list) => (list || []).forEach(p => {
+          const key = `${p.teamId}_${(p.ign || '').toLowerCase()}`;
+          if (!agg[key]) agg[key] = { ...p, kills: 0, knocks: 0, damage: 0, mvps: 0 };
+          agg[key].kills += (Number(p.kills) || 0);
+          agg[key].knocks += (Number(p.knocks) || 0);
+          agg[key].damage += (Number(p.damage) || 0);
+          agg[key].mvps += (Number(p.mvps) || 0);
+        });
+        const snapIds = Object.keys(state.matchPlayerSnapshots || {});
+        if (snapIds.length) {
+          snapIds.forEach(id => addList(state.matchPlayerSnapshots[id]));
+          if (matches.some(m => m.status === 'live')) addList(state.playerStats);
+          sourcePlayers = Object.values(agg);
+        }
+      }
+      const topPlayers = [...sourcePlayers].sort((a, b) => (b.kills - a.kills) || (b.knocks - a.knocks) || (b.damage - a.damage)).slice(0, 10);
       document.getElementById('fraggersList').innerHTML = topPlayers.map((p, idx) => {
         const tm = getTeam(p.teamId);
         return `
@@ -1925,6 +2004,8 @@
       const hAct = document.getElementById('editHypeActive');
       if (hAct) hAct.checked = state.hypeActive;
       renderSavedTeamLibrary();
+      const qAct = document.getElementById('editQualActive');
+      if (qAct) qAct.checked = state.qualActive;
       const qCut = document.getElementById('editQualCutoff');
       if (qCut && document.activeElement !== qCut) qCut.value = state.qualCutoff;
       const qLbl = document.getElementById('editQualLabel');
@@ -2760,7 +2841,9 @@
         });
       });
 
-      const qCutVal = Math.min(12, Math.max(0, Number(document.getElementById('editQualCutoff').value) || 0));
+      const qActEl0 = document.getElementById('editQualActive');
+      if (qActEl0) state.qualActive = qActEl0.checked;
+      const qCutVal = Math.min(24, Math.max(0, Number(document.getElementById('editQualCutoff').value) || 0));
       const qLblVal = document.getElementById('editQualLabel').value.trim() || (qCutVal > 0 ? `Top ${qCutVal} Qualify` : '');
       state.qualCutoff = qCutVal;
       state.qualLabel = qLblVal;
@@ -3020,15 +3103,17 @@
       m.clock = 'Final Result (Saved)';
       m.summary = winner ? `BOOYAH: ${winner.team.name} (${winner.total} pts)` : 'Match Completed';
 
+      const playersSnap = JSON.parse(JSON.stringify(state.playerStats));
       state.matchSnapshots[m.id] = snap;
       state.matchCommentaries[m.id] = commSnap;
+      state.matchPlayerSnapshots[m.id] = playersSnap;
       state.includeLiveInOverall = false;
 
       if (sb) {
         const { error } = await sb.from('matches').upsert({
           id: m.id, tournament_id: 'ffws-2026', title: m.title, map_name: m.map || 'Bermuda',
           status: 'completed', zone_no: state.zone, clock_label: m.clock,
-          summary: m.summary, archived_snapshot: { teams: snap, commentary: commSnap, pushed: state.pushedMatchIds.has(m.id) }
+          summary: m.summary, archived_snapshot: { teams: snap, commentary: commSnap, players: playersSnap, pushed: state.pushedMatchIds.has(m.id) }
         });
         if (error) return showToast('Archive error: ' + error.message);
       }
@@ -3960,6 +4045,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
           if (tourney.poll_json.fraggersActive !== undefined) state.fraggersActive = tourney.poll_json.fraggersActive === true;
           if (tourney.poll_json.question) state.pollQuestion = tourney.poll_json.question;
           if (Array.isArray(tourney.poll_json.options)) state.pollOptions = tourney.poll_json.options;
+          state.qualActive = tourney.poll_json.qualActive === true;
           if (tourney.poll_json.qualCutoff !== undefined) state.qualCutoff = Number(tourney.poll_json.qualCutoff);
           if (tourney.poll_json.qualLabel !== undefined) state.qualLabel = tourney.poll_json.qualLabel;
           if (Array.isArray(tourney.poll_json.archivedOveralls)) state.archivedOveralls = tourney.poll_json.archivedOveralls;
@@ -3982,6 +4068,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
             } else if (Array.isArray(dm.archived_snapshot.teams)) {
               state.matchSnapshots[dm.id] = dm.archived_snapshot.teams;
               if (Array.isArray(dm.archived_snapshot.commentary)) state.matchCommentaries[dm.id] = dm.archived_snapshot.commentary;
+              if (Array.isArray(dm.archived_snapshot.players)) state.matchPlayerSnapshots[dm.id] = dm.archived_snapshot.players;
               if (dm.archived_snapshot.pushed) state.pushedMatchIds.add(dm.id);
             }
           }
@@ -4176,9 +4263,11 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
 
     document.getElementById('savePollBtn').addEventListener('click', async () => {
       state.pollActive = document.getElementById('editPollActive').checked;
+      const qActP = document.getElementById('editQualActive');
+      if (qActP) state.qualActive = qActP.checked;
       const qCutP = document.getElementById('editQualCutoff');
       const qLblP = document.getElementById('editQualLabel');
-      if (qCutP) state.qualCutoff = Math.min(12, Math.max(0, Number(qCutP.value) || 0));
+      if (qCutP) state.qualCutoff = Math.min(24, Math.max(0, Number(qCutP.value) || 0));
       if (qLblP) state.qualLabel = qLblP.value.trim() || (state.qualCutoff > 0 ? `Top ${state.qualCutoff} Qualify` : '');
       const fActEl = document.getElementById('editFraggersActive');
       if (fActEl) state.fraggersActive = fActEl.checked;
@@ -4248,6 +4337,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         hypeActive: state.hypeActive,
         question: state.pollQuestion,
         options: state.pollOptions,
+        qualActive: state.qualActive,
         qualCutoff: state.qualCutoff,
         qualLabel: state.qualLabel,
         archivedOveralls: state.archivedOveralls,
@@ -4950,7 +5040,17 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       }
       if (!matches.length) {
         state.commentary = [];
+        state.matchPlayerSnapshots = {};
         state.liveStats = initialTeams.map(t => ({ teamId: t.id, alive: 4, kills: 0, placeRank: null, isBooyah: false }));
+        initialTeams.forEach(t => { t.prevBooyahs = 0; t.prevLosses = 0; t.prevPlace = 0; t.prevKills = 0; });
+        state.playerStats.forEach(p => { p.kills = 0; p.knocks = 0; p.damage = 0; p.mvps = 0; });
+        if (sb && initialTeams.length) {
+          await sb.from('teams').upsert(initialTeams.map(t => ({
+            id: t.id, tournament_id: 'ffws-2026', tag: t.tag, name: t.name, color: t.color,
+            prev_booyahs: 0, prev_losses: 0, prev_place: 0, prev_kills: 0, roster: t.roster || []
+          })));
+          await syncCleanPlayersToSupabase();
+        }
       }
       logAudit(`Deleted ${ids.length} match(es)`);
       renderAll();
@@ -5062,6 +5162,22 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         await syncCleanPlayersToSupabase();
         renderAll();
         showToast(`Added ${picked.length} selected squads to lobby!`);
+      });
+    }
+
+
+    // v10.7: Match-wise / Overall Top Fraggers toggle + First 24 button
+    document.querySelectorAll('.frag-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.fraggersMode = btn.dataset.fragMode || 'match';
+        renderFraggersAndTeams();
+      });
+    });
+    const libSel24Btn = document.getElementById('libSelect24Btn');
+    if (libSel24Btn) {
+      libSel24Btn.addEventListener('click', () => {
+        state.selectedLibIds = new Set(state.savedTeamLibrary.slice(0, 24).map(x => x.id));
+        renderSavedTeamLibrary();
       });
     }
 
