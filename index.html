@@ -397,6 +397,7 @@
               <tr class="subtle-box border-b border-themed text-[11px] font-bold text-muted uppercase">
                 <th class="py-2.5 pl-4 pr-2 w-10">#</th>
                 <th class="py-2.5 px-2">Squad</th>
+                <th class="py-2.5 px-2 text-center">Games</th>
                 <th class="py-2.5 px-2 text-center">Booyahs</th>
                 <th class="py-2.5 px-2 text-right">Place Pts</th>
                 <th class="py-2.5 px-2 text-right">Kill Pts</th>
@@ -783,17 +784,26 @@
                 <button id="archiveMatchBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Finish &amp; Archive</button>
                 <button id="startFreshMatchBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Reset Lobby</button>
                 <button id="clearCommentaryBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Clear Chat</button>
-                <button id="openOverallFromMatchBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#242E2A] hover:bg-[#2F3D37] border border-emerald-500/60 text-emerald-300 transition">Put Overall Standings</button>
               </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
                 <label for="editTournamentName" class="block text-[11px] font-bold text-muted uppercase mb-1">Tournament Name</label>
-                <input id="editTournamentName" type="text" class="w-full text-xs px-3 py-2 rounded-lg subtle-box border text-main focus:outline-none focus:ring-2 focus:ring-neutral-500" />
+                <input id="editTournamentName" type="text" placeholder="e.g. Triple R Asian League" class="w-full text-xs px-3 py-2 rounded-lg subtle-box border text-main focus:outline-none focus:ring-2 focus:ring-neutral-500" />
+                <button id="openOverallFromMatchBtn" type="button" class="mt-2 w-full px-3 py-1.5 rounded-lg text-xs font-bold bg-[#242E2A] hover:bg-[#2F3D37] border border-emerald-500/60 text-emerald-300 transition">Put Overall Standings</button>
               </div>
               <div>
                 <label for="editMatchTitle" class="block text-[11px] font-bold text-muted uppercase mb-1">Match Title &amp; Map</label>
-                <input id="editMatchTitle" type="text" class="w-full text-xs px-3 py-2 rounded-lg subtle-box border text-main focus:outline-none focus:ring-2 focus:ring-neutral-500" />
+                <div class="flex gap-1.5">
+                  <input id="editMatchTitle" type="text" placeholder="e.g. Match 1 · Bermuda" class="flex-1 min-w-0 text-xs px-3 py-2 rounded-lg subtle-box border text-main focus:outline-none focus:ring-2 focus:ring-neutral-500" />
+                  <select id="editMatchMap" class="text-xs font-semibold px-2 py-2 rounded-lg subtle-box border text-main focus:outline-none focus:ring-2 focus:ring-neutral-500">
+                    <option value="Bermuda">Bermuda</option>
+                    <option value="Purgatory">Purgatory</option>
+                    <option value="Solara">Solara</option>
+                    <option value="Kalahari">Kalahari</option>
+                    <option value="NeXTerra">NeXTerra</option>
+                  </select>
+                </div>
               </div>
               <div>
                 <label for="editMatchStatus" class="block text-[11px] font-bold text-muted uppercase mb-1">Match Status</label>
@@ -1320,6 +1330,9 @@
         } catch (e) { return []; }
       })(),
       pollQuestion: 'Who takes the Booyah?',
+      tournamentName: (() => {
+        try { return localStorage.getItem('einfo_tournament_name') || 'einfo Tournament'; } catch (e) { return 'einfo Tournament'; }
+      })(),
       directOverallLoaded: false,
       qualActive: false,
       qualCutoff: 0,
@@ -1767,7 +1780,7 @@
 
     function renderOverallStandings() {
       const activeM = matches.find(m => m.id === state.activeMatchId) || matches[0];
-      const tName = (activeM && activeM.tournament) ? activeM.tournament : 'Tournament';
+      const tName = (activeM && activeM.tournament) || state.tournamentName || 'Tournament';
       const headEl = document.getElementById('overallHeading');
       if (headEl) headEl.textContent = `${tName} — Overall Points Table`;
       const subEl = document.getElementById('overallSubheading');
@@ -1802,7 +1815,7 @@
       const tbody = document.getElementById('overallTableBody');
       if (!selectedArchive && matches.length === 0 && !hasDirectOverall) {
         if (subEl) subEl.textContent = 'No matches played yet';
-        tbody.innerHTML = `<tr><td colspan="6" class="py-10 px-4 text-center text-xs text-muted">No matches played yet &mdash; Overall Standings will appear automatically once a match starts or is approved.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 px-4 text-center text-xs text-muted">No matches played yet &mdash; Overall Standings will appear automatically once a match starts or is approved.</td></tr>`;
         return;
       }
       if (!selectedArchive && matches.length === 0 && hasDirectOverall && subEl) {
@@ -1832,6 +1845,7 @@
                 ${formBadge}${needsBadge}
               </div>
             </td>
+            <td class="py-3 px-2 text-center font-mono-num text-main">${row.matches}</td>
             <td class="py-3 px-2 text-center font-mono-num font-bold ${row.booyahs > 0 ? 'text-main' : 'text-muted'}">${row.booyahs}</td>
             <td class="py-3 px-2 text-right font-mono-num text-main">${row.placePts}</td>
             <td class="py-3 px-2 text-right font-mono-num text-main">${row.killPts}</td>
@@ -2075,13 +2089,15 @@
     function renderTeamsEditor() {
       renderPendingOverallList();
       renderManageMatchesList();
-      const m = matches.find(x => x.id === state.activeMatchId) || matches[0] || { id: '', tournament: 'einfo Tournament', title: '', status: 'live' };
+      const m = matches.find(x => x.id === state.activeMatchId) || matches[0] || { id: '', tournament: state.tournamentName || 'einfo Tournament', title: '', map: 'Bermuda', status: 'live' };
       const tInput = document.getElementById('editTournamentName');
       const mInput = document.getElementById('editMatchTitle');
       const sInput = document.getElementById('editStreamUrl');
       if (tInput && document.activeElement !== tInput) tInput.value = m.tournament;
       if (mInput && document.activeElement !== mInput) mInput.value = m.title;
       if (sInput && document.activeElement !== sInput) sInput.value = state.streamUrl || '';
+      const mapSel = document.getElementById('editMatchMap');
+      if (mapSel && document.activeElement !== mapSel && m.map) mapSel.value = m.map;
       const stSel = document.getElementById('editMatchStatus');
       if (stSel && document.activeElement !== stSel) stSel.value = m.status || 'live';
       const pAct = document.getElementById('editPollActive');
@@ -2978,14 +2994,23 @@
       const qLblVal = document.getElementById('editQualLabel').value.trim() || (qCutVal > 0 ? `Top ${qCutVal} Qualify` : '');
       state.qualCutoff = qCutVal;
       state.qualLabel = qLblVal;
+      const newMap = (document.getElementById('editMatchMap')?.value || 'Bermuda').trim();
+      state.tournamentName = newTournament;
+      try { localStorage.setItem('einfo_tournament_name', newTournament); } catch (e) {}
+      if (m) m.map = newMap;
       matches.forEach(mx => { mx.tournament = newTournament; });
       if (sb) {
         const fActEl2 = document.getElementById('editFraggersActive');
-      if (fActEl2) state.fraggersActive = fActEl2.checked;
-      const pollMeta = buildPollMeta();
+        if (fActEl2) state.fraggersActive = fActEl2.checked;
+        const pollMeta = buildPollMeta();
         const { error: e1 } = await sb.from('tournaments').upsert({ id: 'ffws-2026', name: newTournament, stream_url: newStream, status: 'live', poll_json: pollMeta });
-        const { error: e2 } = await sb.from('matches').update({ title: newTitle, status: newStatus }).eq('id', state.activeMatchId);
-        const { error: e3 } = await sb.from('teams').upsert(updatedRows);
+        let e2 = null, e3 = null;
+        if (state.activeMatchId) {
+          ({ error: e2 } = await sb.from('matches').update({ title: newTitle, map_name: newMap, status: newStatus }).eq('id', state.activeMatchId));
+        }
+        if (updatedRows.length) {
+          ({ error: e3 } = await sb.from('teams').upsert(updatedRows));
+        }
         if (e1 || e2 || e3) {
           showToast('Supabase save error: ' + (e1?.message || e2?.message || e3?.message));
           return;
@@ -3719,6 +3744,7 @@ For "tag", create a clean 2-6 uppercase letter tag from the team name (e.g. SHAD
               teamId: idx + 1,
               tag: cleanTag,
               name: cleanName,
+              matches: mp,
               booyahs,
               losses: Math.max(0, mp - booyahs),
               placePts,
@@ -4272,6 +4298,10 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       if (!sb) return;
       const { data: tourney } = await sb.from('tournaments').select('*').eq('id', 'ffws-2026').maybeSingle();
       if (tourney) {
+        if (tourney.name) {
+          state.tournamentName = tourney.name;
+          try { localStorage.setItem('einfo_tournament_name', tourney.name); } catch (e) {}
+        }
         matches.forEach(m => { if (m.id !== 'm5') m.tournament = tourney.name; });
         state.streamUrl = tourney.stream_url || '';
         if (tourney.poll_json) {
@@ -5676,6 +5706,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
             <input data-pop-name="${idx}" type="text" value="${r.name || ''}" class="w-36 sm:w-44 px-2 py-1 rounded border border-themed surface-card text-main font-semibold text-[11px]" />
           </div>
           <div class="flex items-center gap-2 text-[11px]">
+            <label class="text-muted">G <input data-pop-g="${idx}" type="number" min="0" value="${r.matches ?? ((r.booyahs || 0) + (r.losses || 0))}" class="pop-num w-11 px-1 py-1 rounded border border-themed surface-card text-main text-center font-mono-num" /></label>
             <label class="text-muted">B <input data-pop-b="${idx}" type="number" min="0" value="${r.booyahs || 0}" class="pop-num w-11 px-1 py-1 rounded border border-themed surface-card text-main text-center font-mono-num" /></label>
             <label class="text-muted">Kills <input data-pop-k="${idx}" type="number" min="0" value="${r.killPts || 0}" class="pop-num w-14 px-1 py-1 rounded border border-themed surface-card text-main text-center font-mono-num" /></label>
             <label class="text-muted">Place <input data-pop-p="${idx}" type="number" min="0" value="${r.placePts || 0}" class="pop-num w-14 px-1 py-1 rounded border border-themed surface-card text-main text-center font-mono-num" /></label>
@@ -5701,7 +5732,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       if (!state.aiPendingRows || !state.aiPendingRows.length) {
         state.aiPendingRows = initialTeams.map((t, idx) => ({
           slot: idx + 1, teamId: t.id, tag: t.tag, name: t.name,
-          booyahs: t.prevBooyahs || 0, losses: t.prevLosses || 0,
+          matches: (t.prevBooyahs || 0) + (t.prevLosses || 0), booyahs: t.prevBooyahs || 0, losses: t.prevLosses || 0,
           placePts: t.prevPlace || 0, killPts: t.prevKills || 0
         }));
       }
@@ -5731,12 +5762,37 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
     const openOvBtn = document.getElementById('openOverallPopupBtn');
     if (openOvBtn) openOvBtn.addEventListener('click', openOverallAiPopup);
 
+    const editMapEl = document.getElementById('editMatchMap');
+    if (editMapEl) {
+      editMapEl.addEventListener('change', () => {
+        const titleEl = document.getElementById('editMatchTitle');
+        if (!titleEl) return;
+        const cur = titleEl.value.trim();
+        if (!cur) {
+          titleEl.value = `Match ${matches.length + 1} · ${editMapEl.value}`;
+        } else if (cur.includes('·')) {
+          titleEl.value = cur.replace(/·.*$/, `· ${editMapEl.value}`).trim();
+        } else {
+          titleEl.value = `${cur} · ${editMapEl.value}`;
+        }
+      });
+    }
+
     const openOvFromMatchBtn = document.getElementById('openOverallFromMatchBtn');
     if (openOvFromMatchBtn) {
-      openOvFromMatchBtn.addEventListener('click', () => {
+      openOvFromMatchBtn.addEventListener('click', async () => {
+        const tInputVal = (document.getElementById('editTournamentName')?.value || '').trim();
+        if (tInputVal) {
+          state.tournamentName = tInputVal;
+          try { localStorage.setItem('einfo_tournament_name', tInputVal); } catch (e) {}
+          matches.forEach(mx => { mx.tournament = tInputVal; });
+          if (sb) {
+            await sb.from('tournaments').upsert({ id: 'ffws-2026', name: tInputVal, stream_url: state.streamUrl || '', status: 'live', poll_json: buildPollMeta() });
+          }
+        }
         state.aiPendingRows = initialTeams.map((t, idx) => ({
           slot: idx + 1, teamId: t.id, tag: t.tag, name: t.name,
-          booyahs: t.prevBooyahs || 0, losses: t.prevLosses || 0,
+          matches: (t.prevBooyahs || 0) + (t.prevLosses || 0), booyahs: t.prevBooyahs || 0, losses: t.prevLosses || 0,
           placePts: t.prevPlace || 0, killPts: t.prevKills || 0
         }));
         openOverallAiPopup();
@@ -5761,12 +5817,18 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
           state.aiPendingRows.forEach((r, idx) => {
             const tEl = body.querySelector(`[data-pop-tag="${idx}"]`);
             const nEl = body.querySelector(`[data-pop-name="${idx}"]`);
+            const gEl = body.querySelector(`[data-pop-g="${idx}"]`);
             const bEl = body.querySelector(`[data-pop-b="${idx}"]`);
             const kEl = body.querySelector(`[data-pop-k="${idx}"]`);
             const pEl = body.querySelector(`[data-pop-p="${idx}"]`);
             if (tEl) r.tag = (tEl.value.trim() || r.tag).toUpperCase().slice(0, 6);
             if (nEl) r.name = nEl.value.trim() || r.name;
             if (bEl) r.booyahs = Math.max(0, Number(bEl.value) || 0);
+            if (gEl) {
+              const gVal = Math.max(r.booyahs || 0, Number(gEl.value) || 0);
+              r.matches = gVal;
+              r.losses = Math.max(0, gVal - (r.booyahs || 0));
+            }
             if (kEl) r.killPts = Math.max(0, Number(kEl.value) || 0);
             if (pEl) r.placePts = Math.max(0, Number(pEl.value) || 0);
           });
