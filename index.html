@@ -505,7 +505,7 @@
       <div id="admin-tab-scorer" class="admin-subtab space-y-4">
         <div class="surface-card rounded-xl border shadow-sm p-2 flex items-center gap-1.5 flex-wrap">
           <button type="button" data-sai-sub="scorer" class="sai-sub-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-emerald-600 text-white">Live Scorer</button>
-          <button type="button" data-sai-sub="ai" class="sai-sub-btn px-3 py-1.5 rounded-lg text-xs font-bold transition subtle-box text-main border">Screenshot AI (3x/4x Zoom)</button>
+          <button type="button" data-sai-sub="ai" class="sai-sub-btn px-3 py-1.5 rounded-lg text-xs font-bold transition subtle-box text-main border">Screenshot AI (5x/6x Zoom)</button>
         </div>
         <div id="sai-sub-scorer" class="sai-sub-panel space-y-4">
         <!-- Top Linked Control Bar: Match Switcher + Zone + Screenshot AI Link -->
@@ -915,6 +915,7 @@
               </div>
               <div class="flex items-center gap-2">
                 <button id="addSquadBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">+ Add Squad</button>
+                <button id="clearAllSquadsBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Clear All (0)</button>
                 <button id="saveSquadsMirrorBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Save Squads</button>
               </div>
             </div>
@@ -1267,47 +1268,18 @@
     const PLACEMENT_PTS = { 1: 12, 2: 9, 3: 8, 4: 7, 5: 6, 6: 5, 7: 4, 8: 3, 9: 2, 10: 1, 11: 0, 12: 0 };
     const SLOT_KEYS = ['1','2','3','4','5','6','7','8','9','0','-','='];
 
-    let initialTeams = [
-      { id: 1, tag: 'INDX', name: 'Apex Hawks', color: '#262626', prevBooyahs: 1, prevLosses: 1, prevPlace: 18, prevKills: 16, roster: ['Aarav', 'RohanX', 'Vex', 'Kira'] },
-      { id: 2, tag: 'NOVA', name: 'Nova Squad', color: '#363636', prevBooyahs: 1, prevLosses: 1, prevPlace: 15, prevKills: 14, roster: ['Zayn', 'Maverick', 'Daksh', 'Ryder'] },
-      { id: 3, tag: 'VPR', name: 'Viper X', color: '#474747', prevBooyahs: 0, prevLosses: 2, prevPlace: 16, prevKills: 15, roster: ['Blaze', 'Nikhil', 'SniperZ', 'Onyx'] },
-      { id: 4, tag: 'THDR', name: 'Thunder IND', color: '#2E2E2E', prevBooyahs: 0, prevLosses: 2, prevPlace: 13, prevKills: 12, roster: ['Kabir', 'Pulse', 'Yash', 'Volt'] },
-      { id: 5, tag: 'CRM4', name: 'Crimson 4', color: '#525252', prevBooyahs: 0, prevLosses: 2, prevPlace: 11, prevKills: 13, roster: ['Dev', 'Phantom', 'Ritik', 'Ace'] },
-      { id: 6, tag: 'SHDW', name: 'Shadow Ops', color: '#262626', prevBooyahs: 0, prevLosses: 2, prevPlace: 10, prevKills: 10, roster: ['Arjun', 'Ghost', 'Sagar', 'Neo'] },
-      { id: 7, tag: 'BLZ', name: 'Blaze Crew', color: '#363636', prevBooyahs: 0, prevLosses: 2, prevPlace: 9, prevKills: 9, roster: ['Harsh', 'Pyro', 'Tejas', 'Kunal'] },
-      { id: 8, tag: 'TITN', name: 'Titan Force', color: '#474747', prevBooyahs: 0, prevLosses: 2, prevPlace: 8, prevKills: 8, roster: ['Vikram', 'Rex', 'Manav', 'Iron'] },
-      { id: 9, tag: 'STRM', name: 'Storm Riders', color: '#2E2E2E', prevBooyahs: 0, prevLosses: 2, prevPlace: 6, prevKills: 7, roster: ['Ankit', 'Gale', 'Pranav', 'Sky'] },
-      { id: 10, tag: 'ZNTH', name: 'Zenith FF', color: '#525252', prevBooyahs: 0, prevLosses: 2, prevPlace: 5, prevKills: 6, roster: ['Rishi', 'Zero', 'Varun', 'Apex'] },
-      { id: 11, tag: 'RGUE', name: 'Rogue Unit', color: '#363636', prevBooyahs: 0, prevLosses: 2, prevPlace: 3, prevKills: 5, roster: ['Sahil', 'Vandal', 'Aadi', 'Kage'] },
-      { id: 12, tag: 'SOLR', name: 'Solaris Esports', color: '#474747', prevBooyahs: 0, prevLosses: 2, prevPlace: 2, prevKills: 4, roster: ['Ishaan', 'Flare', 'Om', 'Spark'] }
-    ];
+    const LEGACY_DEMO_TEAM_NAMES = new Set([
+      'Apex Hawks', 'Nova Squad', 'Viper X', 'Thunder IND', 'Crimson 4', 'Shadow Ops',
+      'Blaze Crew', 'Titan Force', 'Storm Riders', 'Zenith FF', 'Rogue Unit', 'Solaris Esports'
+    ]);
+
+    let initialTeams = [];
 
     function createInitialLiveStats() {
-      if (isLiveBackend) {
-        return initialTeams.map(t => ({ teamId: t.id, alive: 4, kills: 0, placeRank: null, isBooyah: false }));
-      }
-      return [
-        { teamId: 1, alive: 4, kills: 9, placeRank: null, isBooyah: false },
-        { teamId: 2, alive: 3, kills: 7, placeRank: null, isBooyah: false },
-        { teamId: 3, alive: 4, kills: 6, placeRank: null, isBooyah: false },
-        { teamId: 4, alive: 2, kills: 5, placeRank: null, isBooyah: false },
-        { teamId: 5, alive: 3, kills: 4, placeRank: null, isBooyah: false },
-        { teamId: 6, alive: 2, kills: 3, placeRank: null, isBooyah: false },
-        { teamId: 7, alive: 0, kills: 5, placeRank: 7, isBooyah: false },
-        { teamId: 8, alive: 0, kills: 4, placeRank: 8, isBooyah: false },
-        { teamId: 9, alive: 0, kills: 3, placeRank: 9, isBooyah: false },
-        { teamId: 10, alive: 0, kills: 2, placeRank: 10, isBooyah: false },
-        { teamId: 11, alive: 0, kills: 1, placeRank: 11, isBooyah: false },
-        { teamId: 12, alive: 0, kills: 0, placeRank: 12, isBooyah: false }
-      ];
+      return initialTeams.map(t => ({ teamId: t.id, alive: 4, kills: 0, placeRank: null, isBooyah: false }));
     }
 
-    let matches = isLiveBackend ? [] : [
-      { id: 'm3', tournament: 'FFWS India Open · Finals', title: 'Match 3 · Bermuda', map: 'Bermuda', status: 'live', clock: '14:22 elapsed', summary: 'Zone 4 closing on Peak' },
-      { id: 'm5', tournament: 'College Cup Finals', title: 'Match 5 · Purgatory', map: 'Purgatory', status: 'live', clock: '18:05 elapsed', summary: '3 squads left near Brasilia' },
-      { id: 'm4', tournament: 'FFWS India Open · Finals', title: 'Match 4 · Solara', map: 'Solara', status: 'upcoming', clock: 'Starts in 35m', summary: 'Starts in 35 mins · 12 Squads' },
-      { id: 'm2', tournament: 'FFWS India Open · Finals', title: 'Match 2 · Kalahari', map: 'Kalahari', status: 'completed', clock: 'Final Result', summary: 'BOOYAH: Nova Squad (28 pts)' }
-    ];
+    let matches = [];
 
     let state = {
       darkMode: true,
@@ -1317,9 +1289,9 @@
       tmSubTab: 'match',
       selectedLibIds: new Set(),
       libSearchQuery: '',
-      activeMatchId: isLiveBackend ? null : 'm3',
+      activeMatchId: null,
       expandedTeamId: null,
-      zone: 4,
+      zone: 1,
       streamUrl: '',
       selectedTeamId: 1,
       h2hA: 1,
@@ -1328,11 +1300,7 @@
       adminTab: 'scorer',
       autoSyncOn: false,
       autoSyncTimer: null,
-      auditLog: [
-        '[14:22] Admin 1: Marked Blaze Crew eliminated (#7)',
-        '[14:22] Admin 2: Published Clock Tower wipe commentary',
-        '[12:50] Admin 2: Shifted Safe Zone to Zone 4'
-      ],
+      auditLog: [],
       liveStats: createInitialLiveStats(),
       history: [],
       followedTeams: (() => {
@@ -1367,34 +1335,8 @@
       })(),
       isAdminDevice: false,
       pollVoted: null,
-      pollOptions: [
-        { id: 'p1', label: 'Apex Hawks (INDX)', votes: 512 },
-        { id: 'p2', label: 'Nova Squad (NOVA)', votes: 384 },
-        { id: 'p3', label: 'Viper X (VPR)', votes: 241 },
-        { id: 'p4', label: 'Another Squad', votes: 111 }
-      ],
-      commentary: isLiveBackend ? [] : [
-        {
-          time: '14:22', tag: 'Squad Wipe', color: 'dark',
-          en: 'Apex Hawks wipe Blaze Crew at Clock Tower! Aarav picks up a double headshot.',
-          hi: 'Clock Tower par zabardast fight! Apex Hawks ne Blaze Crew ko wipe kar diya — Aarav ke 2 clean headshots!'
-        },
-        {
-          time: '12:50', tag: 'Zone Shrink', color: 'light',
-          en: 'Zone 4 pulls hard north toward Peak. 6 squads still alive with 18 players.',
-          hi: 'Zone 4 seedha Peak ki taraf shift hua hai. Abhi 6 squads aur 18 players lobby mein bache hain.'
-        },
-        {
-          time: '10:15', tag: '3rd Party', color: 'light',
-          en: 'Viper X third-party Titan Force near Factory and collect 3 quick eliminations.',
-          hi: 'Factory ke paas Viper X ka smart third-party! Titan Force par 3 quick kills nikal liye.'
-        },
-        {
-          time: '07:40', tag: 'Drop', color: 'light',
-          en: 'Match 3 is live on Bermuda! Solaris Esports eliminated early in 12th place.',
-          hi: 'Bermuda par Match 3 shuru! Solaris Esports early fight mein 12th place par eliminate ho gayi.'
-        }
-      ],
+      pollOptions: [],
+      commentary: [],
       matchSnapshots: {},
       matchCommentaries: {},
       completedSubTab: 'standings',
@@ -1412,17 +1354,7 @@
       autoWatchIntervalId: null,
       lastScreenshotDataUrl: null,
       queuedScreenshots: [],
-      playerStats: initialTeams.flatMap((t, ti) => t.roster.map((ign, pi) => ({
-        id: `t${t.id}_p${pi + 1}`,
-        teamId: t.id,
-        ign,
-        kills: Math.max(0, 14 - ti - pi * 2),
-        knocks: Math.max(0, 18 - ti - pi * 2),
-        damage: Math.max(400, (14 - ti - pi * 2) * 460 + 500),
-        mvps: (ti < 2 && pi === 0) ? 1 : 0,
-        wins: t.prevBooyahs,
-        losses: t.prevLosses
-      })))
+      playerStats: []
     };
 
     if (isLiveBackend) {
@@ -2008,7 +1940,9 @@
         }
       }
       const topPlayers = [...sourcePlayers].sort((a, b) => (b.kills - a.kills) || (b.knocks - a.knocks) || (b.damage - a.damage)).slice(0, 10);
-      document.getElementById('fraggersList').innerHTML = topPlayers.map((p, idx) => {
+      document.getElementById('fraggersList').innerHTML = !topPlayers.length
+        ? '<div class="p-4 text-xs text-muted text-center">No player stats yet.</div>'
+        : topPlayers.map((p, idx) => {
         const tm = getTeam(p.teamId);
         return `
         <div class="p-3.5 flex items-center justify-between gap-3 hover-row">
@@ -2035,7 +1969,9 @@
       const pTitle = document.getElementById('participatingTitle');
       if (pTitle) pTitle.textContent = `Participating Squads (${initialTeams.length})`;
       const filteredTeams = initialTeams.filter(t => t.name.toLowerCase().includes(q) || t.tag.toLowerCase().includes(q));
-      grid.innerHTML = filteredTeams.map(t => {
+      grid.innerHTML = !filteredTeams.length
+        ? '<div class="col-span-full text-xs text-muted text-center py-4">No squads yet.</div>'
+        : filteredTeams.map(t => {
         const followed = state.followedTeams.has(t.id);
         return `
           <div class="border border-themed rounded-xl p-3 flex flex-col justify-between gap-2 transition">
@@ -2171,7 +2107,9 @@
 
       const wrap = document.getElementById('editTeamsList');
       if (!wrap) return;
-      wrap.innerHTML = initialTeams.map((t, idx) => `
+      wrap.innerHTML = !initialTeams.length
+        ? '<div class="col-span-full text-xs text-muted subtle-box border rounded-xl p-4 text-center">No squads yet. When no match is active, team and player names stay empty until you add squads or scan a screenshot.</div>'
+        : initialTeams.map((t, idx) => `
         <div class="subtle-box border rounded-lg p-3 space-y-2">
           <div class="flex items-center gap-2">
             <span class="text-[11px] font-mono-num font-bold bg-emerald-600 text-white px-2 py-0.5 rounded">#${idx + 1}</span>
@@ -2194,7 +2132,7 @@
 
       wrap.querySelectorAll('.del-team-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
-          if (initialTeams.length <= 2) return showToast('Keep at least 2 squads.');
+          // Allow deleting down to 0 squads
           const delId = Number(btn.dataset.deleteTeam);
           const tm = getTeam(delId);
           initialTeams = initialTeams.filter(t => t.id !== delId);
@@ -2226,7 +2164,9 @@
       });
 
       const selTeam = getTeam(state.selectedTeamId);
-      document.getElementById('selectedSquadLabel').textContent = `Selected: #${selTeam.id} ${selTeam.tag} (${selTeam.name})`;
+      document.getElementById('selectedSquadLabel').textContent = selTeam
+        ? `Selected: #${selTeam.id} ${selTeam.tag} (${selTeam.name})`
+        : 'No squad selected';
 
       // Sync Scorer Match dropdown
       const scMatchSel = document.getElementById('scorerMatchSelect');
@@ -2266,7 +2206,9 @@
 
       // Render Selected Squad's 4 Players Quick-Kill Bar
       const pBar = document.getElementById('scorerPlayerQuickBar');
-      if (pBar && selTeam) {
+      if (pBar && !selTeam) {
+        pBar.innerHTML = '';
+      } else if (pBar && selTeam) {
         const tPlayers = state.playerStats.filter(p => p.teamId === selTeam.id);
         pBar.innerHTML = tPlayers.slice(0, 4).map(p => `
           <div class="subtle-box border rounded-lg px-2.5 py-2 flex items-center justify-between gap-2">
@@ -2298,7 +2240,9 @@
       const isCompletedAdmin = activeM && activeM.status === 'completed';
       const activeStatsForAdmin = getActiveMatchStats();
       const grid = document.getElementById('scorerSquadGrid');
-      grid.innerHTML = activeStatsForAdmin.map((s, i) => {
+      grid.innerHTML = !activeStatsForAdmin.length
+        ? '<div class="col-span-full text-xs text-muted subtle-box border rounded-xl p-4 text-center">No squads in this lobby yet. Add squads in <strong>2. Matches &amp; Squads</strong> or scan a screenshot with <strong>Screenshot AI</strong>.</div>'
+        : activeStatsForAdmin.map((s, i) => {
         const baseT = getTeam(s.teamId);
         const team = (s.teamName || s.teamTag)
           ? { id: s.teamId, tag: s.teamTag || (baseT ? baseT.tag : `T${s.teamId}`), name: s.teamName || (baseT ? baseT.name : `Team ${s.teamId}`) }
@@ -2957,6 +2901,23 @@
       });
     });
 
+    const clearAllSqBtn = document.getElementById('clearAllSquadsBtn');
+    if (clearAllSqBtn) {
+      clearAllSqBtn.addEventListener('click', async () => {
+        initialTeams = [];
+        state.liveStats = [];
+        state.playerStats = [];
+        state.selectedTeamId = null;
+        if (sb) {
+          await sb.from('player_stats').delete().neq('id', '__none__');
+          await sb.from('teams').delete().eq('tournament_id', 'ffws-2026');
+        }
+        logAudit('Cleared all squads & players (0 teams)');
+        renderAll();
+        showToast('Cleared all teams & players!');
+      });
+    }
+
     document.getElementById('saveSquadsMirrorBtn').addEventListener('click', () => {
       document.getElementById('saveTeamsAndMatchBtn').click();
     });
@@ -3189,13 +3150,15 @@
       const sel = document.getElementById('playerTeamFilter');
       if (!sel) return;
       const curVal = sel.value || 'all';
-      sel.innerHTML = '<option value="all">All 12 Squads</option>' +
+      sel.innerHTML = '<option value="all">All Squads</option>' +
         initialTeams.map(t => `<option value="${t.id}">${t.tag} — ${t.name}</option>`).join('');
       sel.value = curVal;
 
       const filtered = curVal === 'all' ? state.playerStats : state.playerStats.filter(p => String(p.teamId) === curVal);
       const tbody = document.getElementById('editPlayersTableBody');
-      tbody.innerHTML = filtered.map(p => {
+      tbody.innerHTML = !filtered.length
+        ? '<tr><td colspan="8" class="py-4 px-3 text-center text-muted">No players yet — add squads or scan player names with Screenshot AI.</td></tr>'
+        : filtered.map(p => {
         const tm = getTeam(p.teamId);
         return `
           <tr>
@@ -3587,7 +3550,7 @@
       const sy = Math.max(0, Math.floor(img.height * ry));
       const sw = Math.max(1, Math.min(img.width - sx, Math.floor(img.width * rw)));
       const sh = Math.max(1, Math.min(img.height - sy, Math.floor(img.height * rh)));
-      const maxDim = 3400;
+      const maxDim = 4800;
       const ratio = Math.min(scale, maxDim / Math.max(sw, sh));
       const c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(sw * ratio));
@@ -3596,7 +3559,7 @@
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
-      return c.toDataURL('image/jpeg', 0.94).split(',')[1];
+      return c.toDataURL('image/jpeg', 0.95).split(',')[1];
     }
 
     function createHdHudCrops(dataUrl) {
@@ -3604,21 +3567,21 @@
         const img = new Image();
         img.onload = () => {
           resolve({
-            full3x: cropRegion(img, 0.0, 0.0, 1.0, 1.0, 3),
-            rightBoard: cropRegion(img, 0.68, 0.14, 0.32, 0.84, 3),
-            topRightHud: cropRegion(img, 0.58, 0.0, 0.42, 0.22, 4),
-            bottomLeftBox: cropRegion(img, 0.0, 0.55, 0.42, 0.45, 4),
-            topLeftZone: cropRegion(img, 0.0, 0.0, 0.30, 0.38, 3),
-            leftRosterTop4x: cropRegion(img, 0.0, 0.0, 0.28, 0.52, 4),
-            leftRosterBottom4x: cropRegion(img, 0.0, 0.48, 0.28, 0.52, 4),
-            rightRosterTop4x: cropRegion(img, 0.72, 0.0, 0.28, 0.52, 4),
-            rightRosterBottom4x: cropRegion(img, 0.72, 0.48, 0.28, 0.52, 4),
-            tableTopHalf: cropRegion(img, 0.0, 0.04, 1.0, 0.48, 3),
-            tableBottomHalf: cropRegion(img, 0.0, 0.48, 1.0, 0.52, 3),
-            leftTop: cropRegion(img, 0.0, 0.14, 0.52, 0.44, 3),
-            leftBottom: cropRegion(img, 0.0, 0.50, 0.52, 0.46, 3),
-            rightTop: cropRegion(img, 0.48, 0.14, 0.52, 0.44, 3),
-            rightBottom: cropRegion(img, 0.48, 0.50, 0.52, 0.46, 3)
+            full3x: cropRegion(img, 0.0, 0.0, 1.0, 1.0, 5),
+            rightBoard: cropRegion(img, 0.68, 0.14, 0.32, 0.84, 5),
+            topRightHud: cropRegion(img, 0.58, 0.0, 0.42, 0.22, 6),
+            bottomLeftBox: cropRegion(img, 0.0, 0.55, 0.42, 0.45, 6),
+            topLeftZone: cropRegion(img, 0.0, 0.0, 0.30, 0.38, 5),
+            leftRosterTop4x: cropRegion(img, 0.0, 0.0, 0.28, 0.52, 6),
+            leftRosterBottom4x: cropRegion(img, 0.0, 0.48, 0.28, 0.52, 6),
+            rightRosterTop4x: cropRegion(img, 0.72, 0.0, 0.28, 0.52, 6),
+            rightRosterBottom4x: cropRegion(img, 0.72, 0.48, 0.28, 0.52, 6),
+            tableTopHalf: cropRegion(img, 0.0, 0.04, 1.0, 0.48, 5),
+            tableBottomHalf: cropRegion(img, 0.0, 0.48, 1.0, 0.52, 5),
+            leftTop: cropRegion(img, 0.0, 0.14, 0.52, 0.44, 5),
+            leftBottom: cropRegion(img, 0.0, 0.50, 0.52, 0.46, 5),
+            rightTop: cropRegion(img, 0.48, 0.14, 0.52, 0.44, 5),
+            rightBottom: cropRegion(img, 0.48, 0.50, 0.52, 0.46, 5)
           });
         };
         img.onerror = () => resolve(null);
@@ -3647,10 +3610,10 @@
         const mime = dataUrl.split(';')[0].split(':')[1] || 'image/png';
         if (scanMode === 'names') {
           const teamHintsN = initialTeams.map(t => `${t.id}:${t.tag}(${t.name})`).join(', ');
-          const namesPrompt = `You are reading a Free Fire esports screenshot to extract TEAM AND PLAYER NAMES ONLY (do NOT count kills). It may be a 12-team Map/Lobby Roster screenshot (Slots 1-6 on left sidebar, Slots 7-12 on right sidebar, each showing team tag + 4 player IGNs) OR a live gameplay HUD (bottom-left squad box + top-right kill feed). Known teams: ${teamHintsN}. Return ONLY valid JSON: {"found": true, "teamId": 1, "teamTag": "FLCN", "players": ["IGN1", "IGN2", "IGN3", "IGN4"], "extraTeams": [{"teamId": 2, "teamTag": "WAG", "players": ["P1","P2","P3","P4"]}]}. For 12-team roster screenshots, extract ALL 12 slots (slot 1 in teamId/players and slots 2..12 in extraTeams with exact teamId 2..12 and teamTag). Read EVERY character, dot (.), number, and prefix (e.g. iQOO., FLCN., EVOS.) at 4x zoom without guessing. If no player names are readable anywhere, return {"found": false, "players": []}.`;
+          const namesPrompt = `You are reading a Free Fire esports screenshot to extract TEAM AND PLAYER NAMES ONLY (do NOT count kills). It may be a 12-team Map/Lobby Roster screenshot (Slots 1-6 on left sidebar, Slots 7-12 on right sidebar, each showing team tag + 4 player IGNs) OR a live gameplay HUD (bottom-left squad box + top-right kill feed). Known teams: ${teamHintsN}. Return ONLY valid JSON: {"found": true, "teamId": 1, "teamTag": "FLCN", "players": ["IGN1", "IGN2", "IGN3", "IGN4"], "extraTeams": [{"teamId": 2, "teamTag": "WAG", "players": ["P1","P2","P3","P4"]}]}. For 12-team roster screenshots, extract ALL 12 slots (slot 1 in teamId/players and slots 2..12 in extraTeams with exact teamId 2..12 and teamTag). Read EVERY character, dot (.), number, and prefix (e.g. iQOO., FLCN., EVOS.) at 6x zoom without guessing. If no player names are readable anywhere, return {"found": false, "players": []}.`;
           const cropsN = await createHdHudCrops(dataUrl);
           const partsN = [
-            { text: namesPrompt + ' 4x ZOOMED CROPS ATTACHED: Image 2 = 4x Left Roster Top (Slots 1-3); Image 3 = 4x Left Roster Bottom (Slots 4-6); Image 4 = 4x Right Roster Top (Slots 7-9); Image 5 = 4x Right Roster Bottom (Slots 10-12); Image 6 = 4x Bottom-Left Squad Box; Image 7 = 4x Top-Right Kill Feed. Read EVERY character, dot, symbol, and digit from these 4x zoomed crops!' },
+            { text: namesPrompt + ' 6x ZOOMED CROPS ATTACHED: Image 2 = 4x Left Roster Top (Slots 1-3); Image 3 = 4x Left Roster Bottom (Slots 4-6); Image 4 = 4x Right Roster Top (Slots 7-9); Image 5 = 4x Right Roster Bottom (Slots 10-12); Image 6 = 4x Bottom-Left Squad Box; Image 7 = 4x Top-Right Kill Feed. Read EVERY character, dot, symbol, and digit from these 4x zoomed crops!' },
             { inline_data: { mime_type: mime, data: base64 } }
           ];
           if (cropsN) {
@@ -3689,13 +3652,13 @@
 - ELIMS / KILLS / KP -> killPts
 - PLACEMENT / PLACE / POS / PP -> placePts
 - TOTAL / PTS -> total
-CRITICAL: Do NOT swap ELIMS and PLACEMENT! Read the column header above each number! Verify on EVERY row that killPts + placePts == total.
+CRITICAL: Do NOT swap ELIMS and PLACEMENT! Read the column header above each number! Verify on EVERY row that killPts + placePts == total. Read EVERY rank #1 to #24 in exact order WITHOUT duplicating or skipping any team.
 Extract ALL visible rows from 1st to 24th as ONLY valid JSON:
 {"isScoreboard": true, "teams": [{"slot": 1, "tag": "SHDW", "name": "SHADOW ESPORTS", "matches": 10, "booyahs": 3, "killPts": 157, "placePts": 76, "total": 233}]}.
 For "tag", create a clean 2-6 uppercase letter tag from the team name (e.g. SHADOW ESPORTS -> SHDW, FALCONS ACADEMY -> FLCN, TSG ARMY -> TSG, WAG -> WAG). For "name", copy the exact full team name shown. If no table is visible, return {"isScoreboard": false, "teams": []}.`;
           const cropsO = await createHdHudCrops(dataUrl);
           const partsO = [
-            { text: overallPrompt + ' NOTE: Image 1 is the full graphic. Images 2-5 are 3x ZOOMED quadrants (Left-Top #1-6, Left-Bottom #7-12, Right-Top #13-18, Right-Bottom #19-24) so every single team name and digit is razor sharp!' },
+            { text: overallPrompt + ' NOTE: Image 1 is the full graphic. Images 2-5 are 5x ZOOMED quadrants (Left-Top #1-6, Left-Bottom #7-12, Right-Top #13-18, Right-Bottom #19-24) so every single team name and digit is razor sharp!' },
             { inline_data: { mime_type: mime, data: cropsO ? cropsO.full3x : base64 } }
           ];
           if (cropsO) {
@@ -3939,6 +3902,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       if (state.aiPendingMode === 'overall') {
         const teamRows = [];
         const newTeamsList = [];
+        const prevSnapshot = [...initialTeams];
         state.aiPendingRows.slice(0, 24).forEach((r, idx) => {
           const tEl = document.querySelector(`[data-aio-tag="${idx}"]`);
           const nEl = document.querySelector(`[data-aio-name="${idx}"]`);
@@ -3951,29 +3915,22 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
           if (pEl) r.placePts = Math.max(0, Number(pEl.value) || 0);
           if (kEl) r.killPts = Math.max(0, Number(kEl.value) || 0);
 
-          let team = initialTeams.find(t => t.tag.toUpperCase() === r.tag.toUpperCase())
-            || (r.teamId ? getTeam(Number(r.teamId)) : null)
-            || initialTeams[idx];
-          if (!team) {
-            const nextId = Math.max(idx + 1, initialTeams.reduce((mx, t) => Math.max(mx, Number(t.id) || 0), 0) + 1);
-            team = {
-              id: nextId,
-              tag: r.tag,
-              name: r.name,
-              color: pickTeamColor(idx),
-              prevBooyahs: 0,
-              prevLosses: 0,
-              prevPlace: 0,
-              prevKills: 0,
-              roster: [`${r.tag}_P1`, `${r.tag}_P2`, `${r.tag}_P3`, `${r.tag}_P4`]
-            };
-          }
-          team.tag = r.tag;
-          team.name = r.name;
-          team.prevBooyahs = r.booyahs;
-          team.prevLosses = r.losses || 0;
-          team.prevPlace = r.placePts;
-          team.prevKills = r.killPts;
+          const prevMatch = prevSnapshot.find(t => t.name.toUpperCase() === String(r.name || '').toUpperCase())
+            || prevSnapshot.find(t => t.tag.toUpperCase() === String(r.tag || '').toUpperCase());
+          const slotId = idx + 1;
+          const team = {
+            id: slotId,
+            tag: r.tag,
+            name: r.name,
+            color: (prevMatch && prevMatch.color) || pickTeamColor(idx),
+            prevBooyahs: r.booyahs,
+            prevLosses: r.losses || 0,
+            prevPlace: r.placePts,
+            prevKills: r.killPts,
+            roster: (prevMatch && Array.isArray(prevMatch.roster) && prevMatch.roster.length)
+              ? [...prevMatch.roster]
+              : [`${r.tag}_P1`, `${r.tag}_P2`, `${r.tag}_P3`, `${r.tag}_P4`]
+          };
           newTeamsList.push(team);
           teamRows.push({
             id: team.id, tournament_id: 'ffws-2026', tag: team.tag, name: team.name,
@@ -4351,19 +4308,25 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       }
       const { data: dbTeams } = await sb.from('teams').select('*').order('id', { ascending: true });
       if (dbTeams && dbTeams.length) {
-        initialTeams = dbTeams.map(t => ({
-          id: t.id,
-          tag: t.tag,
-          name: t.name,
-          color: t.color || '#262626',
-          prevBooyahs: t.prev_booyahs || 0,
-          prevLosses: t.prev_losses || 0,
-          prevPlace: t.prev_place || 0,
-          prevKills: t.prev_kills || 0,
-          roster: Array.isArray(t.roster) ? t.roster : ['Player 1', 'Player 2', 'Player 3', 'Player 4']
-        }));
+        const isLegacyStarterOnly = dbTeams.every(t => LEGACY_DEMO_TEAM_NAMES.has(t.name));
+        if (!matches.length && isLegacyStarterOnly) {
+          initialTeams = [];
+          state.playerStats = [];
+        } else {
+          initialTeams = dbTeams.map(t => ({
+            id: t.id,
+            tag: t.tag,
+            name: t.name,
+            color: t.color || '#262626',
+            prevBooyahs: t.prev_booyahs || 0,
+            prevLosses: t.prev_losses || 0,
+            prevPlace: t.prev_place || 0,
+            prevKills: t.prev_kills || 0,
+            roster: Array.isArray(t.roster) ? t.roster : []
+          }));
+        }
       }
-      reconcilePlayerStatsWithRosters();
+      if (initialTeams.length) reconcilePlayerStatsWithRosters();
       const loadStatsId = state.activeMatchId || (matches[0] && matches[0].id);
       const { data: stats } = loadStatsId ? await sb.from('match_team_stats').select('*').eq('match_id', loadStatsId) : { data: [] };
       if (stats && stats.length) {
@@ -5321,15 +5284,13 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       if (!matches.length) {
         state.commentary = [];
         state.matchPlayerSnapshots = {};
-        state.liveStats = initialTeams.map(t => ({ teamId: t.id, alive: 4, kills: 0, placeRank: null, isBooyah: false }));
-        initialTeams.forEach(t => { t.prevBooyahs = 0; t.prevLosses = 0; t.prevPlace = 0; t.prevKills = 0; });
-        state.playerStats.forEach(p => { p.kills = 0; p.knocks = 0; p.damage = 0; p.mvps = 0; });
-        if (sb && initialTeams.length) {
-          await sb.from('teams').upsert(initialTeams.map(t => ({
-            id: t.id, tournament_id: 'ffws-2026', tag: t.tag, name: t.name, color: t.color,
-            prev_booyahs: 0, prev_losses: 0, prev_place: 0, prev_kills: 0, roster: t.roster || []
-          })));
-          await syncCleanPlayersToSupabase();
+        initialTeams = [];
+        state.liveStats = [];
+        state.playerStats = [];
+        state.selectedTeamId = null;
+        if (sb) {
+          await sb.from('player_stats').delete().neq('id', '__none__');
+          await sb.from('teams').delete().eq('tournament_id', 'ffws-2026');
         }
       }
       logAudit(`Deleted ${ids.length} match(es)`);
@@ -5646,7 +5607,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         const rows = await analyzeScreenshotWithGemini(batch[i], false);
         if (Array.isArray(rows)) {
           rows.forEach(r => {
-            const key = r.tag || `SLOT_${r.slot}`;
+            const key = `${r.slot || ''}_${String(r.name || r.tag || '').toUpperCase()}`;
             merged.set(key, r);
           });
         }
