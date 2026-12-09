@@ -939,7 +939,10 @@
                 </div>
               </div>
               <img id="screenshotPreviewImg" class="hidden w-full max-h-40 object-contain rounded-lg border border-themed" alt="Screenshot preview" />
-              <button id="runVisionAiBtn" class="w-full py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Read Scoreboard with Gemini AI</button>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button id="runVisionAiBtn" class="w-full py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Read Scoreboard with Gemini AI</button>
+                <button id="readDirectOverallBtn" type="button" class="w-full py-2 rounded-lg text-xs font-bold bg-[#242E2A] hover:bg-[#2F3D37] border border-emerald-500/60 text-emerald-300 transition">Full Page &rarr; Direct Overall</button>
+              </div>
             </div>
           </div>
 
@@ -1292,6 +1295,7 @@
         } catch (e) { return []; }
       })(),
       pollQuestion: 'Who takes the Booyah?',
+      directOverallLoaded: false,
       qualActive: false,
       qualCutoff: 0,
       qualLabel: '',
@@ -1778,8 +1782,9 @@
       if (subEl) subEl.textContent = `Cumulative across ${matches.length} ${matches.length === 1 ? 'Match' : 'Matches'} · Live points auto-added · Tiebreaker: Booyahs → Kills → Latest Placement`;
       const qualBadge = document.getElementById('overallQualBadge');
       const qualText = document.getElementById('overallQualText');
+      const hasDirectOverall = state.directOverallLoaded || initialTeams.some(t => ((t.prevBooyahs || 0) + (t.prevPlace || 0) + (t.prevKills || 0)) > 0);
       const isViewingArchive = state.selectedOverallId && state.selectedOverallId !== 'current';
-      const qualOn = state.qualActive && state.qualCutoff > 0 && (isViewingArchive || matches.length > 0);
+      const qualOn = state.qualActive && state.qualCutoff > 0 && (isViewingArchive || matches.length > 0 || hasDirectOverall);
       if (qualBadge && qualText) {
         qualBadge.classList.toggle('hidden', !qualOn);
         qualText.textContent = state.qualLabel || `Top ${state.qualCutoff} Qualify`;
@@ -1803,10 +1808,13 @@
         subEl.textContent = `Archived on ${selectedArchive.savedAt} · Permanent fan record`;
       }
       const tbody = document.getElementById('overallTableBody');
-      if (!selectedArchive && matches.length === 0) {
+      if (!selectedArchive && matches.length === 0 && !hasDirectOverall) {
         if (subEl) subEl.textContent = 'No matches played yet';
         tbody.innerHTML = `<tr><td colspan="6" class="py-10 px-4 text-center text-xs text-muted">No matches played yet &mdash; Overall Standings will appear automatically once a match starts or is approved.</td></tr>`;
         return;
+      }
+      if (!selectedArchive && matches.length === 0 && hasDirectOverall && subEl) {
+        subEl.textContent = 'Imported Official Overall Points Table · Tiebreaker: Booyahs → Kills → Place Pts';
       }
       const combined = (selectedArchive ? selectedArchive.rows : getOverallCombined()).slice(0, 24);
       const effectiveQual = (state.qualActive && state.qualCutoff > 0) ? state.qualCutoff : 0;
@@ -3502,8 +3510,9 @@
             topRightHud: cropRegion(img, 0.58, 0.0, 0.42, 0.22, 3),
             bottomLeftBox: cropRegion(img, 0.0, 0.55, 0.42, 0.45, 3),
             topLeftZone: cropRegion(img, 0.0, 0.0, 0.30, 0.38, 3),
-            tableTopHalf: cropRegion(img, 0.0, 0.10, 1.0, 0.50, 3),
-            tableBottomHalf: cropRegion(img, 0.0, 0.48, 1.0, 0.52, 3)
+            tableTopHalf: cropRegion(img, 0.0, 0.04, 1.0, 0.42, 3),
+            tableMidHalf: cropRegion(img, 0.0, 0.34, 1.0, 0.40, 3),
+            tableBottomHalf: cropRegion(img, 0.0, 0.62, 1.0, 0.38, 3)
           });
         };
         img.onerror = () => resolve(null);
@@ -3564,53 +3573,51 @@
           return entries;
         }
         if (scanMode === 'overall') {
-          const overallPrompt = `You are reading a Free Fire Esports OVERALL STANDINGS / POINTS TABLE screenshot (columns may be named RANK, TEAM, WIN/BOOYAH, POINT/PLACE PTS, KILLS/ELIMS, TOTAL). Read every single digit carefully. Extract ALL visible team rows (up to 12) as ONLY valid JSON: {"isScoreboard": true, "teams": [{"slot": 1, "tag": "RNTX", "name": "RNTX", "matches": 1, "booyahs": 1, "placePts": 45, "killPts": 83, "total": 128}]}. CRITICAL RULES: (1) If WIN / BOOYAH cell is blank or empty, set booyahs = 0. (2) POINT / PLACE column is placePts, KILLS / ELIMS column is killPts. Verify placePts + killPts == total! (3) tag is a short 2-6 char tag, name is the exact team name shown. If NO points table is visible, return {"isScoreboard": false, "teams": []}.`;
+          const overallPrompt = `You are reading a FULL-PAGE Free Fire Esports OVERALL STANDINGS / POINTS TABLE image (which may contain 12 to 24 teams across columns like RANK/#, TEAM/SQUAD, MATCHES/M, WIN/BOOYAH/W, PLACE/POS/PP, KILLS/ELIMS/KP, TOTAL/PTS). Read EVERY SINGLE ROW visible from top to bottom without skipping any team. Extract ALL visible team rows (up to 24) as ONLY valid JSON: {"isScoreboard": true, "teams": [{"slot": 1, "tag": "RNTX", "name": "RNTX", "matches": 1, "booyahs": 1, "placePts": 45, "killPts": 83, "total": 128}]}. CRITICAL RULES: (1) Read EVERY row #1 through #24. (2) If WIN/BOOYAH cell is blank or "-", set booyahs = 0. (3) PLACE/POS column is placePts, KILLS/ELIMS column is killPts. Double-check placePts + killPts == total! (4) tag is 2-6 uppercase chars, name is the full team name shown. If NO points table is visible, return {"isScoreboard": false, "teams": []}.`;
           const cropsO = await createHdHudCrops(dataUrl);
           const partsO = [
-            { text: overallPrompt + ' NOTE: Images 2 and 3 are 3x ZOOMED upper and lower halves of the table so every digit and team name is crystal clear.' },
+            { text: overallPrompt + ' NOTE: Image 1 is the full page, and Images 2, 3, 4 are 3x ZOOMED Top, Middle, and Bottom bands of the table so every single row (#1 to #24) and digit is crystal clear.' },
             { inline_data: { mime_type: mime, data: cropsO ? cropsO.full3x : base64 } }
           ];
           if (cropsO) {
             partsO.push({ inline_data: { mime_type: 'image/jpeg', data: cropsO.tableTopHalf } });
+            partsO.push({ inline_data: { mime_type: 'image/jpeg', data: cropsO.tableMidHalf } });
             partsO.push({ inline_data: { mime_type: 'image/jpeg', data: cropsO.tableBottomHalf } });
           }
           const callO = await callGeminiWithFallback(key, partsO);
           if (!callO.ok) {
             statusEl.textContent = 'Gemini API Error: ' + callO.error;
-            return;
+            return null;
           }
           const jsonO = callO.json;
           const parsedO = safeParseGeminiJson(jsonO?.candidates?.[0]?.content?.parts?.[0]?.text);
           if (!parsedO.isScoreboard || !Array.isArray(parsedO.teams) || !parsedO.teams.length) {
             statusEl.textContent = 'No Overall Standings table detected in this screenshot.';
-            return;
+            return null;
           }
-          const mappedO = parsedO.teams.slice(0, 12).map((r, idx) => {
-            const teamObj = initialTeams[idx] || initialTeams[0];
-            const cleanTag = String(r.tag || r.name || `T${idx + 1}`).trim().toUpperCase().slice(0, 6);
-            const cleanName = String(r.name || cleanTag).trim().slice(0, 24);
+          const mappedO = parsedO.teams.slice(0, 24).map((r, idx) => {
+            const cleanTag = String(r.tag || r.name || `T${idx + 1}`).replace(/[^a-zA-Z0-9]/g, '').trim().toUpperCase().slice(0, 6) || `T${idx + 1}`;
+            const cleanName = String(r.name || cleanTag).trim().slice(0, 28);
+            const matched = initialTeams.find(t => t.tag.toUpperCase() === cleanTag) || initialTeams[idx];
             const booyahs = Math.max(0, Number(r.booyahs) || 0);
             const mp = Math.max(booyahs, Number(r.matches) || 1);
             const killPts = Math.max(0, Number(r.killPts) || 0);
             const placePts = Math.max(0, Number(r.placePts) || Math.max(0, (Number(r.total) || 0) - killPts));
-            return { teamId: teamObj.id, tag: cleanTag, name: cleanName, booyahs, losses: Math.max(0, mp - booyahs), placePts, killPts };
+            return {
+              slot: Number(r.slot) || (idx + 1),
+              teamId: matched ? matched.id : null,
+              tag: cleanTag,
+              name: cleanName,
+              booyahs,
+              losses: Math.max(0, mp - booyahs),
+              placePts,
+              killPts
+            };
           });
-          state.aiPendingRows = mappedO;
-          document.getElementById('aiPreviewTable').innerHTML =
-            '<div class="mb-2 pb-1 border-b border-themed font-bold text-main">OVERALL STANDINGS PREVIEW (Edit if needed, then Apply &amp; Push Live)</div>' +
-            mappedO.map((r, idx) => `
-              <div class="flex items-center justify-between gap-1 py-1 border-b border-themed/50 flex-wrap">
-                <span class="font-bold truncate">#${idx + 1} ${r.name}</span>
-                <div class="flex items-center gap-1.5 text-[10px]">
-                  <label>B <input data-aio-b="${idx}" type="number" min="0" value="${r.booyahs}" class="w-10 px-1 py-0.5 rounded border border-themed surface-card text-main text-center" /></label>
-                  <label>Plc <input data-aio-p="${idx}" type="number" min="0" value="${r.placePts}" class="w-12 px-1 py-0.5 rounded border border-themed surface-card text-main text-center" /></label>
-                  <label>Kill <input data-aio-k="${idx}" type="number" min="0" value="${r.killPts}" class="w-12 px-1 py-0.5 rounded border border-themed surface-card text-main text-center" /></label>
-                </div>
-              </div>
-            `).join('');
+          renderOverallAiPreview(mappedO);
           statusEl.textContent = `Parsed ${mappedO.length} squads for Overall Standings at ${new Date().toLocaleTimeString()}!`;
           if (autoApply && mappedO.length) await applyAiPendingRows();
-          return;
+          return mappedO;
         }
         const promptText = `You are an expert Free Fire Esports Observer HUD reader. Inspect EVERY part of this screenshot carefully and return ONLY valid JSON:
 {
@@ -3811,35 +3818,65 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       }
       if (state.aiPendingMode === 'overall') {
         const teamRows = [];
-        state.aiPendingRows.forEach((r, idx) => {
+        const newTeamsList = [];
+        state.aiPendingRows.slice(0, 24).forEach((r, idx) => {
+          const tEl = document.querySelector(`[data-aio-tag="${idx}"]`);
+          const nEl = document.querySelector(`[data-aio-name="${idx}"]`);
           const bEl = document.querySelector(`[data-aio-b="${idx}"]`);
           const pEl = document.querySelector(`[data-aio-p="${idx}"]`);
           const kEl = document.querySelector(`[data-aio-k="${idx}"]`);
+          if (tEl) r.tag = (tEl.value.trim() || r.tag).toUpperCase().slice(0, 6);
+          if (nEl) r.name = nEl.value.trim() || r.name;
           if (bEl) r.booyahs = Math.max(0, Number(bEl.value) || 0);
           if (pEl) r.placePts = Math.max(0, Number(pEl.value) || 0);
           if (kEl) r.killPts = Math.max(0, Number(kEl.value) || 0);
-          const team = getTeam(Number(r.teamId));
-          if (!team) return;
+
+          let team = initialTeams.find(t => t.tag.toUpperCase() === r.tag.toUpperCase())
+            || (r.teamId ? getTeam(Number(r.teamId)) : null)
+            || initialTeams[idx];
+          if (!team) {
+            const nextId = Math.max(idx + 1, initialTeams.reduce((mx, t) => Math.max(mx, Number(t.id) || 0), 0) + 1);
+            team = {
+              id: nextId,
+              tag: r.tag,
+              name: r.name,
+              color: pickTeamColor(idx),
+              prevBooyahs: 0,
+              prevLosses: 0,
+              prevPlace: 0,
+              prevKills: 0,
+              roster: [`${r.tag}_P1`, `${r.tag}_P2`, `${r.tag}_P3`, `${r.tag}_P4`]
+            };
+          }
           team.tag = r.tag;
           team.name = r.name;
           team.prevBooyahs = r.booyahs;
-          team.prevLosses = r.losses;
+          team.prevLosses = r.losses || 0;
           team.prevPlace = r.placePts;
           team.prevKills = r.killPts;
+          newTeamsList.push(team);
           teamRows.push({
             id: team.id, tournament_id: 'ffws-2026', tag: team.tag, name: team.name,
             color: team.color, prev_booyahs: team.prevBooyahs, prev_losses: team.prevLosses,
             prev_place: team.prevPlace, prev_kills: team.prevKills, roster: team.roster
           });
         });
+        if (newTeamsList.length) {
+          initialTeams = newTeamsList;
+          reconcilePlayerStatsWithRosters();
+        }
         state.includeLiveInOverall = false;
+        state.directOverallLoaded = true;
         if (sb && teamRows.length) {
+          await sb.from('teams').delete().eq('tournament_id', 'ffws-2026');
           const { error } = await sb.from('teams').upsert(teamRows);
           if (error) return showToast('Overall save error: ' + error.message);
+          await syncCleanPlayersToSupabase();
+          await persistPollMetaToSupabase();
         }
-        logAudit(`Imported Overall Standings via Screenshot AI (${teamRows.length} squads)`);
+        logAudit(`Imported Full-Page Overall Standings via AI (${teamRows.length} squads)`);
         renderAll();
-        showToast('Overall Standings updated from screenshot & saved!');
+        showToast(`Put ${teamRows.length} squads directly into Overall Standings!`);
         return;
       }
       state.includeLiveInOverall = true;
@@ -4066,6 +4103,11 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         return;
       }
 
+      if (scanMode === 'overall') {
+        await runOverallBatchScan(false);
+        return;
+      }
+
       analyzeScreenshotWithGemini(batch[batch.length - 1], false);
     });
     document.getElementById('applyAiResultBtn').addEventListener('click', applyAiPendingRows);
@@ -4129,6 +4171,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
           if (tourney.poll_json.fraggersActive !== undefined) state.fraggersActive = tourney.poll_json.fraggersActive === true;
           if (tourney.poll_json.question) state.pollQuestion = tourney.poll_json.question;
           if (Array.isArray(tourney.poll_json.options)) state.pollOptions = tourney.poll_json.options;
+          state.directOverallLoaded = tourney.poll_json.directOverallLoaded === true;
           state.qualActive = tourney.poll_json.qualActive === true;
           if (tourney.poll_json.qualCutoff !== undefined) state.qualCutoff = Number(tourney.poll_json.qualCutoff);
           if (tourney.poll_json.qualLabel !== undefined) state.qualLabel = tourney.poll_json.qualLabel;
@@ -4432,7 +4475,8 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         savedTeamLibrary: state.savedTeamLibrary,
         hypeCounts: state.hypeCounts,
         squadCheers: state.squadCheers,
-        frontUpdates: state.frontUpdates
+        frontUpdates: state.frontUpdates,
+        directOverallLoaded: state.directOverallLoaded
       };
     }
 
@@ -5421,6 +5465,68 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         renderFrontUpdates();
         showToast('Front-page update published live!');
       });
+    }
+
+
+    // =========================================================================
+    // v11.4: FULL-PAGE POINTS TABLE AI READER -> DIRECT OVERALL STANDINGS (12-24 TEAMS)
+    // =========================================================================
+    function renderOverallAiPreview(rows) {
+      state.aiPendingRows = rows;
+      const box = document.getElementById('aiPreviewTable');
+      if (!box) return;
+      box.innerHTML =
+        `<div class="mb-2 pb-1 border-b border-themed font-bold text-main">OVERALL STANDINGS PREVIEW (${rows.length} Teams — Edit if needed, then Apply &amp; Push Live)</div>` +
+        rows.map((r, idx) => `
+          <div class="flex items-center justify-between gap-1.5 py-1.5 border-b border-themed/50 flex-wrap">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="text-[10px] font-mono-num font-bold text-muted w-5">#${idx + 1}</span>
+              <input data-aio-tag="${idx}" type="text" value="${r.tag}" maxlength="6" class="w-14 px-1.5 py-0.5 rounded border border-themed surface-card text-main font-mono-num font-bold uppercase text-[11px]" />
+              <input data-aio-name="${idx}" type="text" value="${r.name}" class="w-28 sm:w-36 px-1.5 py-0.5 rounded border border-themed surface-card text-main font-semibold text-[11px]" />
+            </div>
+            <div class="flex items-center gap-1.5 text-[10px]">
+              <label>B <input data-aio-b="${idx}" type="number" min="0" value="${r.booyahs}" class="w-10 px-1 py-0.5 rounded border border-themed surface-card text-main text-center" /></label>
+              <label>Plc <input data-aio-p="${idx}" type="number" min="0" value="${r.placePts}" class="w-12 px-1 py-0.5 rounded border border-themed surface-card text-main text-center" /></label>
+              <label>Kill <input data-aio-k="${idx}" type="number" min="0" value="${r.killPts}" class="w-12 px-1 py-0.5 rounded border border-themed surface-card text-main text-center" /></label>
+            </div>
+          </div>
+        `).join('');
+    }
+
+    async function runOverallBatchScan(directPush) {
+      const batch = state.queuedScreenshots.length ? state.queuedScreenshots : (state.lastScreenshotDataUrl ? [state.lastScreenshotDataUrl] : []);
+      if (!batch.length) return showToast('Paste (Ctrl+V) or upload 1-2 full-page points table images first.');
+      const modeSel = document.getElementById('aiScanMode');
+      if (modeSel) modeSel.value = 'overall';
+      state.aiPendingMode = 'overall';
+      const statusEl = document.getElementById('autoWatchStatus');
+      const merged = new Map();
+
+      for (let i = 0; i < batch.length; i++) {
+        if (statusEl) statusEl.textContent = `Reading Full-Page Points Table (${i + 1} of ${batch.length})...`;
+        setScreenshotPreview(batch[i]);
+        if (i > 0) await new Promise(r => setTimeout(r, 1200));
+        const rows = await analyzeScreenshotWithGemini(batch[i], false);
+        if (Array.isArray(rows)) {
+          rows.forEach(r => {
+            const key = r.tag || `SLOT_${r.slot}`;
+            merged.set(key, r);
+          });
+        }
+      }
+
+      const finalRows = Array.from(merged.values()).slice(0, 24);
+      if (!finalRows.length) return;
+      renderOverallAiPreview(finalRows);
+      if (statusEl) statusEl.textContent = `Extracted ${finalRows.length} teams from ${batch.length} image(s)!`;
+      if (directPush || document.getElementById('autoPublishAiToggle')?.checked) {
+        await applyAiPendingRows();
+      }
+    }
+
+    const directOverallBtn = document.getElementById('readDirectOverallBtn');
+    if (directOverallBtn) {
+      directOverallBtn.addEventListener('click', () => runOverallBatchScan(true));
     }
 
     checkAdminDeviceUnlock();
