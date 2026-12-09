@@ -9,25 +9,29 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#262626" />
+  <meta name="theme-color" content="#047857" />
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg-page: #F6F6F6;
+      --bg-page: #F2F7F4;
       --bg-surface: #FFFFFF;
-      --bg-subtle: #F2F2F2;
-      --border-color: #DEDEDE;
-      --text-main: #1F1F1F;
-      --text-muted: #5C5C5C;
+      --bg-subtle: #E8F2EC;
+      --border-color: #CBE0D5;
+      --text-main: #13221B;
+      --text-muted: #4C665A;
+      --accent-green: #059669;
+      --accent-green-bright: #10B981;
     }
     body.dark-theme {
-      --bg-page: #141414;
-      --bg-surface: #1F1F1F;
-      --bg-subtle: #2A2A2A;
-      --border-color: #383838;
-      --text-main: #F5F5F5;
-      --text-muted: #A8A8A8;
+      --bg-page: #141917;
+      --bg-surface: #1C2320;
+      --bg-subtle: #242E2A;
+      --border-color: #31423A;
+      --text-main: #F0F7F4;
+      --text-muted: #98B0A4;
+      --accent-green: #10B981;
+      --accent-green-bright: #34D399;
     }
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
@@ -47,8 +51,8 @@
     .text-muted { color: var(--text-muted); }
     .border-themed { border-color: var(--border-color); }
 
-    body.dark-theme .hover-row:hover { background-color: rgba(255, 255, 255, 0.06); }
-    body:not(.dark-theme) .hover-row:hover { background-color: rgba(31, 31, 31, 0.04); }
+    body.dark-theme .hover-row:hover { background-color: rgba(16, 185, 129, 0.09); }
+    body:not(.dark-theme) .hover-row:hover { background-color: rgba(5, 150, 105, 0.06); }
 
     .font-mono-num {
       font-family: 'JetBrains Mono', ui-monospace, monospace;
@@ -65,10 +69,10 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col pb-16 md:pb-0">
+<body class="dark-theme min-h-screen flex flex-col pb-16 md:pb-0">
 
   <!-- Top Brand Header (Public Fan View Only — Admin Panel Hidden Until Login) -->
-  <header class="bg-neutral-800 text-white sticky top-0 z-40 shadow-sm">
+  <header class="bg-emerald-700 text-white sticky top-0 z-40 shadow-md border-b border-emerald-600/60">
     <div class="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
         <div class="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center font-extrabold text-sm tracking-tight border border-white/25">
@@ -77,9 +81,9 @@
         <div>
           <div class="font-extrabold text-lg leading-none tracking-tight flex items-center gap-1.5">
             einfo
-            <span class="text-[10px] font-semibold uppercase tracking-wider bg-white text-neutral-900 px-1.5 py-0.5 rounded">MAX</span>
+            <span class="text-[10px] font-bold uppercase tracking-wider bg-neutral-950 text-emerald-400 border border-emerald-400/40 px-1.5 py-0.5 rounded">MAX</span>
           </div>
-          <p class="text-[11px] text-neutral-200 leading-none mt-0.5 hidden sm:block">Live Free Fire Esports Scores</p>
+          <p class="text-[11px] text-emerald-100 leading-none mt-0.5 hidden sm:block">Live Free Fire Esports Scores</p>
         </div>
       </div>
 
@@ -95,6 +99,10 @@
       </nav>
 
       <div class="flex items-center gap-1.5">
+        <button id="installPwaBtn" class="hidden items-center gap-1 text-xs font-bold bg-white text-neutral-900 hover:bg-neutral-200 px-2.5 py-1.5 rounded-lg transition" title="Install einfo App">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Install App</span>
+        </button>
         <button id="themeToggleBtn" class="p-2 rounded-lg bg-white/15 hover:bg-white/25 transition" title="Toggle Dark / Light Mode" aria-label="Toggle Dark Mode">
           <i data-lucide="moon" class="w-4 h-4"></i>
         </button>
@@ -113,7 +121,7 @@
     </div>
 
     <!-- Mobile Nav Drawer -->
-    <div id="mobileNav" class="hidden md:hidden bg-neutral-900 border-t border-white/15 px-4 py-2 space-y-1">
+    <div id="mobileNav" class="hidden md:hidden bg-[#141917] border-t border-emerald-600/40 px-4 py-2 space-y-1">
       <button data-nav="live" class="nav-btn-mobile w-full text-left px-3 py-2 rounded-lg text-sm font-semibold">Live Center</button>
       <button data-nav="standings" class="nav-btn-mobile w-full text-left px-3 py-2 rounded-lg text-sm font-semibold">Overall Standings</button>
       <button data-nav="fraggers" class="nav-btn-mobile w-full text-left px-3 py-2 rounded-lg text-sm font-semibold">Top Fraggers &amp; Teams</button>
@@ -122,37 +130,37 @@
   </header>
 
   <!-- Active Admin Session Banner (Only Visible When Logged In) -->
-  <div id="adminSessionBar" class="hidden bg-neutral-950 text-white border-b border-neutral-800">
+  <div id="adminSessionBar" class="hidden bg-[#101513] text-white border-b border-emerald-900/60">
     <div class="max-w-6xl mx-auto px-4 py-2 flex items-center justify-between gap-2 flex-wrap text-xs">
       <div class="flex items-center gap-2">
-        <span class="inline-flex items-center gap-1 bg-white text-neutral-900 font-bold px-2 py-0.5 rounded text-[10px] uppercase">Admin Mode</span>
+        <span class="inline-flex items-center gap-1 bg-emerald-500 text-neutral-950 font-extrabold px-2 py-0.5 rounded text-[10px] uppercase">Admin Mode</span>
         <span id="adminIdentityLabel" class="font-semibold text-neutral-200">Signed in</span>
-        <span id="autoSyncBadge" class="hidden inline-flex items-center gap-1 text-[10px] font-bold bg-neutral-800 border border-neutral-600 text-white px-2 py-0.5 rounded-full">
-          <span class="w-1.5 h-1.5 rounded-full bg-white live-dot"></span>
+        <span id="autoSyncBadge" class="hidden inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-600 border border-neutral-600 text-white px-2 py-0.5 rounded-full">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span>
           AUTO-SYNC ON
         </span>
       </div>
       <div class="flex items-center gap-1.5 flex-wrap">
         <button type="button" data-quick-jump="scorer" class="qj-btn px-2.5 py-1 rounded bg-white text-neutral-900 font-bold text-[11px] hover:bg-neutral-200 transition">Scorer</button>
-        <button type="button" data-quick-jump="ai" class="qj-btn px-2.5 py-1 rounded bg-neutral-800 border border-neutral-700 text-white font-semibold text-[11px] hover:bg-neutral-700 transition">AI Scan</button>
-        <button type="button" data-quick-jump="teams:match" class="qj-btn px-2.5 py-1 rounded bg-neutral-800 border border-neutral-700 text-neutral-200 font-semibold text-[11px] hover:bg-neutral-700 transition">Match</button>
-        <button type="button" data-quick-jump="teams:squads" class="qj-btn px-2.5 py-1 rounded bg-neutral-800 border border-neutral-700 text-neutral-200 font-semibold text-[11px] hover:bg-neutral-700 transition">Squads</button>
-        <button type="button" data-quick-jump="players" class="qj-btn px-2.5 py-1 rounded bg-neutral-800 border border-neutral-700 text-neutral-200 font-semibold text-[11px] hover:bg-neutral-700 transition">Players</button>
+        <button type="button" data-quick-jump="ai" class="qj-btn px-2.5 py-1 rounded bg-emerald-600 border border-emerald-800/70 text-white font-semibold text-[11px] hover:bg-neutral-700 transition">AI Scan</button>
+        <button type="button" data-quick-jump="teams:match" class="qj-btn px-2.5 py-1 rounded bg-emerald-600 border border-emerald-800/70 text-neutral-200 font-semibold text-[11px] hover:bg-neutral-700 transition">Match</button>
+        <button type="button" data-quick-jump="teams:squads" class="qj-btn px-2.5 py-1 rounded bg-emerald-600 border border-emerald-800/70 text-neutral-200 font-semibold text-[11px] hover:bg-neutral-700 transition">Squads</button>
+        <button type="button" data-quick-jump="players" class="qj-btn px-2.5 py-1 rounded bg-emerald-600 border border-emerald-800/70 text-neutral-200 font-semibold text-[11px] hover:bg-neutral-700 transition">Players</button>
         <button id="openAdminViewBtn" class="hidden">Open /admin</button>
-        <button id="switchAdminBtn" class="px-2 py-1 rounded bg-neutral-800 border border-neutral-700 text-neutral-300 font-semibold text-[11px] hover:bg-neutral-700 transition">Switch</button>
-        <button id="logoutAdminBtn" class="px-2 py-1 rounded bg-neutral-800 border border-neutral-700 text-neutral-400 font-semibold text-[11px] hover:bg-neutral-700 transition">Out</button>
+        <button id="switchAdminBtn" class="px-2 py-1 rounded bg-emerald-600 border border-emerald-800/70 text-neutral-300 font-semibold text-[11px] hover:bg-neutral-700 transition">Switch</button>
+        <button id="logoutAdminBtn" class="px-2 py-1 rounded bg-emerald-600 border border-emerald-800/70 text-neutral-400 font-semibold text-[11px] hover:bg-neutral-700 transition">Out</button>
       </div>
     </div>
   </div>
 
   <!-- Horizontal Match Strip -->
-  <section class="bg-neutral-900 text-white border-b border-neutral-800">
+  <section class="bg-[#181F1C] text-white border-b border-emerald-900/50">
     <div class="max-w-6xl mx-auto px-4 py-3">
       <div class="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
         <div class="flex items-center gap-2 text-xs font-semibold text-neutral-200">
-          <span class="w-2 h-2 rounded-full bg-white live-dot"></span>
+          <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span>
           <span>MATCH CENTER</span>
-          <span id="liveTickerChip" class="hidden sm:inline-flex items-center gap-1.5 bg-neutral-800 border border-neutral-700 text-neutral-200 px-2.5 py-0.5 rounded-full text-[11px] font-medium max-w-md truncate">
+          <span id="liveTickerChip" class="hidden sm:inline-flex items-center gap-1.5 bg-emerald-600 border border-emerald-800/70 text-neutral-200 px-2.5 py-0.5 rounded-full text-[11px] font-medium max-w-md truncate">
             Latest: Apex Hawks wipe Blaze Crew at Clock Tower!
           </span>
         </div>
@@ -183,7 +191,7 @@
         <h2 id="emptyStateHeading" class="text-lg font-extrabold text-main">No matches currently live</h2>
         <p id="emptyStateSubtext" class="text-xs text-muted max-w-md mx-auto">The last match has finished and been saved to Completed. Check final scoreboards, commentary, or overall tournament standings below.</p>
         <div class="flex items-center justify-center gap-2 pt-1 flex-wrap">
-          <button id="emptyViewCompletedBtn" class="px-4 py-2 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">View Completed Matches</button>
+          <button id="emptyViewCompletedBtn" class="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">View Completed Matches</button>
           <button id="emptyViewOverallBtn" class="px-4 py-2 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Overall Standings</button>
         </div>
       </div>
@@ -193,8 +201,8 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-themed">
           <div>
             <div class="flex items-center gap-2 flex-wrap">
-              <span id="matchStatusBadge" class="inline-flex items-center gap-1.5 text-xs font-bold px-2 py-0.5 rounded bg-neutral-800 text-white border border-neutral-700">
-                <span class="w-1.5 h-1.5 rounded-full bg-white live-dot"></span>
+              <span id="matchStatusBadge" class="inline-flex items-center gap-1.5 text-xs font-bold px-2 py-0.5 rounded bg-emerald-600 text-white border border-emerald-800/70">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span>
                 LIVE
               </span>
               <span id="matchTournamentLabel" class="text-xs font-semibold text-muted uppercase tracking-wide"></span>
@@ -204,11 +212,15 @@
           </div>
 
           <div class="flex items-center gap-2 flex-wrap">
+            <button id="downloadPosterBtn" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg subtle-box border hover:opacity-85 transition text-main">
+              <i data-lucide="image-down" class="w-3.5 h-3.5"></i>
+              Poster PNG
+            </button>
             <button id="shareScoreBtn" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg subtle-box border hover:opacity-85 transition text-main">
               <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
               Share Card
             </button>
-            <button id="watchStreamBtn" class="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-700 transition">
+            <button id="watchStreamBtn" class="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-800/70 transition">
               <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
               Watch Live
             </button>
@@ -232,6 +244,14 @@
             <div id="lblLeader" class="text-[11px] font-semibold text-muted uppercase">Current Leader</div>
             <div id="statLeader" class="text-lg font-extrabold text-main mt-0.5 truncate">--</div>
           </div>
+        </div>
+        <div id="matchMvpStrip" class="hidden mt-3 pt-3 border-t border-themed flex items-center justify-between gap-2 flex-wrap text-xs">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-emerald-600 text-white font-bold text-[10px] uppercase tracking-wide">MVP Spotlight</span>
+            <span id="matchMvpName" class="font-extrabold text-main">--</span>
+            <span id="matchMvpTeam" class="text-[11px] font-mono-num text-muted"></span>
+          </div>
+          <div id="matchMvpStats" class="font-mono-num font-bold text-main text-[11px]"></div>
         </div>
       </div>
 
@@ -272,7 +292,7 @@
                   <th class="py-2.5 pl-2 pr-4 text-right">Total</th>
                 </tr>
               </thead>
-              <tbody id="liveTableBody" class="divide-y divide-neutral-200/70">
+              <tbody id="liveTableBody" class="divide-y divide-emerald-900/25">
                 <!-- Populated by JS -->
               </tbody>
             </table>
@@ -292,8 +312,41 @@
                 <button data-lang="hi" class="lang-btn px-2 py-0.5 rounded transition">Hinglish</button>
               </div>
             </div>
-            <div id="commentaryFeed" class="divide-y divide-neutral-200/70 max-h-[420px] overflow-y-auto">
+            <div id="commentaryFeed" class="divide-y divide-emerald-900/25 max-h-[420px] overflow-y-auto">
               <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <div id="liveHypeCard" class="hidden surface-card rounded-xl border shadow-sm p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-main">Live Match Hype</h3>
+              <span id="hypeTotalLabel" class="text-[11px] font-mono-num text-muted">0 cheers</span>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button data-hype="fire" type="button" class="hype-react-btn subtle-box border rounded-lg py-1.5 px-1 text-center hover:opacity-80 transition">
+                <div class="text-sm leading-none">&#128293;</div>
+                <div id="hypeCntFire" class="text-[11px] font-mono-num font-bold text-main mt-1">0</div>
+              </button>
+              <button data-hype="crown" type="button" class="hype-react-btn subtle-box border rounded-lg py-1.5 px-1 text-center hover:opacity-80 transition">
+                <div class="text-sm leading-none">&#128081;</div>
+                <div id="hypeCntCrown" class="text-[11px] font-mono-num font-bold text-main mt-1">0</div>
+              </button>
+              <button data-hype="target" type="button" class="hype-react-btn subtle-box border rounded-lg py-1.5 px-1 text-center hover:opacity-80 transition">
+                <div class="text-sm leading-none">&#127919;</div>
+                <div id="hypeCntTarget" class="text-[11px] font-mono-num font-bold text-main mt-1">0</div>
+              </button>
+              <button data-hype="skull" type="button" class="hype-react-btn subtle-box border rounded-lg py-1.5 px-1 text-center hover:opacity-80 transition">
+                <div class="text-sm leading-none">&#128128;</div>
+                <div id="hypeCntSkull" class="text-[11px] font-mono-num font-bold text-main mt-1">0</div>
+              </button>
+            </div>
+            <div class="pt-2 border-t border-themed space-y-1.5">
+              <div class="text-[11px] font-bold text-muted uppercase">Cheer for Your Squad</div>
+              <div class="flex gap-1.5">
+                <select id="cheerSquadSelect" class="flex-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg subtle-box border text-main"></select>
+                <button id="cheerSquadBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Cheer +1</button>
+              </div>
+              <div id="topCheeredList" class="flex flex-wrap gap-1.5 pt-1 text-[11px]"></div>
             </div>
           </div>
 
@@ -324,9 +377,9 @@
             <select id="overallArchiveSelect" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg subtle-box border text-main">
               <option value="current">Current Tournament (Live)</option>
             </select>
-            <button id="deleteSelectedOverallBtn" type="button" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">Delete Archive</button>
+            <button id="deleteSelectedOverallBtn" type="button" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Delete Archive</button>
             <span id="overallQualBadge" class="inline-flex items-center gap-1.5 text-xs font-semibold text-main subtle-box border px-2.5 py-1 rounded-lg self-start">
-              <span class="w-2 h-2 rounded-full bg-neutral-800"></span>
+              <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
               <span id="overallQualText">Top 6 Qualify</span>
             </span>
           </div>
@@ -344,7 +397,7 @@
                 <th class="py-2.5 pl-2 pr-4 text-right">Total</th>
               </tr>
             </thead>
-            <tbody id="overallTableBody" class="divide-y divide-neutral-200/70">
+            <tbody id="overallTableBody" class="divide-y divide-emerald-900/25">
               <!-- Populated by JS -->
             </tbody>
           </table>
@@ -377,7 +430,7 @@
             <h2 class="text-base font-extrabold text-main">Tournament MVP &amp; Top Fraggers</h2>
             <p class="text-xs text-muted mt-0.5">Ranked by total eliminations across 3 matches</p>
           </div>
-          <div id="fraggersList" class="divide-y divide-neutral-200/70">
+          <div id="fraggersList" class="divide-y divide-emerald-900/25">
             <!-- Populated by JS -->
           </div>
         </div>
@@ -399,7 +452,7 @@
 
     <!-- VIEW 4: PRIVATE 2-ADMIN CONSOLE (/admin — LOCKED BEHIND LOGIN) -->
     <section id="view-admin" class="view-section hidden space-y-5">
-      <div class="bg-neutral-900 text-white rounded-xl p-4 sm:p-5 border border-neutral-800 shadow-sm">
+      <div class="bg-[#181F1C] text-white rounded-xl p-4 sm:p-5 border border-emerald-900/60 shadow-sm">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-neutral-300">
@@ -420,13 +473,13 @@
           </div>
         </div>
         <!-- 1-Click Quick Actions Strip (Zero Tab Hunting) -->
-        <div class="mt-3 pt-3 border-t border-neutral-800 flex items-center gap-2 flex-wrap">
+        <div class="mt-3 pt-3 border-t border-emerald-900/60 flex items-center gap-2 flex-wrap">
           <span class="text-[10px] font-bold uppercase tracking-wider text-neutral-400">1-Click:</span>
           <button id="qaNewMatchBtn" type="button" class="px-2.5 py-1 rounded text-[11px] font-bold bg-white text-neutral-900 hover:bg-neutral-200 transition">+ New Match</button>
-          <button id="qaFinishBtn" type="button" class="px-2.5 py-1 rounded text-[11px] font-bold bg-neutral-800 border border-neutral-700 text-white hover:bg-neutral-700 transition">Finish &amp; Save</button>
-          <button id="qaResetLobbyBtn" type="button" class="px-2.5 py-1 rounded text-[11px] font-bold bg-neutral-800 border border-neutral-700 text-neutral-200 hover:bg-neutral-700 transition">Reset Lobby (0)</button>
-          <button id="qaTogglePollBtn" type="button" class="px-2.5 py-1 rounded text-[11px] font-bold bg-neutral-800 border border-neutral-700 text-neutral-200 hover:bg-neutral-700 transition">Poll: OFF</button>
-          <button id="qaToggleFraggersBtn" type="button" class="px-2.5 py-1 rounded text-[11px] font-bold bg-neutral-800 border border-neutral-700 text-neutral-200 hover:bg-neutral-700 transition">Fraggers: OFF</button>
+          <button id="qaFinishBtn" type="button" class="px-2.5 py-1 rounded text-[11px] font-bold bg-emerald-600 border border-emerald-800/70 text-white hover:bg-neutral-700 transition">Finish &amp; Save</button>
+          <button id="qaResetLobbyBtn" type="button" class="px-2.5 py-1 rounded text-[11px] font-bold bg-emerald-600 border border-emerald-800/70 text-neutral-200 hover:bg-neutral-700 transition">Reset Lobby (0)</button>
+          <button id="qaTogglePollBtn" type="button" class="px-2.5 py-1 rounded text-[11px] font-bold bg-emerald-600 border border-emerald-800/70 text-neutral-200 hover:bg-neutral-700 transition">Poll: OFF</button>
+          <button id="qaToggleFraggersBtn" type="button" class="px-2.5 py-1 rounded text-[11px] font-bold bg-emerald-600 border border-emerald-800/70 text-neutral-200 hover:bg-neutral-700 transition">Fraggers: OFF</button>
         </div>
       </div>
 
@@ -443,28 +496,28 @@
           </div>
           <div class="flex items-center gap-2 flex-wrap">
             <span id="scorerAiLinkStatus" class="text-[11px] font-mono-num subtle-box border px-2.5 py-1 rounded-lg text-muted">AI Link: Ready (Ctrl+V here)</span>
-            <button id="scorerQuickScanBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">Open Screenshot AI</button>
+            <button id="scorerQuickScanBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Open Screenshot AI</button>
           </div>
         </div>
 
-        <div class="bg-neutral-900 text-white rounded-xl p-4 border border-neutral-800">
+        <div class="bg-[#181F1C] text-white rounded-xl p-4 border border-emerald-900/60">
           <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
             <span class="text-xs font-semibold text-neutral-300">ThinkPad Hotkeys: Keys <strong class="text-white">1&ndash;9, 0, -, =</strong> select &middot; <strong class="text-white">K</strong> Kill &middot; <strong class="text-white">D</strong> Alive-1 &middot; <strong class="text-white">E</strong> Eliminate &middot; <strong class="text-white">B</strong> Booyah &middot; <strong class="text-white">Z</strong> Undo</span>
             <div class="flex items-center gap-2">
-              <button id="undoActionBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 transition flex items-center gap-1">
+              <button id="undoActionBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-neutral-700 border border-emerald-800/70 transition flex items-center gap-1">
                 <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
                 Undo (Z)
               </button>
-              <button id="resetMatchBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 transition">
+              <button id="resetMatchBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-neutral-700 border border-emerald-800/70 transition">
                 Reset Lobby (0)
               </button>
             </div>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
             <button id="btnAddKill" class="bg-white hover:bg-neutral-200 text-neutral-900 font-extrabold text-xs py-2.5 px-3 rounded-lg transition">+1 Kill (K)</button>
-            <button id="btnSubKill" class="bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-semibold text-xs py-2.5 px-3 rounded-lg border border-neutral-700 transition">-1 Kill (Shift+K)</button>
+            <button id="btnSubKill" class="bg-emerald-600 hover:bg-neutral-700 text-neutral-200 font-semibold text-xs py-2.5 px-3 rounded-lg border border-emerald-800/70 transition">-1 Kill (Shift+K)</button>
             <button id="btnDropAlive" class="bg-neutral-700 hover:bg-neutral-600 text-white font-bold text-xs py-2.5 px-3 rounded-lg transition">-1 Alive (D)</button>
-            <button id="btnEliminate" class="bg-neutral-800 hover:bg-neutral-700 text-white font-bold text-xs py-2.5 px-3 rounded-lg border border-neutral-600 transition">Eliminate Squad (E)</button>
+            <button id="btnEliminate" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2.5 px-3 rounded-lg border border-neutral-600 transition">Eliminate Squad (E)</button>
             <button id="btnBooyah" class="col-span-2 sm:col-span-1 bg-white hover:bg-neutral-200 text-neutral-900 font-extrabold text-xs py-2.5 px-3 rounded-lg transition">Award Booyah (B)</button>
           </div>
         </div>
@@ -509,7 +562,7 @@
               <label for="commentaryHinglishInput" class="block text-[11px] font-bold text-muted uppercase mb-1">Hinglish Line (Optional)</label>
               <input id="commentaryHinglishInput" type="text" placeholder="Type Hinglish update..." class="w-full text-xs px-3 py-2 rounded-lg subtle-box border text-main focus:outline-none focus:ring-2 focus:ring-neutral-500" />
             </div>
-            <button id="postCommentaryBtn" class="px-4 py-2 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">Publish Live Commentary</button>
+            <button id="postCommentaryBtn" class="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Publish Live Commentary</button>
           </div>
         </div>
 
@@ -534,7 +587,7 @@
       <div id="admin-tab-teams" class="admin-subtab hidden space-y-4">
         <!-- Clean Sub-Tab Bar inside Teams & Matches -->
         <div class="surface-card rounded-xl border shadow-sm p-2 flex items-center gap-1.5 flex-wrap">
-          <button type="button" data-tm-sub="match" class="tm-sub-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-neutral-800 text-white">1. Match &amp; Schedule</button>
+          <button type="button" data-tm-sub="match" class="tm-sub-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-emerald-600 text-white">1. Match &amp; Schedule</button>
           <button type="button" data-tm-sub="squads" class="tm-sub-btn px-3 py-1.5 rounded-lg text-xs font-bold transition subtle-box text-main border">2. Squads &amp; Players</button>
           <button type="button" data-tm-sub="display" class="tm-sub-btn px-3 py-1.5 rounded-lg text-xs font-bold transition subtle-box text-main border">3. Poll &amp; Display</button>
           <button type="button" data-tm-sub="overall" class="tm-sub-btn px-3 py-1.5 rounded-lg text-xs font-bold transition subtle-box text-main border">4. Overall &amp; Archives</button>
@@ -549,12 +602,12 @@
                 <p class="text-xs text-muted">Edit name, status, or stream link, then click Save.</p>
               </div>
               <div class="flex items-center gap-1.5 flex-wrap">
-                <button id="saveTeamsAndMatchBtn" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">Save All</button>
+                <button id="saveTeamsAndMatchBtn" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Save All</button>
                 <button id="createNewMatchBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">+ New Match</button>
                 <button id="archiveMatchBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Finish &amp; Archive</button>
                 <button id="startFreshMatchBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Reset Lobby</button>
                 <button id="clearCommentaryBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Clear Chat</button>
-                <button id="deleteMatchBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-neutral-900 hover:bg-neutral-700 text-white border border-neutral-700 transition">Delete Match</button>
+                <button id="deleteMatchBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-neutral-900 hover:bg-neutral-700 text-white border border-emerald-800/70 transition">Delete Match</button>
               </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -587,7 +640,7 @@
                 <h4 class="text-xs font-extrabold text-main uppercase">Pre-Schedule Upcoming Match</h4>
                 <p class="text-[11px] text-muted">Shows under Upcoming and auto-flips to LIVE at kickoff time.</p>
               </div>
-              <button id="scheduleMatchBtn" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition shrink-0">+ Schedule Match</button>
+              <button id="scheduleMatchBtn" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition shrink-0">+ Schedule Match</button>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <input id="schedMatchTitle" type="text" placeholder="Match Title (e.g. Match 4 · Purgatory)" class="text-xs px-3 py-2 rounded-lg subtle-box border text-main" />
@@ -604,19 +657,62 @@
         </div>
 
         <!-- SUB-SECTION 2: SQUADS & PLAYERS -->
-        <div id="tm-sub-squads" class="tm-sub-panel hidden surface-card rounded-xl border shadow-sm p-4 sm:p-5 space-y-3">
-          <div class="flex items-center justify-between gap-2 w-full flex-wrap">
-            <div>
-              <h3 id="editSquadsHeading" class="text-sm font-extrabold text-main">Edit Real Squads</h3>
-              <p class="text-xs text-muted">Edit tag, name, 4 players, or delete a squad (remember to click Save All in Match &amp; Schedule).</p>
+        <div id="tm-sub-squads" class="tm-sub-panel hidden space-y-4">
+          <!-- 2A. 1-CLICK BULK ROSTER PASTE & CSV IMPORTER -->
+          <div class="surface-card rounded-xl border shadow-sm p-4 sm:p-5 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-extrabold text-main">1-Click Bulk Roster Paste &amp; CSV Importer</h3>
+                <p class="text-xs text-muted">Paste all 12 teams &amp; 48 players at once (zero AI errors) or upload a tournament CSV sheet.</p>
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <input id="csvRosterFileInput" type="file" accept=".csv,text/csv" class="hidden" />
+                <button id="uploadCsvRosterBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Upload CSV</button>
+                <button id="downloadSampleCsvBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold subtle-box border text-muted hover:text-main transition">Sample CSV</button>
+              </div>
             </div>
-            <div class="flex items-center gap-2">
-              <button id="addSquadBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">+ Add Squad</button>
-              <button id="saveSquadsMirrorBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">Save Squads</button>
+            <textarea id="bulkRosterInput" rows="4" placeholder="Paste one team per line, e.g.:&#10;FLCN: Player1, Player2, Player3, Player4&#10;TSG | TSG Army | P1, P2, P3, P4&#10;HORA - PlayerA, PlayerB, PlayerC, PlayerD" class="w-full text-xs font-mono-num px-3 py-2 rounded-lg subtle-box border text-main"></textarea>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <label class="inline-flex items-center gap-1.5 text-xs font-medium text-main cursor-pointer">
+                <input id="bulkSaveToLibCheck" type="checkbox" checked />
+                Also save imported teams to Saved Team Library
+              </label>
+              <button id="runBulkRosterImportBtn" type="button" class="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Import All Rosters (1-Click)</button>
             </div>
           </div>
-          <div id="editTeamsList" class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <!-- Populated by JS -->
+
+          <!-- 2B. SAVED TEAM LIBRARY (REUSABLE & EDITABLE FOR FUTURE TOURNAMENTS) -->
+          <div class="surface-card rounded-xl border shadow-sm p-4 sm:p-5 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 id="savedLibHeading" class="text-sm font-extrabold text-main">Saved Team Library (0 Saved)</h3>
+                <p class="text-xs text-muted">Save teams once for future tournaments. Edit any released/new player name anytime &amp; click Save.</p>
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button id="saveLobbyToLibBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Save Current Lobby to Library</button>
+                <button id="loadAllLibToLobbyBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Load All to Tournament</button>
+              </div>
+            </div>
+            <div id="savedTeamLibraryList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- 2C. ACTIVE TOURNAMENT SQUADS EDITOR -->
+          <div class="surface-card rounded-xl border shadow-sm p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2 w-full flex-wrap">
+              <div>
+                <h3 id="editSquadsHeading" class="text-sm font-extrabold text-main">Edit Real Squads</h3>
+                <p class="text-xs text-muted">Edit tag, name, 4 players, save to library, or delete a squad.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="addSquadBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">+ Add Squad</button>
+                <button id="saveSquadsMirrorBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Save Squads</button>
+              </div>
+            </div>
+            <div id="editTeamsList" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <!-- Populated by JS -->
+            </div>
           </div>
         </div>
 
@@ -633,10 +729,14 @@
                 Top Fraggers ON
               </label>
               <label class="inline-flex items-center gap-1.5 text-xs font-bold text-main cursor-pointer subtle-box border px-2.5 py-1.5 rounded-lg">
+                <input id="editHypeActive" type="checkbox" />
+                Live Hype ON
+              </label>
+              <label class="inline-flex items-center gap-1.5 text-xs font-bold text-main cursor-pointer subtle-box border px-2.5 py-1.5 rounded-lg">
                 <input id="editPollActive" type="checkbox" />
                 Poll LIVE
               </label>
-              <button id="savePollBtn" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">Save Display &amp; Poll</button>
+              <button id="savePollBtn" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Save Display &amp; Poll</button>
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-themed">
@@ -666,7 +766,7 @@
               <p class="text-xs text-muted">Push completed matches to Overall, save tournament archives, or reset points for a new event.</p>
             </div>
             <div class="flex items-center gap-1.5 flex-wrap">
-              <button id="saveOverallArchiveBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">Save Overall Archive</button>
+              <button id="saveOverallArchiveBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Save Overall Archive</button>
               <button id="resetOverallOnlyBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Clear Overall (0)</button>
               <button id="resetAllStatsZeroBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Reset All Stats (0)</button>
             </div>
@@ -692,8 +792,9 @@
               <p class="text-xs text-muted">Edit Kills, Knocks, Damage, MVPs, Wins, and Losses for any player (auto-updates Top Fraggers &amp; Squad Drawers).</p>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
+              <button id="playersOpenBulkBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Bulk Paste / CSV</button>
               <select id="playerTeamFilter" class="text-xs font-semibold px-3 py-1.5 rounded-lg subtle-box border text-main"></select>
-              <button id="savePlayerStatsBtn" class="px-4 py-2 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">
+              <button id="savePlayerStatsBtn" class="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">
                 Save Player Stats
               </button>
             </div>
@@ -712,7 +813,7 @@
                   <th class="py-2 px-2 w-16">Losses</th>
                 </tr>
               </thead>
-              <tbody id="editPlayersTableBody" class="divide-y divide-neutral-200/70">
+              <tbody id="editPlayersTableBody" class="divide-y divide-emerald-900/25">
                 <!-- Populated by JS -->
               </tbody>
             </table>
@@ -730,7 +831,7 @@
             </div>
             <div class="flex gap-2">
               <input id="geminiKeyInput" type="password" placeholder="Paste Gemini API key (AIza...)" class="flex-1 text-xs px-3 py-2 rounded-lg subtle-box border text-main" />
-              <button id="saveGeminiKeyBtn" class="px-3 py-2 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">Save Key</button>
+              <button id="saveGeminiKeyBtn" class="px-3 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Save Key</button>
             </div>
             <div class="pt-3 border-t border-themed space-y-2">
               <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -749,13 +850,13 @@
                 <div class="text-[11px] text-muted mt-1">Or select up to 12 screenshots at once (batch auto-fill!)</div>
                 <input id="screenshotFileInput" type="file" accept="image/*" multiple class="hidden" />
                 <div class="mt-2.5 flex items-center justify-center gap-2 flex-wrap">
-                  <button id="triggerUploadBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-neutral-800 text-white">Choose 1&ndash;12 Images</button>
+                  <button id="triggerUploadBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white">Choose 1&ndash;12 Images</button>
                   <span id="batchQueueBadge" class="hidden text-[11px] font-mono-num font-bold subtle-box border px-2 py-1 rounded-lg text-main">0 images queued</span>
                   <button id="clearQueueBtn" type="button" class="hidden text-[11px] font-bold underline text-muted hover:text-main">Clear</button>
                 </div>
               </div>
               <img id="screenshotPreviewImg" class="hidden w-full max-h-40 object-contain rounded-lg border border-themed" alt="Screenshot preview" />
-              <button id="runVisionAiBtn" class="w-full py-2 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">Read Scoreboard with Gemini AI</button>
+              <button id="runVisionAiBtn" class="w-full py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Read Scoreboard with Gemini AI</button>
             </div>
           </div>
 
@@ -774,7 +875,7 @@
                     <option value="20">Every 20s</option>
                     <option value="30">Every 30s</option>
                   </select>
-                  <button id="startAutoWatchBtn" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">Start Auto-Watch</button>
+                  <button id="startAutoWatchBtn" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Start Auto-Watch</button>
                 </div>
               </div>
               <div class="flex flex-col gap-1.5">
@@ -800,7 +901,7 @@
                   <h3 class="text-sm font-extrabold text-main">AI Extracted Preview (Choose What to Push)</h3>
                   <p class="text-xs text-muted">Tick only the fields you want to update from this screenshot, then click Apply &amp; Push Live.</p>
                 </div>
-                <button id="applyAiResultBtn" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">Apply &amp; Push Live</button>
+                <button id="applyAiResultBtn" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Apply &amp; Push Live</button>
               </div>
               <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-main subtle-box border rounded-lg px-2.5 py-2">
                 <label class="inline-flex items-center gap-1 cursor-pointer"><input id="aiPushKills" type="checkbox" /> Kills</label>
@@ -827,7 +928,7 @@
               <h3 class="text-sm font-extrabold text-main">Auto-Sync Away Mode (Live Demo)</h3>
               <p class="text-xs text-muted mt-0.5">When both admins are busy, simulate automated background updates every 4 seconds (like a cron/OCR feed).</p>
             </div>
-            <button id="toggleAutoSyncBtn" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition shrink-0">
+            <button id="toggleAutoSyncBtn" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition shrink-0">
               Enable Auto-Sync
             </button>
           </div>
@@ -843,7 +944,7 @@
           </div>
           <div class="flex items-center gap-2">
             <div id="organizerPinDisplay" class="font-mono-num text-base font-extrabold tracking-widest subtle-box border rounded-lg px-4 py-2 text-main">FF-4829</div>
-            <button id="generatePinBtn" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">Generate New PIN</button>
+            <button id="generatePinBtn" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Generate New PIN</button>
           </div>
         </div>
       </div>
@@ -908,7 +1009,7 @@
           <input id="adminEmailInput" type="email" placeholder="Admin email (scorer@einfo.in or comm@einfo.in)" class="w-full text-xs px-3 py-2 rounded-lg subtle-box border text-main focus:outline-none focus:ring-2 focus:ring-neutral-500" />
           <input id="adminPinInput" type="password" placeholder="Password (or Demo PIN: 1111 / 2222)" class="w-full text-xs px-3 py-2 rounded-lg subtle-box border text-main focus:outline-none focus:ring-2 focus:ring-neutral-500" />
           <div id="adminLoginError" class="hidden text-xs font-semibold text-main subtle-box border rounded px-2.5 py-1.5">Invalid PIN. Use 1111 (Admin 1) or 2222 (Admin 2).</div>
-          <button id="submitAdminLoginBtn" class="w-full py-2.5 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">Unlock Admin Console</button>
+          <button id="submitAdminLoginBtn" class="w-full py-2.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Unlock Admin Console</button>
         </div>
       </div>
     </div>
@@ -926,7 +1027,7 @@
       <div class="py-3 text-xs text-muted space-y-3">
         <p><strong class="text-main">Elimination Points:</strong> 1 point per kill.</p>
         <div class="grid grid-cols-3 gap-2 font-mono-num text-center text-main">
-          <div class="bg-neutral-800 text-white border border-neutral-700 rounded p-1.5"><div class="font-bold">1st (Booyah)</div><div>12 pts</div></div>
+          <div class="bg-emerald-600 text-white border border-emerald-800/70 rounded p-1.5"><div class="font-bold">1st (Booyah)</div><div>12 pts</div></div>
           <div class="subtle-box border rounded p-1.5"><div class="font-bold">2nd</div><div>9 pts</div></div>
           <div class="subtle-box border rounded p-1.5"><div class="font-bold">3rd</div><div>8 pts</div></div>
           <div class="subtle-box border rounded p-1.5"><div class="font-bold">4th</div><div>7 pts</div></div>
@@ -952,11 +1053,11 @@
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
-      <div id="sharePosterPreview" class="mt-3 rounded-xl bg-gradient-to-br from-neutral-800 via-neutral-900 to-black text-white p-4 border border-neutral-700">
+      <div id="sharePosterPreview" class="mt-3 rounded-xl bg-gradient-to-br from-neutral-800 via-neutral-900 to-black text-white p-4 border border-emerald-800/70">
         <!-- Populated by JS -->
       </div>
       <div class="mt-4 flex items-center justify-end gap-2">
-        <button id="copyShareTextBtn" class="px-4 py-2 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition flex items-center gap-1.5">
+        <button id="copyShareTextBtn" class="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1.5">
           <i data-lucide="copy" class="w-3.5 h-3.5"></i>
           Copy for WhatsApp / Discord
         </button>
@@ -965,7 +1066,7 @@
   </div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-20 md:bottom-5 right-5 z-50 hidden bg-neutral-900 text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-lg border border-neutral-700"></div>
+  <div id="toast" class="fixed bottom-20 md:bottom-5 right-5 z-50 hidden bg-[#181F1C] text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-lg border border-emerald-800/70"></div>
 
   <script>
     // =========================================================================
@@ -1023,7 +1124,7 @@
     ];
 
     let state = {
-      darkMode: false,
+      darkMode: true,
       lang: 'en',
       activeView: 'live',
       matchFilter: 'all',
@@ -1053,6 +1154,15 @@
       })(),
       pollActive: false,
       fraggersActive: false,
+      hypeActive: false,
+      hypeCounts: { fire: 0, crown: 0, target: 0, skull: 0 },
+      squadCheers: {},
+      savedTeamLibrary: (() => {
+        try {
+          const s = localStorage.getItem('einfo_saved_team_library');
+          return s ? JSON.parse(s) : [];
+        } catch (e) { return []; }
+      })(),
       pollQuestion: 'Who takes the Booyah?',
       qualCutoff: 0,
       qualLabel: '',
@@ -1222,7 +1332,7 @@
     function renderMatchStrip() {
       document.querySelectorAll('.filter-pill').forEach(btn => {
         const active = btn.dataset.filter === state.matchFilter;
-        btn.className = `filter-pill px-2.5 py-1 rounded text-xs font-semibold transition ${active ? 'bg-white text-neutral-900' : 'bg-neutral-800 text-neutral-200 hover:bg-neutral-700'}`;
+        btn.className = `filter-pill px-2.5 py-1 rounded text-xs font-semibold transition ${active ? 'bg-white text-neutral-900' : 'bg-emerald-600 text-neutral-200 hover:bg-neutral-700'}`;
       });
 
       const latest = state.commentary[0];
@@ -1242,7 +1352,7 @@
       strip.innerHTML = filtered.map(m => {
         const isActive = m.id === state.activeMatchId;
         const badge = m.status === 'live'
-          ? '<span class="inline-flex items-center gap-1 text-[10px] font-bold text-white"><span class="w-1.5 h-1.5 rounded-full bg-white live-dot"></span>LIVE</span>'
+          ? '<span class="inline-flex items-center gap-1 text-[10px] font-bold text-white"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span>LIVE</span>'
           : m.status === 'upcoming'
             ? '<span class="text-[10px] font-bold text-neutral-300">UPCOMING</span>'
             : '<span class="text-[10px] font-bold text-neutral-300">COMPLETED</span>';
@@ -1253,7 +1363,7 @@
           : cleanSummary;
 
         return `
-          <button data-match="${m.id}" class="match-card text-left min-w-[250px] max-w-[270px] rounded-xl p-3 border transition shrink-0 ${isActive ? 'bg-neutral-800 border-neutral-200 ring-1 ring-white/40' : 'bg-neutral-800/70 border-neutral-700 hover:border-neutral-500'}">
+          <button data-match="${m.id}" class="match-card text-left min-w-[250px] max-w-[270px] rounded-xl p-3 border transition shrink-0 ${isActive ? 'bg-emerald-600 border-neutral-200 ring-1 ring-white/40' : 'bg-emerald-600/70 border-emerald-800/70 hover:border-neutral-500'}">
             <div class="flex items-center justify-between gap-2 mb-1">
               <span class="text-[10px] font-semibold text-neutral-400 truncate">${m.tournament}</span>
               ${badge}
@@ -1305,7 +1415,7 @@
         segBar.classList.toggle('hidden', !isCompleted);
         document.querySelectorAll('.comp-tab-btn').forEach(b => {
           const on = b.dataset.compTab === state.completedSubTab;
-          b.className = `comp-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${on ? 'bg-neutral-800 text-white' : 'subtle-box text-main border'}`;
+          b.className = `comp-tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${on ? 'bg-emerald-600 text-white' : 'subtle-box text-main border'}`;
         });
         if (isCompleted) {
           if (state.completedSubTab === 'standings') {
@@ -1329,8 +1439,8 @@
 
       const badge = document.getElementById('matchStatusBadge');
       if (activeMatch.status === 'live') {
-        badge.className = 'inline-flex items-center gap-1.5 text-xs font-bold px-2 py-0.5 rounded bg-neutral-800 text-white border border-neutral-700';
-        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-white live-dot"></span>LIVE';
+        badge.className = 'inline-flex items-center gap-1.5 text-xs font-bold px-2 py-0.5 rounded bg-emerald-600 text-white border border-emerald-800/70';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span>LIVE';
       } else {
         badge.className = 'inline-flex items-center gap-1.5 text-xs font-bold px-2 py-0.5 rounded subtle-box text-main border';
         badge.textContent = activeMatch.status.toUpperCase();
@@ -1381,7 +1491,7 @@
         }).join('');
 
         const statusTag = row.isBooyah
-          ? '<span class="ml-1.5 text-[10px] font-extrabold bg-neutral-800 text-white border border-neutral-700 px-1.5 py-0.5 rounded">BOOYAH</span>'
+          ? '<span class="ml-1.5 text-[10px] font-extrabold bg-emerald-600 text-white border border-emerald-800/70 px-1.5 py-0.5 rounded">BOOYAH</span>'
           : eliminated
             ? `<span class="ml-1.5 text-[10px] font-semibold text-muted">#${row.placeRank} OUT</span>`
             : '';
@@ -1444,14 +1554,14 @@
 
       document.querySelectorAll('.lang-btn').forEach(btn => {
         const active = btn.dataset.lang === state.lang;
-        btn.className = `lang-btn px-2 py-0.5 rounded transition ${active ? 'bg-neutral-800 text-white' : 'text-muted hover:text-main'}`;
+        btn.className = `lang-btn px-2 py-0.5 rounded transition ${active ? 'bg-emerald-600 text-white' : 'text-muted hover:text-main'}`;
       });
 
       const feed = document.getElementById('commentaryFeed');
       const activeCommList = (isCompleted && state.matchCommentaries[activeMatch.id]) ? state.matchCommentaries[activeMatch.id] : state.commentary;
       feed.innerHTML = activeCommList.length === 0 ? '<div class="p-4 text-xs text-muted text-center">No commentary recorded for this match.</div>' : activeCommList.map(c => {
         const body = state.lang === 'hi' ? (c.hi || c.en) : c.en;
-        const badgeStyle = c.color === 'dark' ? 'bg-neutral-800 text-white border-neutral-700' : 'subtle-box text-main border-themed';
+        const badgeStyle = c.color === 'dark' ? 'bg-emerald-600 text-white border-emerald-800/70' : 'subtle-box text-main border-themed';
         return `
           <div class="p-3.5 hover-row transition">
             <div class="flex items-center justify-between gap-2 mb-1">
@@ -1474,7 +1584,7 @@
         const pct = totalVotes > 0 ? Math.round((o.votes / totalVotes) * 100) : 0;
         const picked = state.pollVoted === o.id;
         return `
-          <button data-poll="${o.id}" class="poll-btn w-full text-left relative overflow-hidden rounded-lg border ${picked ? 'border-neutral-700' : 'border-themed'} p-2.5 transition">
+          <button data-poll="${o.id}" class="poll-btn w-full text-left relative overflow-hidden rounded-lg border ${picked ? 'border-emerald-800/70' : 'border-themed'} p-2.5 transition">
             ${state.pollVoted ? `<div class="absolute inset-y-0 left-0 ${picked ? 'bg-neutral-700/20' : 'bg-neutral-400/15'} transition-all" style="width:${pct}%"></div>` : ''}
             <div class="relative flex items-center justify-between text-xs font-semibold">
               <span class="text-main">${o.label}</span>
@@ -1546,18 +1656,27 @@
         subEl.textContent = `Archived on ${selectedArchive.savedAt} · Permanent fan record`;
       }
       const combined = selectedArchive ? selectedArchive.rows : getOverallCombined();
+      const cutoffRow = (state.qualCutoff > 0 && combined[state.qualCutoff - 1]) ? combined[state.qualCutoff - 1] : null;
       const tbody = document.getElementById('overallTableBody');
       tbody.innerHTML = combined.map((row, idx) => {
         const isCutoff = state.qualCutoff > 0 && idx === (state.qualCutoff - 1);
         const qualified = state.qualCutoff > 0 && idx < state.qualCutoff;
+        const needsPts = (!qualified && cutoffRow && cutoffRow.total > 0) ? Math.max(1, (cutoffRow.total - row.total) + 1) : 0;
+        const formBadge = row.booyahs > 0
+          ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-600 text-white ml-1">${row.booyahs}x Booyah</span>`
+          : (idx < 3 && row.total > 0 ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded subtle-box border text-main ml-1">Top 3</span>` : '');
+        const needsBadge = needsPts > 0
+          ? `<span class="text-[10px] font-mono-num font-semibold px-1.5 py-0.5 rounded subtle-box border text-muted ml-1">Needs +${needsPts}</span>`
+          : '';
         return `
-          <tr class="${isCutoff ? 'border-b-2 border-neutral-700' : ''} hover-row">
+          <tr class="${isCutoff ? 'border-b-2 border-emerald-800/70' : ''} hover-row">
             <td class="py-3 pl-4 pr-2 font-mono-num font-bold ${qualified ? 'text-main' : 'text-muted'}">${idx + 1}</td>
             <td class="py-3 px-2">
-              <div class="flex items-center gap-2">
-                <span class="w-6 h-6 rounded text-[10px] font-extrabold text-white flex items-center justify-center" style="background:${row.team.color}">${row.team.tag.slice(0,2)}</span>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="w-6 h-6 rounded text-[10px] font-extrabold text-white flex items-center justify-center shrink-0" style="background:${row.team.color}">${row.team.tag.slice(0,2)}</span>
                 <span class="font-bold text-main">${row.team.name}</span>
                 <span class="text-[11px] font-mono-num text-muted">${row.team.tag}</span>
+                ${formBadge}${needsBadge}
               </div>
             </td>
             <td class="py-3 px-2 text-center font-mono-num font-bold ${row.booyahs > 0 ? 'text-main' : 'text-muted'}">${row.booyahs}</td>
@@ -1664,7 +1783,7 @@
                   <div class="text-[11px] font-mono-num text-muted">${t.tag}</div>
                 </div>
               </div>
-              <button data-follow="${t.id}" class="follow-btn p-1.5 rounded-lg border transition ${followed ? 'bg-neutral-800 border-neutral-700 text-white' : 'subtle-box text-muted'}" title="Toggle match alerts">
+              <button data-follow="${t.id}" class="follow-btn p-1.5 rounded-lg border transition ${followed ? 'bg-emerald-600 border-emerald-800/70 text-white' : 'subtle-box text-muted'}" title="Toggle match alerts">
                 <i data-lucide="bell" class="w-3.5 h-3.5"></i>
               </button>
             </div>
@@ -1716,7 +1835,7 @@
             </div>
             ${pushed
               ? '<span class="px-2.5 py-1 rounded text-[11px] font-bold subtle-box border text-muted">Added to Overall ✓</span>'
-              : `<button data-push-overall="${m.id}" class="push-overall-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition">Approve &amp; Push to Overall</button>`
+              : `<button data-push-overall="${m.id}" class="push-overall-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Approve &amp; Push to Overall</button>`
             }
           </div>
         `;
@@ -1736,7 +1855,7 @@
                 <strong class="text-main">${a.name}</strong>
                 <span class="text-[11px] text-muted ml-1.5">(${a.savedAt})</span>
               </div>
-              <button data-del-overall="${a.id}" type="button" class="del-overall-btn px-2.5 py-1 rounded text-[11px] font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition shrink-0">Delete</button>
+              <button data-del-overall="${a.id}" type="button" class="del-overall-btn px-2.5 py-1 rounded text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition shrink-0">Delete</button>
             </div>
           `).join('');
           arcWrap.querySelectorAll('.del-overall-btn').forEach(btn => {
@@ -1769,6 +1888,9 @@
       if (pAct) pAct.checked = state.pollActive;
       const fAct = document.getElementById('editFraggersActive');
       if (fAct) fAct.checked = state.fraggersActive;
+      const hAct = document.getElementById('editHypeActive');
+      if (hAct) hAct.checked = state.hypeActive;
+      renderSavedTeamLibrary();
       const qCut = document.getElementById('editQualCutoff');
       if (qCut && document.activeElement !== qCut) qCut.value = state.qualCutoff;
       const qLbl = document.getElementById('editQualLabel');
@@ -1785,10 +1907,11 @@
       wrap.innerHTML = initialTeams.map((t, idx) => `
         <div class="subtle-box border rounded-lg p-3 space-y-2">
           <div class="flex items-center gap-2">
-            <span class="text-[11px] font-mono-num font-bold bg-neutral-800 text-white px-2 py-0.5 rounded">#${idx + 1}</span>
+            <span class="text-[11px] font-mono-num font-bold bg-emerald-600 text-white px-2 py-0.5 rounded">#${idx + 1}</span>
             <input data-edit-tag="${t.id}" type="text" value="${t.tag}" maxlength="6" placeholder="TAG" class="w-20 text-xs font-mono-num font-bold uppercase px-2 py-1.5 rounded border border-themed surface-card text-main" />
             <input data-edit-name="${t.id}" type="text" value="${t.name}" placeholder="Squad Name" class="flex-1 text-xs font-semibold px-2.5 py-1.5 rounded border border-themed surface-card text-main" />
-            <button data-delete-team="${t.id}" type="button" class="del-team-btn px-2 py-1 rounded text-[11px] font-bold bg-neutral-800 hover:bg-neutral-700 text-white transition" title="Delete squad">Delete</button>
+            <button data-save-lib-team="${t.id}" type="button" class="save-lib-team-btn px-2 py-1 rounded text-[11px] font-bold subtle-box border text-main hover:opacity-80 transition" title="Save to Library">Save Lib</button>
+            <button data-delete-team="${t.id}" type="button" class="del-team-btn px-2 py-1 rounded text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition" title="Delete squad">Delete</button>
           </div>
           <input data-edit-roster="${t.id}" type="text" value="${(t.roster || []).join(', ')}" placeholder="Player 1, Player 2, Player 3, Player 4" class="w-full text-[11px] px-2.5 py-1.5 rounded border border-themed surface-card text-muted" />
           <div class="grid grid-cols-4 gap-1.5 text-[10px]">
@@ -1829,7 +1952,7 @@
     function renderAdminConsole() {
       document.querySelectorAll('.admin-tab-btn').forEach(btn => {
         const active = btn.dataset.adminTab === state.adminTab;
-        btn.className = `admin-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition ${active ? 'bg-white text-neutral-900' : 'bg-neutral-800 text-neutral-200 hover:bg-neutral-700 border border-neutral-700'}`;
+        btn.className = `admin-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition ${active ? 'bg-white text-neutral-900' : 'bg-emerald-600 text-neutral-200 hover:bg-neutral-700 border border-emerald-800/70'}`;
       });
       document.querySelectorAll('.admin-subtab').forEach(el => {
         el.classList.toggle('hidden', el.id !== `admin-tab-${state.adminTab}`);
@@ -1853,7 +1976,7 @@
       const qzWrap = document.getElementById('scorerQuickZones');
       if (qzWrap) {
         qzWrap.innerHTML = [1,2,3,4,5,6,7,8].map(z => `
-          <button type="button" data-sc-zone="${z}" class="sc-zone-btn px-2 py-1 rounded text-[11px] font-mono-num font-bold border transition ${state.zone === z ? 'bg-neutral-800 text-white border-neutral-800' : 'subtle-box text-main border-themed'}">Z${z}</button>
+          <button type="button" data-sc-zone="${z}" class="sc-zone-btn px-2 py-1 rounded text-[11px] font-mono-num font-bold border transition ${state.zone === z ? 'bg-emerald-600 text-white border-emerald-900/60' : 'subtle-box text-main border-themed'}">Z${z}</button>
         `).join('');
         qzWrap.querySelectorAll('.sc-zone-btn').forEach(zb => {
           zb.addEventListener('click', async () => {
@@ -1884,7 +2007,7 @@
               <div class="text-xs font-bold text-main truncate">${p.ign}</div>
               <div class="text-[10px] font-mono-num text-muted">${p.kills} Kills</div>
             </div>
-            <button type="button" data-p-quick-kill="${p.id}" class="p-qk-btn px-2 py-1 rounded text-[10px] font-extrabold bg-neutral-800 hover:bg-neutral-700 text-white shrink-0">+1 K</button>
+            <button type="button" data-p-quick-kill="${p.id}" class="p-qk-btn px-2 py-1 rounded text-[10px] font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shrink-0">+1 K</button>
           </div>
         `).join('');
         pBar.querySelectorAll('.p-qk-btn').forEach(pb => {
@@ -1920,15 +2043,15 @@
           ? (s.isBooyah ? 'BOOYAH' : (s.placeRank ? `#${s.placeRank} FINAL` : 'COMPLETED'))
           : (s.isBooyah ? 'BOOYAH' : eliminated ? `#${s.placeRank} OUT` : `${s.alive}/4 Alive`);
         return `
-          <div data-select-team="${team.id}" class="scorer-card cursor-pointer text-left p-3 rounded-xl border-2 transition ${selected ? 'border-neutral-800 subtle-box shadow-sm' : eliminated ? 'border-themed subtle-box opacity-60' : 'border-themed surface-card'}">
+          <div data-select-team="${team.id}" class="scorer-card cursor-pointer text-left p-3 rounded-xl border-2 transition ${selected ? 'border-emerald-900/60 subtle-box shadow-sm' : eliminated ? 'border-themed subtle-box opacity-60' : 'border-themed surface-card'}">
             <div class="flex items-center justify-between gap-1 mb-1">
-              <span class="text-[10px] font-mono-num font-bold px-1.5 py-0.5 rounded bg-neutral-800 text-white">Key ${keyLabel}</span>
+              <span class="text-[10px] font-mono-num font-bold px-1.5 py-0.5 rounded bg-emerald-600 text-white">Key ${keyLabel}</span>
               <span class="text-[11px] font-mono-num font-bold ${eliminated ? 'text-muted' : 'text-main'}">${statusTxt}</span>
             </div>
             <div class="font-bold text-sm text-main truncate">${team.tag} · ${team.name}</div>
             <div class="text-xs font-mono-num text-muted mt-0.5">Kills: <strong class="text-main">${s.kills}</strong> &middot; Place: <strong class="text-main">${getPlacePts(s)}</strong> &middot; Total: <strong class="text-main">${s.kills + getPlacePts(s)}</strong></div>
             <div class="flex items-center gap-1 mt-2 pt-2 border-t border-themed flex-wrap">
-              <button type="button" data-sc-act="addKill" data-sc-tid="${team.id}" class="sc-inline-btn px-2 py-1 rounded text-[10px] font-bold bg-neutral-800 text-white hover:bg-neutral-700">+1K</button>
+              <button type="button" data-sc-act="addKill" data-sc-tid="${team.id}" class="sc-inline-btn px-2 py-1 rounded text-[10px] font-bold bg-emerald-600 text-white hover:bg-neutral-700">+1K</button>
               <button type="button" data-sc-act="subKill" data-sc-tid="${team.id}" class="sc-inline-btn px-2 py-1 rounded text-[10px] font-bold subtle-box border text-main">-1K</button>
               <button type="button" data-sc-act="addAlive" data-sc-tid="${team.id}" class="sc-inline-btn px-2 py-1 rounded text-[10px] font-bold subtle-box border text-main">+1A</button>
               <button type="button" data-sc-act="dropAlive" data-sc-tid="${team.id}" class="sc-inline-btn px-2 py-1 rounded text-[10px] font-bold subtle-box border text-main">-1A</button>
@@ -1955,7 +2078,7 @@
 
       const zWrap = document.getElementById('zoneButtons');
       zWrap.innerHTML = [1,2,3,4,5,6,7].map(z => `
-        <button data-zone="${z}" class="zone-btn px-3 py-1.5 rounded-lg text-xs font-mono-num font-bold border transition ${state.zone === z ? 'bg-neutral-800 text-white border-neutral-800' : 'subtle-box text-main border-themed'}">Z${z}</button>
+        <button data-zone="${z}" class="zone-btn px-3 py-1.5 rounded-lg text-xs font-mono-num font-bold border transition ${state.zone === z ? 'bg-emerald-600 text-white border-emerald-900/60' : 'subtle-box text-main border-themed'}">Z${z}</button>
       `).join('');
       zWrap.querySelectorAll('.zone-btn').forEach(b => {
         b.addEventListener('click', () => {
@@ -2120,6 +2243,7 @@
       renderNav();
       renderMatchStrip();
       renderLiveCenter();
+      renderHypeAndMvp();
       renderOverallStandings();
       renderFraggersAndTeams();
       renderAdminConsole();
@@ -2536,7 +2660,7 @@
         const target = btn.dataset.tmSub;
         document.querySelectorAll('.tm-sub-btn').forEach(b => {
           const on = b.dataset.tmSub === target;
-          b.className = `tm-sub-btn px-3 py-1.5 rounded-lg text-xs font-bold transition ${on ? 'bg-neutral-800 text-white' : 'subtle-box text-main border'}`;
+          b.className = `tm-sub-btn px-3 py-1.5 rounded-lg text-xs font-bold transition ${on ? 'bg-emerald-600 text-white' : 'subtle-box text-main border'}`;
         });
         document.querySelectorAll('.tm-sub-panel').forEach(p => {
           p.classList.toggle('hidden', p.id !== `tm-sub-${target}`);
@@ -2607,7 +2731,7 @@
       if (sb) {
         const fActEl2 = document.getElementById('editFraggersActive');
       if (fActEl2) state.fraggersActive = fActEl2.checked;
-      const pollMeta = { active: state.pollActive, fraggersActive: state.fraggersActive, question: state.pollQuestion, options: state.pollOptions, qualCutoff: state.qualCutoff, qualLabel: state.qualLabel, archivedOveralls: state.archivedOveralls };
+      const pollMeta = buildPollMeta();
         const { error: e1 } = await sb.from('tournaments').upsert({ id: 'ffws-2026', name: newTournament, stream_url: newStream, status: 'live', poll_json: pollMeta });
         const { error: e2 } = await sb.from('matches').update({ title: newTitle, status: newStatus }).eq('id', state.activeMatchId);
         const { error: e3 } = await sb.from('teams').upsert(updatedRows);
@@ -2663,12 +2787,7 @@
       state.archivedOveralls = state.archivedOveralls.filter(x => x.id !== delId);
       if (state.selectedOverallId === delId) state.selectedOverallId = 'current';
       if (sb) {
-        const pollMeta = {
-          active: state.pollActive, fraggersActive: state.fraggersActive,
-          question: state.pollQuestion, options: state.pollOptions,
-          qualCutoff: state.qualCutoff, qualLabel: state.qualLabel,
-          archivedOveralls: state.archivedOveralls
-        };
+        const pollMeta = buildPollMeta();
         const { error } = await sb.from('tournaments').upsert({ id: 'ffws-2026', name: (matches[0] && matches[0].tournament) || 'einfo Tournament', poll_json: pollMeta });
         if (error) return showToast('Delete archive error: ' + error.message);
       }
@@ -2708,12 +2827,7 @@
       };
       state.archivedOveralls.unshift(entry);
       if (sb) {
-        const pollMeta = {
-          active: state.pollActive, fraggersActive: state.fraggersActive,
-          question: state.pollQuestion, options: state.pollOptions,
-          qualCutoff: state.qualCutoff, qualLabel: state.qualLabel,
-          archivedOveralls: state.archivedOveralls
-        };
+        const pollMeta = buildPollMeta();
         const { error } = await sb.from('tournaments').update({ poll_json: pollMeta }).eq('id', 'ffws-2026');
         if (error) return showToast('Archive error: ' + error.message);
       }
@@ -3681,7 +3795,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         state.pollVoted = null;
         if (sb) {
           await sb.from('tournaments').update({
-            poll_json: { active: state.pollActive, question: state.pollQuestion, options: state.pollOptions }
+            poll_json: buildPollMeta()
           }).eq('id', 'ffws-2026');
         }
       }
@@ -3823,6 +3937,13 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
           if (tourney.poll_json.qualCutoff !== undefined) state.qualCutoff = Number(tourney.poll_json.qualCutoff);
           if (tourney.poll_json.qualLabel !== undefined) state.qualLabel = tourney.poll_json.qualLabel;
           if (Array.isArray(tourney.poll_json.archivedOveralls)) state.archivedOveralls = tourney.poll_json.archivedOveralls;
+          if (tourney.poll_json.hypeActive !== undefined) state.hypeActive = tourney.poll_json.hypeActive === true;
+          if (tourney.poll_json.hypeCounts && typeof tourney.poll_json.hypeCounts === 'object') state.hypeCounts = Object.assign({ fire: 0, crown: 0, target: 0, skull: 0 }, tourney.poll_json.hypeCounts);
+          if (tourney.poll_json.squadCheers && typeof tourney.poll_json.squadCheers === 'object') state.squadCheers = tourney.poll_json.squadCheers;
+          if (Array.isArray(tourney.poll_json.savedTeamLibrary)) {
+            state.savedTeamLibrary = tourney.poll_json.savedTeamLibrary;
+            try { localStorage.setItem('einfo_saved_team_library', JSON.stringify(state.savedTeamLibrary)); } catch (e) {}
+          }
         }
       }
       const { data: dbMatches } = await sb.from('matches').select('*').order('created_at', { ascending: false });
@@ -4042,7 +4163,9 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       });
       state.pollOptions = newOpts;
       state.pollVoted = null;
-      const pollPayload = { active: state.pollActive, fraggersActive: state.fraggersActive, question: state.pollQuestion, options: state.pollOptions, qualCutoff: state.qualCutoff, qualLabel: state.qualLabel, archivedOveralls: state.archivedOveralls };
+      const hActEl = document.getElementById('editHypeActive');
+      if (hActEl) state.hypeActive = hActEl.checked;
+      const pollPayload = buildPollMeta();
       if (sb) {
         const { error } = await sb.from('tournaments').update({ poll_json: pollPayload }).eq('id', 'ffws-2026');
         if (error) return showToast('Poll save error: ' + error.message);
@@ -4086,6 +4209,592 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       window.speechSynthesis.speak(utter);
       showToast('Playing match commentary audio (tap again to stop).');
     });
+
+
+    // =========================================================================
+    // v10.4: BULK ROSTER PASTE, CSV IMPORT, EDITABLE TEAM LIBRARY, POSTER PNG, HYPE, PWA
+    // =========================================================================
+    function buildPollMeta() {
+      return {
+        active: state.pollActive,
+        fraggersActive: state.fraggersActive,
+        hypeActive: state.hypeActive,
+        question: state.pollQuestion,
+        options: state.pollOptions,
+        qualCutoff: state.qualCutoff,
+        qualLabel: state.qualLabel,
+        archivedOveralls: state.archivedOveralls,
+        savedTeamLibrary: state.savedTeamLibrary,
+        hypeCounts: state.hypeCounts,
+        squadCheers: state.squadCheers
+      };
+    }
+
+    async function persistPollMetaToSupabase() {
+      try { localStorage.setItem('einfo_saved_team_library', JSON.stringify(state.savedTeamLibrary)); } catch (e) {}
+      if (!sb) return;
+      const tName = (matches[0] && matches[0].tournament) || 'einfo Tournament';
+      await sb.from('tournaments').upsert({ id: 'ffws-2026', name: tName, stream_url: state.streamUrl || '', status: 'live', poll_json: buildPollMeta() });
+    }
+
+    function pickTeamColor(index) {
+      const palette = ['#262626', '#404040', '#525252', '#171717', '#3f3f46', '#27272a', '#334155', '#1e293b', '#374151', '#1f2937', '#44403c', '#292524'];
+      return palette[index % palette.length];
+    }
+
+    function renderHypeAndMvp() {
+      // Match MVP Spotlight (auto-shows when at least 1 player has kills > 0)
+      const mvpStrip = document.getElementById('matchMvpStrip');
+      if (mvpStrip) {
+        const sortedPlayers = [...state.playerStats].filter(p => (p.kills || 0) > 0).sort((a, b) => (b.kills - a.kills) || ((b.damage || 0) - (a.damage || 0)));
+        const topP = sortedPlayers[0];
+        if (topP) {
+          const tm = getTeam(topP.teamId);
+          mvpStrip.classList.remove('hidden');
+          const nEl = document.getElementById('matchMvpName');
+          const tEl = document.getElementById('matchMvpTeam');
+          const sEl = document.getElementById('matchMvpStats');
+          if (nEl) nEl.textContent = topP.ign;
+          if (tEl) tEl.textContent = tm ? `(${tm.tag} · ${tm.name})` : '';
+          if (sEl) sEl.textContent = `${topP.kills} Kills${topP.damage ? ` · ${topP.damage} DMG` : ''}`;
+        } else {
+          mvpStrip.classList.add('hidden');
+        }
+      }
+
+      // Live Hype & Squad Cheer Bar (controlled by Admin toggle, OFF by default)
+      const hypeCard = document.getElementById('liveHypeCard');
+      if (hypeCard) {
+        hypeCard.classList.toggle('hidden', !state.hypeActive);
+        if (state.hypeActive) {
+          const c = state.hypeCounts || { fire: 0, crown: 0, target: 0, skull: 0 };
+          const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+          setTxt('hypeCntFire', c.fire || 0);
+          setTxt('hypeCntCrown', c.crown || 0);
+          setTxt('hypeCntTarget', c.target || 0);
+          setTxt('hypeCntSkull', c.skull || 0);
+          const totalCheers = (c.fire || 0) + (c.crown || 0) + (c.target || 0) + (c.skull || 0) +
+            Object.values(state.squadCheers || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+          setTxt('hypeTotalLabel', `${totalCheers} cheers`);
+          const sel = document.getElementById('cheerSquadSelect');
+          if (sel) {
+            const prev = sel.value;
+            sel.innerHTML = initialTeams.map(t => `<option value="${t.tag}">${t.tag} — ${t.name}</option>`).join('');
+            if (prev && initialTeams.some(t => t.tag === prev)) sel.value = prev;
+          }
+          const topList = document.getElementById('topCheeredList');
+          if (topList) {
+            const entries = Object.entries(state.squadCheers || {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 4);
+            topList.innerHTML = entries.map(([tag, cnt]) =>
+              `<span class="px-2 py-0.5 rounded subtle-box border font-mono-num text-main font-semibold">${tag}: ${cnt}</span>`
+            ).join('');
+          }
+        }
+      }
+    }
+
+    let hypeSyncTimer = null;
+    function scheduleHypeSync() {
+      if (hypeSyncTimer) clearTimeout(hypeSyncTimer);
+      hypeSyncTimer = setTimeout(() => { persistPollMetaToSupabase(); }, 1800);
+    }
+
+    document.querySelectorAll('.hype-react-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.hype;
+        if (!state.hypeCounts) state.hypeCounts = { fire: 0, crown: 0, target: 0, skull: 0 };
+        state.hypeCounts[key] = (state.hypeCounts[key] || 0) + 1;
+        renderHypeAndMvp();
+        scheduleHypeSync();
+      });
+    });
+
+    const cheerSquadBtn = document.getElementById('cheerSquadBtn');
+    if (cheerSquadBtn) {
+      cheerSquadBtn.addEventListener('click', () => {
+        const sel = document.getElementById('cheerSquadSelect');
+        if (!sel || !sel.value) return;
+        const tag = sel.value;
+        if (!state.squadCheers) state.squadCheers = {};
+        state.squadCheers[tag] = (state.squadCheers[tag] || 0) + 1;
+        renderHypeAndMvp();
+        scheduleHypeSync();
+        showToast(`Cheered for ${tag}!`);
+      });
+    }
+
+    // 1-Click Download Match Result Poster (PNG via HTML5 Canvas)
+    function downloadMatchPosterPng() {
+      const m = matches.find(x => x.id === state.activeMatchId) || matches[0];
+      if (!m) return showToast('No match selected.');
+      const rows = (m.status === 'completed' && state.matchSnapshots[m.id])
+        ? [...state.matchSnapshots[m.id]]
+        : [...state.liveStats];
+      const sorted = rows.map(r => {
+        const tm = getTeam(r.teamId) || { tag: r.teamTag || 'TM', name: r.teamName || 'Squad', color: '#262626' };
+        const placePts = getPlacePts(r);
+        return { ...r, tag: r.teamTag || tm.tag, name: r.teamName || tm.name, placePts, total: (r.kills || 0) + placePts };
+      }).sort((a, b) => (b.total - a.total) || ((b.isBooyah ? 1 : 0) - (a.isBooyah ? 1 : 0)) || (b.kills - a.kills));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080;
+      canvas.height = 1350;
+      const ctx = canvas.getContext('2d');
+
+      // Matte Dark Background
+      ctx.fillStyle = '#141917';
+      ctx.fillRect(0, 0, 1080, 1350);
+      ctx.strokeStyle = '#10B981';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(32, 32, 1016, 1286);
+
+      // Header Brand
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 34px Inter, sans-serif';
+      ctx.fillStyle = '#10B981'; ctx.fillText('einfo MAX', 72, 102);
+      ctx.fillStyle = '#a3a3a3';
+      ctx.font = '600 22px Inter, sans-serif';
+      ctx.fillText((m.tournament || 'FREE FIRE ESPORTS').toUpperCase(), 72, 145);
+
+      // Match Title
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 50px Inter, sans-serif';
+      ctx.fillText(`${m.title} · ${m.map || 'Bermuda'}`, 72, 220);
+      ctx.fillStyle = '#737373';
+      ctx.font = '600 24px Inter, sans-serif';
+      ctx.fillText(m.status === 'completed' ? 'OFFICIAL FINAL MATCH STANDINGS' : 'LIVE MATCH SCOREBOARD UPDATE', 72, 260);
+
+      // Booyah / Leader Highlight Card
+      const top1 = sorted[0];
+      ctx.fillStyle = '#1C2622';
+      ctx.fillRect(72, 300, 936, 185);
+      ctx.strokeStyle = '#059669';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(72, 300, 936, 185);
+      ctx.fillStyle = '#e5e5e5';
+      ctx.font = '700 22px Inter, sans-serif';
+      ctx.fillText(top1 && top1.isBooyah ? 'BOOYAH WINNER' : 'MATCH LEADER', 106, 350);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 54px Inter, sans-serif';
+      ctx.fillText(top1 ? `${top1.tag} — ${top1.name}`.slice(0, 26) : 'TBD', 106, 418);
+      ctx.fillStyle = '#d4d4d4';
+      ctx.font = '700 28px Inter, sans-serif';
+      ctx.fillText(top1 ? `${top1.total} PTS  ·  ${top1.kills} KILLS  ·  ${top1.placePts} PLACE PTS` : '', 106, 462);
+
+      // Standings Table Header
+      ctx.fillStyle = '#a3a3a3';
+      ctx.font = '700 22px Inter, sans-serif';
+      ctx.fillText('#', 88, 545);
+      ctx.fillText('SQUAD', 150, 545);
+      ctx.fillText('KILLS', 710, 545);
+      ctx.fillText('PLACE', 815, 545);
+      ctx.fillText('TOTAL', 915, 545);
+      ctx.fillStyle = '#2e2e2e';
+      ctx.fillRect(72, 560, 936, 2);
+
+      // Top 8 Rows
+      const topRows = sorted.slice(0, 8);
+      topRows.forEach((r, i) => {
+        const y = 612 + i * 68;
+        ctx.fillStyle = i % 2 === 0 ? '#181818' : '#141414';
+        ctx.fillRect(72, y - 40, 936, 58);
+        ctx.fillStyle = i === 0 ? '#ffffff' : '#d4d4d4';
+        ctx.font = '800 26px Inter, sans-serif';
+        ctx.fillText(String(i + 1), 88, y);
+        ctx.fillText(`${r.tag} · ${r.name}`.slice(0, 26), 150, y);
+        ctx.font = '700 26px Inter, sans-serif';
+        ctx.fillText(String(r.kills || 0), 725, y);
+        ctx.fillText(String(r.placePts || 0), 830, y);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 28px Inter, sans-serif';
+        ctx.fillText(String(r.total || 0), 928, y);
+      });
+
+      // Match MVP Footer Box
+      const topPlayer = [...state.playerStats].filter(p => (p.kills || 0) > 0).sort((a, b) => b.kills - a.kills)[0];
+      if (topPlayer) {
+        const pTm = getTeam(topPlayer.teamId);
+        ctx.fillStyle = '#1C2622';
+        ctx.fillRect(72, 1155, 936, 92);
+        ctx.fillStyle = '#a3a3a3';
+        ctx.font = '700 20px Inter, sans-serif';
+        ctx.fillText('TOP FRAGGER / MVP SPOTLIGHT', 102, 1190);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 32px Inter, sans-serif';
+        ctx.fillText(`${topPlayer.ign}${pTm ? ` (${pTm.tag})` : ''}  —  ${topPlayer.kills} Kills`, 102, 1230);
+      }
+
+      // Watermark
+      ctx.fillStyle = '#737373';
+      ctx.font = '600 22px Inter, sans-serif';
+      ctx.fillText('Live Free Fire Esports Scores · einfo MAX', 72, 1295);
+
+      const link = document.createElement('a');
+      link.download = `einfo-${(m.title || 'match').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('Match Poster PNG downloaded!');
+    }
+
+    const dlPosterBtn = document.getElementById('downloadPosterBtn');
+    if (dlPosterBtn) dlPosterBtn.addEventListener('click', downloadMatchPosterPng);
+
+    // =========================================================================
+    // SAVED TEAM LIBRARY (EDITABLE FOR RELEASED / NEW PLAYERS)
+    // =========================================================================
+    function renderSavedTeamLibrary() {
+      const head = document.getElementById('savedLibHeading');
+      const wrap = document.getElementById('savedTeamLibraryList');
+      if (head) head.textContent = `Saved Team Library (${state.savedTeamLibrary.length} Saved)`;
+      if (!wrap) return;
+      if (!state.savedTeamLibrary.length) {
+        wrap.innerHTML = '<div class="text-muted md:col-span-2">No saved teams yet. Click "Save Current Lobby to Library" or use Bulk Paste above.</div>';
+        return;
+      }
+      wrap.innerHTML = state.savedTeamLibrary.map(item => `
+        <div class="subtle-box border rounded-lg p-2.5 space-y-2">
+          <div class="flex items-center gap-1.5">
+            <input data-lib-tag="${item.id}" type="text" value="${item.tag}" maxlength="6" class="w-16 text-xs font-mono-num font-bold uppercase px-2 py-1 rounded border border-themed surface-card text-main" />
+            <input data-lib-name="${item.id}" type="text" value="${item.name}" class="flex-1 text-xs font-semibold px-2 py-1 rounded border border-themed surface-card text-main" />
+            <button data-lib-save="${item.id}" type="button" class="lib-save-btn px-2 py-1 rounded text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Save</button>
+            <button data-lib-load="${item.id}" type="button" class="lib-load-btn px-2 py-1 rounded text-[11px] font-bold subtle-box border text-main hover:opacity-80 transition">Load</button>
+            <button data-lib-del="${item.id}" type="button" class="lib-del-btn px-2 py-1 rounded text-[11px] font-bold subtle-box border text-muted hover:text-main transition">Del</button>
+          </div>
+          <input data-lib-roster="${item.id}" type="text" value="${(item.roster || []).join(', ')}" placeholder="Player 1, Player 2, Player 3, Player 4" class="w-full text-[11px] px-2 py-1 rounded border border-themed surface-card text-muted" />
+        </div>
+      `).join('');
+
+      wrap.querySelectorAll('.lib-save-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.libSave;
+          const item = state.savedTeamLibrary.find(x => x.id === id);
+          if (!item) return;
+          const tagEl = wrap.querySelector(`[data-lib-tag="${id}"]`);
+          const nameEl = wrap.querySelector(`[data-lib-name="${id}"]`);
+          const rosEl = wrap.querySelector(`[data-lib-roster="${id}"]`);
+          item.tag = (tagEl.value.trim() || item.tag).toUpperCase().slice(0, 6);
+          item.name = nameEl.value.trim() || item.name;
+          item.roster = rosEl.value.split(',').map(s => s.trim()).filter(Boolean).slice(0, 6);
+          await persistPollMetaToSupabase();
+          renderSavedTeamLibrary();
+          showToast(`Updated ${item.tag} in Saved Library!`);
+        });
+      });
+
+      wrap.querySelectorAll('.lib-load-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.libLoad;
+          const item = state.savedTeamLibrary.find(x => x.id === id);
+          if (!item) return;
+          await upsertTeamsIntoLobby([item], false);
+          showToast(`Loaded ${item.tag} into active tournament!`);
+        });
+      });
+
+      wrap.querySelectorAll('.lib-del-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.libDel;
+          state.savedTeamLibrary = state.savedTeamLibrary.filter(x => x.id !== id);
+          await persistPollMetaToSupabase();
+          renderSavedTeamLibrary();
+          showToast('Removed team from Saved Library.');
+        });
+      });
+    }
+
+    function upsertIntoSavedLibrary(teamObjs) {
+      teamObjs.forEach((t, i) => {
+        const tag = String(t.tag || '').trim().toUpperCase().slice(0, 6);
+        if (!tag) return;
+        const existing = state.savedTeamLibrary.find(x => x.tag.toUpperCase() === tag);
+        const roster = Array.isArray(t.roster) ? t.roster.filter(Boolean) : [];
+        if (existing) {
+          existing.name = t.name || existing.name;
+          if (roster.length) existing.roster = roster;
+        } else {
+          state.savedTeamLibrary.push({
+            id: `lib_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 5)}`,
+            tag,
+            name: t.name || tag,
+            color: t.color || pickTeamColor(state.savedTeamLibrary.length),
+            roster: roster.length ? roster : [`${tag}_P1`, `${tag}_P2`, `${tag}_P3`, `${tag}_P4`]
+          });
+        }
+      });
+    }
+
+    async function upsertTeamsIntoLobby(entries, saveToLib) {
+      if (!entries.length) return;
+      const activeM = matches.find(m => m.id === state.activeMatchId) || matches[0];
+      const activeMatchId = activeM ? activeM.id : 'm1';
+
+      for (let i = 0; i < entries.length; i++) {
+        const entry = entries[i];
+        const tag = String(entry.tag || '').trim().toUpperCase().slice(0, 6);
+        if (!tag) continue;
+        const name = String(entry.name || tag).trim();
+        const roster = (entry.roster && entry.roster.length) ? entry.roster.slice(0, 6) : [`${tag}_P1`, `${tag}_P2`, `${tag}_P3`, `${tag}_P4`];
+
+        let existing = initialTeams.find(t => t.tag.toUpperCase() === tag);
+        if (existing) {
+          existing.name = name || existing.name;
+          existing.roster = roster;
+        } else {
+          const nextId = initialTeams.reduce((mx, t) => Math.max(mx, Number(t.id) || 0), 0) + 1;
+          existing = {
+            id: nextId,
+            tag,
+            name,
+            color: entry.color || pickTeamColor(initialTeams.length),
+            prevBooyahs: 0,
+            prevLosses: 0,
+            prevPlace: 0,
+            prevKills: 0,
+            roster
+          };
+          initialTeams.push(existing);
+          state.liveStats.push({ teamId: existing.id, alive: 4, kills: 0, placeRank: null, isBooyah: false });
+        }
+
+        // Sync player_stats rows for this team
+        const oldTeamPlayers = state.playerStats.filter(p => p.teamId === existing.id);
+        roster.forEach((ign, pi) => {
+          const pId = `t${existing.id}_p${pi + 1}`;
+          const prevP = oldTeamPlayers[pi];
+          const statRow = {
+            id: pId,
+            teamId: existing.id,
+            ign,
+            kills: entry.playerStatsMap && entry.playerStatsMap[ign] ? entry.playerStatsMap[ign].kills : (prevP ? prevP.kills : 0),
+            knocks: entry.playerStatsMap && entry.playerStatsMap[ign] ? entry.playerStatsMap[ign].knocks : (prevP ? prevP.knocks : 0),
+            damage: entry.playerStatsMap && entry.playerStatsMap[ign] ? entry.playerStatsMap[ign].damage : (prevP ? prevP.damage : 0),
+            mvps: entry.playerStatsMap && entry.playerStatsMap[ign] ? entry.playerStatsMap[ign].mvps : (prevP ? prevP.mvps : 0),
+            wins: prevP ? prevP.wins : 0,
+            losses: prevP ? prevP.losses : 0
+          };
+          const idx = state.playerStats.findIndex(p => p.id === pId);
+          if (idx >= 0) state.playerStats[idx] = statRow;
+          else state.playerStats.push(statRow);
+        });
+      }
+
+      if (saveToLib) {
+        upsertIntoSavedLibrary(entries);
+        await persistPollMetaToSupabase();
+      }
+
+      if (sb) {
+        await sb.from('teams').upsert(initialTeams.map(t => ({
+          id: t.id, tournament_id: 'ffws-2026', tag: t.tag, name: t.name, color: t.color,
+          prev_booyahs: t.prevBooyahs || 0, prev_losses: t.prevLosses || 0,
+          prev_place: t.prevPlace || 0, prev_kills: t.prevKills || 0, roster: t.roster || []
+        })));
+        if (activeMatchId && state.liveStats.length) {
+          await sb.from('match_team_stats').upsert(state.liveStats.map(st => ({
+            match_id: activeMatchId, team_id: st.teamId, alive: st.alive, kills: st.kills,
+            place_rank: st.placeRank, is_booyah: st.isBooyah
+          })));
+        }
+        if (state.playerStats.length) {
+          await sb.from('player_stats').upsert(state.playerStats.map(p => ({
+            id: p.id, team_id: p.teamId, ign: p.ign, kills: p.kills || 0,
+            knocks: p.knocks || 0, damage: p.damage || 0, mvps: p.mvps || 0,
+            wins: p.wins || 0, losses: p.losses || 0
+          })));
+        }
+      }
+      renderAll();
+    }
+
+    // Attach Save Lib button click inside editTeamsList via delegation
+    const editTeamsListEl = document.getElementById('editTeamsList');
+    if (editTeamsListEl) {
+      editTeamsListEl.addEventListener('click', async (e) => {
+        const btn = e.target.closest('.save-lib-team-btn');
+        if (!btn) return;
+        const tid = Number(btn.dataset.saveLibTeam);
+        const tm = getTeam(tid);
+        if (!tm) return;
+        const tagEl = editTeamsListEl.querySelector(`[data-edit-tag="${tid}"]`);
+        const nameEl = editTeamsListEl.querySelector(`[data-edit-name="${tid}"]`);
+        const rosEl = editTeamsListEl.querySelector(`[data-edit-roster="${tid}"]`);
+        const obj = {
+          tag: (tagEl ? tagEl.value.trim() : tm.tag).toUpperCase().slice(0, 6),
+          name: (nameEl ? nameEl.value.trim() : tm.name),
+          color: tm.color,
+          roster: (rosEl ? rosEl.value.split(',').map(s => s.trim()).filter(Boolean) : tm.roster)
+        };
+        upsertIntoSavedLibrary([obj]);
+        await persistPollMetaToSupabase();
+        renderSavedTeamLibrary();
+        showToast(`Saved ${obj.tag} to Team Library!`);
+      });
+    }
+
+    const saveLobbyToLibBtn = document.getElementById('saveLobbyToLibBtn');
+    if (saveLobbyToLibBtn) {
+      saveLobbyToLibBtn.addEventListener('click', async () => {
+        upsertIntoSavedLibrary(initialTeams);
+        await persistPollMetaToSupabase();
+        renderSavedTeamLibrary();
+        showToast(`Saved ${initialTeams.length} squads to Team Library!`);
+      });
+    }
+
+    const loadAllLibToLobbyBtn = document.getElementById('loadAllLibToLobbyBtn');
+    if (loadAllLibToLobbyBtn) {
+      loadAllLibToLobbyBtn.addEventListener('click', async () => {
+        if (!state.savedTeamLibrary.length) return showToast('Saved Team Library is empty.');
+        await upsertTeamsIntoLobby(state.savedTeamLibrary, false);
+        showToast(`Loaded ${state.savedTeamLibrary.length} teams into current tournament!`);
+      });
+    }
+
+    // Bulk Roster Paste Parser
+    const runBulkBtn = document.getElementById('runBulkRosterImportBtn');
+    if (runBulkBtn) {
+      runBulkBtn.addEventListener('click', async () => {
+        const raw = (document.getElementById('bulkRosterInput')?.value || '').trim();
+        if (!raw) return showToast('Paste at least one team line first.');
+        const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const parsed = [];
+        lines.forEach(line => {
+          const clean = line.replace(/^\d+[\.\)\-\s]+/, '').trim();
+          let tag = '', name = '', playersStr = '';
+          if (clean.includes('|')) {
+            const parts = clean.split('|').map(s => s.trim());
+            tag = parts[0];
+            if (parts.length >= 3) { name = parts[1]; playersStr = parts[2]; }
+            else { name = parts[0]; playersStr = parts[1] || ''; }
+          } else if (clean.includes(':')) {
+            const idx = clean.indexOf(':');
+            tag = clean.slice(0, idx).trim();
+            name = tag;
+            playersStr = clean.slice(idx + 1).trim();
+          } else if (clean.includes(' - ')) {
+            const idx = clean.indexOf(' - ');
+            tag = clean.slice(0, idx).trim();
+            name = tag;
+            playersStr = clean.slice(idx + 3).trim();
+          } else {
+            const parts = clean.split(/[\t,]+/).map(s => s.trim()).filter(Boolean);
+            tag = parts[0] || '';
+            name = tag;
+            playersStr = parts.slice(1).join(', ');
+          }
+          const roster = playersStr.split(/[,/]+/).map(s => s.trim()).filter(Boolean).slice(0, 6);
+          if (tag) {
+            const shortTag = tag.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 6) || tag.toUpperCase().slice(0, 6);
+            parsed.push({ tag: shortTag, name: name || shortTag, roster });
+          }
+        });
+        if (!parsed.length) return showToast('Could not parse lines. Use format: TAG: P1, P2, P3, P4');
+        const saveLib = !!document.getElementById('bulkSaveToLibCheck')?.checked;
+        await upsertTeamsIntoLobby(parsed, saveLib);
+        document.getElementById('bulkRosterInput').value = '';
+        showToast(`Imported ${parsed.length} squads & all players!`);
+      });
+    }
+
+    // CSV Upload & Sample CSV Download
+    const dlCsvBtn = document.getElementById('downloadSampleCsvBtn');
+    if (dlCsvBtn) {
+      dlCsvBtn.addEventListener('click', () => {
+        const csv = 'Team,TeamName,Player1,Player2,Player3,Player4\nFLCN,Team Falcons,Player1,Player2,Player3,Player4\nTSG,TSG Army,Aarav,Vihan,Kabir,Rohan\n';
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'einfo-roster-template.csv';
+        a.click();
+        showToast('Downloaded sample CSV template.');
+      });
+    }
+
+    const upCsvBtn = document.getElementById('uploadCsvRosterBtn');
+    const csvFileIn = document.getElementById('csvRosterFileInput');
+    if (upCsvBtn && csvFileIn) {
+      upCsvBtn.addEventListener('click', () => csvFileIn.click());
+      csvFileIn.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const text = await file.text();
+        const rows = text.split(/\r?\n/).map(r => r.trim()).filter(Boolean).map(r => r.split(',').map(c => c.replace(/^"|"$/g, '').trim()));
+        if (rows.length < 2) return showToast('CSV needs a header row + at least 1 data row.');
+        const header = rows[0].map(h => h.toLowerCase());
+        const isPerPlayerFormat = header.includes('player') || header.includes('ign') || header.includes('kills');
+        const byTeam = {};
+
+        for (let i = 1; i < rows.length; i++) {
+          const cols = rows[i];
+          if (!cols[0]) continue;
+          const tag = cols[0].replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 6) || cols[0].toUpperCase().slice(0, 6);
+          if (!byTeam[tag]) byTeam[tag] = { tag, name: tag, roster: [], playerStatsMap: {} };
+          if (isPerPlayerFormat) {
+            const pIdx = header.findIndex(h => h === 'player' || h === 'ign');
+            const kIdx = header.indexOf('kills');
+            const knIdx = header.indexOf('knocks');
+            const dIdx = header.indexOf('damage');
+            const mIdx = header.indexOf('mvps');
+            const ign = cols[pIdx >= 0 ? pIdx : 1] || '';
+            if (ign) {
+              if (!byTeam[tag].roster.includes(ign)) byTeam[tag].roster.push(ign);
+              byTeam[tag].playerStatsMap[ign] = {
+                kills: kIdx >= 0 ? (Number(cols[kIdx]) || 0) : 0,
+                knocks: knIdx >= 0 ? (Number(cols[knIdx]) || 0) : 0,
+                damage: dIdx >= 0 ? (Number(cols[dIdx]) || 0) : 0,
+                mvps: mIdx >= 0 ? (Number(cols[mIdx]) || 0) : 0
+              };
+            }
+          } else {
+            const hasNameCol = header.includes('teamname') || header.includes('name');
+            if (hasNameCol && cols[1]) byTeam[tag].name = cols[1];
+            const startIdx = hasNameCol ? 2 : 1;
+            byTeam[tag].roster = cols.slice(startIdx).filter(Boolean).slice(0, 6);
+          }
+        }
+        const entries = Object.values(byTeam);
+        if (!entries.length) return showToast('No valid teams found in CSV.');
+        const saveLib = !!document.getElementById('bulkSaveToLibCheck')?.checked;
+        await upsertTeamsIntoLobby(entries, saveLib);
+        csvFileIn.value = '';
+        showToast(`CSV Imported: ${entries.length} squads updated!`);
+      });
+    }
+
+    // Quick jump from Players Tab -> Bulk Paste / CSV in Squads
+    const playersOpenBulkBtn = document.getElementById('playersOpenBulkBtn');
+    if (playersOpenBulkBtn) {
+      playersOpenBulkBtn.addEventListener('click', () => {
+        state.adminTab = 'teams';
+        state.tmSubTab = 'squads';
+        renderAdminConsole();
+        const box = document.getElementById('bulkRosterInput');
+        if (box) { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); box.focus(); }
+      });
+    }
+
+    // Android / Chrome PWA "Install App" Prompt
+    let deferredInstallPrompt = null;
+    const installPwaBtn = document.getElementById('installPwaBtn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (installPwaBtn) {
+        installPwaBtn.classList.remove('hidden');
+        installPwaBtn.classList.add('inline-flex');
+      }
+    });
+    if (installPwaBtn) {
+      installPwaBtn.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') showToast('Installing einfo MAX app!');
+        deferredInstallPrompt = null;
+        installPwaBtn.classList.add('hidden');
+        installPwaBtn.classList.remove('inline-flex');
+      });
+    }
 
     checkAdminDeviceUnlock();
     renderAll();
