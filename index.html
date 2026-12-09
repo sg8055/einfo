@@ -8,7 +8,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <link rel="manifest" href="manifest.json" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" href="/icon-192.png?v=14" />
+  <link rel="apple-touch-icon" href="/icon-192.png?v=14" />
   <meta name="theme-color" content="#047857" />
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -75,13 +77,10 @@
   <header class="bg-emerald-700 text-white sticky top-0 z-40 shadow-md border-b border-emerald-600/60">
     <div class="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center font-extrabold text-sm tracking-tight border border-white/25">
-          ei
-        </div>
+        <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAWU0lEQVR42oWba5BcR3XHf6fvndmZfWt3Letl2TKy5ffbxLLlBEMlJAUYEogMNqmEvD6FpCqVKj7lwcMJIQ+SLyQfUhBjQhUkgAtjEZykcIwwAYxsyzb4iYT1WMuWtO+dnZl7++RD9723+84Itspe7cydO7e7T//P//zPv2VqdkbxP1r+C0SK31K8AiiC4C7T8jNSvF297G8Q3LB4TwjuR/1Dtb/r95efcf3g54dfU71vBp+wGrx7AHUTo8Ww4xGLhB8Q97IwOHgkvm7o4Oufia8cPlCN3teBwQ9eE941mgARiQYf33jwOcroEOXcP8MeVs+xSvEgtXhWqX+5Ivysn+ETWv+29Nyh4l/TakUVEJXgcn+tHTIRGkREMe8aPFj4+SK6pPi3DI+g4j3R2uIKiiISfEdxOeoWSqtn1CAKUspBCRoNwCD+yxQLCKKCaHUvVSnHMvi4Ek9l+VmN5lrK9SxW1QwuhEqx4fx3++goPl88t7rvLSdc/F39dbbauOX/U4oBqR0MH6nvqSIkNcaAesQEASUSgKvUA81PktQv0BpYutc0vK42eIk2hqJarXyBXiK1+wFpGYr1TSU6uINkEAvcikrxRxn1RTirjy7EX6vBlhiGHWIHt7BotMrDJrMI9/AJrQdvES0ebQAY03jTmnMAlA6gp5s0GcifUgaB1u6gVUorIyO8R7hKAYZE94yjrrhnBSW29hAa3tptzNqkm3DPx9Mq/m2pBUEAKOFyqKmHRnldsSqi8WoVr4meK39LFazqgkOC9IwG+EWQMur3C75XNd6yaQUyEoSP+1vUAXyZ7tQg9bToP1t+twb3k+rRKECwwJZiRbQAXw32tkSZB1tMhZT7Owa8amsJJt6aCqKmxLRy3dWNOC0IypAd7wYgIeNzV6mEWB8sbYix/rUwdDUCVSlBLL5qCPMQN6EW6wdVIaxi3YQEuaec0BJ/NKJA1Vi0wAAdYFkF44uZq38sidG+BDetJo4A8FBFI2CTQXIV7lgZpC1WcyRN0NyWEamiqI1Zni1AXUPGFmzLANCLWPgprE3LfTNAxipoGzKMGKq1xjYH+VgdA4IVFSHP+mzavoXNF+4kzzLUuu+1Ng9jyYNjMPHBYrpsNMhE0zr4SEk0ghAayg5jojJwnYaUufg7LKQ0CFrxedsPRqvaIc8zJmZnmNu2Hc2VyZlZOmurgNJstOh3+/S7PUxqhj9LVER5YA34QFqAQj0oBVMBo8SApwMsTcKs5QcxSHIqwCN6DQ9YIhXAiA/7JE3ZvGM75NBZW2N8Zpqtu3dx6ievMDY5xcbKKnmes3z2DNYqBhNjms8UQpioqi1sRCTKzWH68TlqKEMsU1HJzW3t5lpjeARoX71uI/AI8r1/qNboKN1OlzzP6HXWmZzZxJmT82zavJmNtTX6vS6zO7YyvmkGI8ZPoh3ENFMVpCEzNWU4h6A1gNie92MHkLyiy9VAVMLBngsbivzm05W4CBQUjGKxJGmKKiyfPkN3Y508z1hZWkLEsHz6LEkzZdsVl3D8pZcZm5pkZusWcpshqfjK1kdVElJ2T4b885nBurJKXxoyKT/QIgdXRPAcNXpdwJB6aStxkadxthEx5P0Mkxi3KxJh6fQZVs6cZXx6CovFopw+fpLzL9hJlmV0O+s02i0H2mLKCZAyBUoktKhqqAcUgoUEcGFKAiM1hqaDFRLxVTI4tyLuwZLqP0zifhd/SxlCiAjry8t019ZYX1xhZKTN1Nx5vHbsOOMz04xNTLJ2etENxAjNsTaJGLSbDShSUtd+PODK9NysDjKyAKDCKkyDDBCqQtF11WtF5IjxZKtvoZ9BnpXUtAJBIE2gkbp8r+r3smDznLTRZG77NhZOnWLugu301jtsrK2z/ZLdHHvhBSbmNpGQcPLsKdLWCNkrryOtBhVzC1dRyxJbpudm1Q2eqDIPB6WqfkXNwECraA/5nKe9RSmx0Uf6OYy30G3TyPYZmB2HdtPxgo0+LK7C/BJ6/Cx6ds2VIaNNMAJW0DxnbHqS1vgYvY0ujWaT1tgYq4uLtMbH0CznzJFjND52FzLRZONPPoeIywhuMayvQCXK/CmhoBBSBbE1hVRKHl+ivF89lSp3lIVO6gYm1sIl25DbL0Ov24E9bxLaI2Ak2jQGN1HmtRXkhXnsY8+RHzoKmSJjIxgxrC4u0O91mZiZYWNtjayzQZb10fFRFudPIftvIb9yO2KU5I4rsF8/7Cbd2riWVbzIQ7EFhqhmtawwSNhqAOdXvSjGdKWDuXgz5r23kt94EbadYvs59C2SW8SqBylTSRki0DAw0oRckcOvwJe+h33iCDraRIzBZjlp2qA92mY5zTCNFI6cJr1+F8m9+8lWVpHxUeTxH9P/6ANIu1lRWR3UrtJhUqGIS0gVodJo4BJocFX1F2h6nT7pO29C33sL/fERpNOF5T7Gh6QKaCoBjRVskQ0zi3Y7IAa9eifJNTtJv/J9+p87CAkkSUqWZ6xcPkvSHgFj4OLN5I8fRV44gb1oDrIcMzGKNNNo8KH8FpTDUmO6Wq1miQMSaW7lVigmowBQVehmpL97B7zzJvK1Lma1hyaCmMTtRS9aFPW7eqArC5wiG4nCepfcCGb/XprbZsj+4evY1Q5m3254bQ3tL0FmkdEmvGGO/OljsHsL2sshy/zqmEqHKEDZj1nj3BAyPGpsLuTtWjVIypSvJdg1fu8O9M4byZfWMQqSpm6eNSxMPOURcSsooNY6DUsr/i6Jj46zK2S37ib5o7e659g0hr5wCi6ag+3T6POvIlOjaGpQmyOJIKdXoJu571CJFjegbKRFEVLfCjpEr1O8JBNEhKJIatDlDumv3oS+40bsUgdpJDV9WEAt0mq60Oz0MRt9IHPpqt3A9jPo9BHx5Af/O01hcZ38F/aQHrkV++NXYccU9PrQasCWCcgtcv600wFT0GePu1JZaoAe6puqpDKUCQ7rLWit6+PfTAy60SPZsxV5323Y1Q1I/V6vMTwzMYq8OI8++hz6/ElYWnerMjEKF86R7tuDXrODvNuHzC1CoQ5JI0WXOrD/Fvjwl5CLz3Mp0oBctxP79AnMni2o5pizXezjR6DVQFTPOT4RCUFwSDdFpSZ2aiRnS1F1WUjuupW83YT1Lphg8KpghKSRIPd/i+wrj6NrG9DwDFAEe2IJnj6OffhpkjdfQfI7byJPDGTqBlh8Xw62Kch73oj98JeRnXNoYtAfnST9rduxU22SRDAPHiY/tYxMtrw0fI4yvtIEa6tMldY0Un8LUuGvM4KudUmvvgi9bhd2vY8kCWrVzbyPFtNMkX/+b7IHfgBTY8jUaIVKHidou2uzh54kOb1K8qE7yU2FOqKCGoNZ75FccyFywy7ygy8iaYLsnMX88jWQg5lfJnvgENJqVulaB4r4cnxGh/H7Gn2UQH4uAK9Mgbli3nIF2kzce6olS1abw1gT+cZhel89hMxOIEahADzrq2itAFBmJsj/72XkP76LaTd9ZRtojcagIsi+y2AkRRpC+pu3o+OjGJOgn/029swqNCuxq9wGtcaKR5kK7cv+RtmMqPfKFTVVzaS9HNk8iV57AbbfR0yojVqkISQLa+Rf/h4yNuLoqBQpz5fASaC+K07zm2qTPXwYM7+INNIqmgyIAe1lcM1OVC3mHdfD3kuRNIEDT5F9+0fIVBD6Cmp0ENS9bmlEBuW58DURiUCjaEYoIL0+5tLN2Nkx6GdeIHHLqli0PQJPHMWeXECaiVt5LUrqUKz3bRy1LopSgy6uw6EjmJEEUVv2bFQFGR3B3ve/mGsvQO7ZhyYGDh2h/6+PwNiIH3yQ+kSGdph10B8QXqNlE1K11p0pJtdauPh8rDFla1G02AYGsWAPH3OrkxiX830I40vg4jWMQJJAIh7dDfnz85QUMXf3NZMt7CcPwMunaH7oXWh7BHlunuzvHhrSjKwrwlJTBcosEDYbPR/TYbRfqzIXHOBtnUFzDZoZxYcMdDJ4zxuRO29EjZQdIAmYpOPFcSNWMJhcoZW4gkoVxGDGW+jfPoQ+f4L03vdiN42RvHiK/l8+gF3dcBwj15jLaL37rZ7Gua+NqLAO6dJK0PEJvQGCoI0Epkf9KlU3LgNLLbp5AjVJKZKKBE0g1aDRXPzblKBlBUeWRhoYBPtnX4TFdZqfuIdsdoLkqVfIPvEgdnHdFT2Z1jK4RP6BAeuN+Pb4MEuLitb7llWjRQTt9h2gjaTuzVKVrgYqYiCzqM0iB4r6GZVhYap5yTZNZtHJNsnpFexHvwTTo5h792PnJki+8xL9v3oA288x7Qaa2xKswy50pRBr3N/1wWfKfr9QQz+Nuq9i/EMawXZ6pBdvxky1UbVRw0WLwkYKzu21Oc/aqsn228DEFLxUj0Qwc+MkPzhC/4Ofhqt2kNx7F2bTGPbzj9H7+6/RvOsWzPgI2s8rYVVqFptQnY461w5T0gHRVgZxpPxJDLqyQXL5NsyFc2Qvn3J1PeLsFyaeQ7VAaqJIcmqTljigmEqHkkrCFknQzzyKHjhE47fvQN9+I6x3sZ95hPzgczTu3Y8mCXr/QWg2Bm1uoXkjbLWXHS/xW8BT2SIvi8StcL8t3aqs9UguPI/Gz+1m4/OPQZYjSx3vxPDFsUgBCYhAsrgKvdx3f4KtZiRqOxTgS5qQrHXJPvUw0umR/vU92KsuIPnhSfr/eACzsEbrT3+NfHYCffhZyIvmqQbShSlayoFmGc6Dxyr1eoAEHdSi4VG0lMvVyy0y0mDk3W9k4wuPVWXDiQXKIrMwPaigucVMtuH+R+kfeBIzPop4aarUD7VUGR2tFket1RjSt10H79+HHWtjDjxB9i+PYF9dgC1TdD/yZeg59iitRtDDrO5XQXK4re2AtSStyELd3RX01oxBl9YY+eAv0X9pHnv0dWRuAt3ow49fd909U3SBpVhgNymXb4cHfoD2+443lD1+qQxmiaAbrhROrrwA84Gfh32XYk4skH/yIXrfeArSxGHOcifAC1x6rblOKvGz3pEa7BinVW0cNyuqFrmB1Q2Sm3chl22l/5lHXDGT5dBM0ZdfxSx3sCMNtyKl/cpg13skN+8mvXwb+cunoN10bNCrNJKIEyxXOpjzpkg+8EbknTeizQT92iGyL3wX+8MTyFgTRlI3gSbGFOqdXxliroyK3AGnaEVt656espxFSe/ZR/bYi7DadcxNQUZSdH4BfjSPjDR9hEmVZ3PFthqYe25Ds9xx+FLyArvScdv+bTeQfOJu5O7b4OQCfPyr9D/+INkzx2j8/ptJ334DurQOmXWhpSGSD7dCRpOisasq5IJJa3T0L0pLTGRdcIqtrvcxV+8g/fVbyO97FJa7kCTVSndzkr4i+/ag/czV+EXpLECnh+48j3TrNDx93DVH1ruIEZK9l5J88Fcwd+11Yuj9B8k+9TD2yWOYRkr6/tuxd++Dmy4m2TqDPnPcTUS7UdpmRGtLHviDymavxuk9JAKpalERxY0kd2OBLCPZeyk2y9GlDdfCKh2iIO0R8u+/TPrMMbhqB7rercrrZoKZaEFuSa7aiWyZpvfCSZLb95C+62a4+Q3owhr62W9hv3aI/KV5aDZJdm8l+Y3byG/bg65uOGB981WYy7ZhPv1N8seeh9GWS5Wh3BWKtjXTJr41IrFBBJmendUojYTTKUA/I/3ofvTSrdg/vA/76iLSaiDW44YI2umSXLEd87H99FFMc8RF+ZkV5NBR8v95Bo6dIbllN/L26+GKHbDcQf/zKfTAk2SvLyEzEyR7tsK1u+CmXdiJllOXPClRq5hWwxGlhw9jP3vQVaDGL57VyA9Rtu6dB6DK/5iAIJVGyWFbSUvygwi0UpK3Xo39p/9yX9qoes4y0SJ/9jhy/0HSt1wFTx4lP/wTeOUMycw4yS2XwB+/DXZvhteW0H87SP7QE9BuYt63l/TaiyBN0FbTtdM2esj6htcV/cBSgU4POz2K2TkHeR5Ee8jiIsaPEcFE3gWtWpyATJ83qyFCRk4RY9CVDo0P3Ym+aY+Tmb/yOPbBJ2C5A1le+fMSgzRSzOZJ2DyBXHMh3LALuXIHMtJAn32F/IHH0cePYM6fRt5xA+y9BJsY6PQd98gdeRHjdRprvSlMkNyiE23MC/PYP/93tNODZgpFJHomqYEZSgQSqZhfUaRE9omyOxykh3JQYtD1Lun1F5J85N30e30MBllYQ4++jr6+7Lq9zQY6PQbbpmHLNDI3TmISOL6A/eYz2G8/jyx14LLt8IvXIFfvwBqBtW7pYFZfZEnAEVyF6CNgso088RPyv3kQXem4SQ1VH2zUmC8YianV9SqBaVoFmZqddfZHiXoSjqGoOslqo4+56WKSu2+FnbPYdoO8YRCTOMKjTqbS5Q4yv4g8e9LJ0q8tYnbOYq/cgbn5EnTHjNP+N7qUHFviEybGakmoVIB2k8QqcuBJ+vc96niEX/mita6lTVacRyjqauNfc8hnteCIPutNzmxSI0ngzAhzaMXb7WqXZLyFuWqH68ZMjrqU1+nB4jq8tox9dRF9fdWFp80xWzfR+IO3YvfuJrfA2oYjUApWNbDjB81Vo67h2RrB5BaePob94newh466dnliSr2v3K4FUGpo3Iwr4ELRco0gU3mTyzNDIjUXiMbGYwPkFt3oecbn3Zta7VvSFE2Na2kZXBHU6WP2bCW540q4did6/hTaamKNL1iM1/lUEavQ7WPOrCA/PIl+63nyp16BPK+0PmXQrjv0sMe5lT63yL497iZAzkEjQ4d2YZP1Npe617OQttQO1qMbfTTLkIk2sm0Tsn3WAeVk29HpvoWVdTizgp5YQE8suKgSg4w2XKGU24GBauT8kXO43MNOVv3zIJMzMyphiVjSQYlOiIkUIVac5Qmbpqb2WlVuail6OGFTuxmaZaX9pQpHr/wmCTQbvqlqS5utRM5zHXJAIzZelkwtlH9CcUTromgUSRLof5VltjQchrKyVhSDwO0pSuUBtIGrvJWCpJVpSgPbjbpCyViqPB88tw50rup2XamO10TY4ivP0phkynVOq7LRRhWhBDYZkUrMsMFDVAqxLX1z0cmN6DyFDWoYDZxbmRtoAWy+NNfQPh/Y7KONKcO9yvWjNUVXu3SKB6JsWnj9Ct9ciXvD2uNSKy2lOp8THPuKRcgwukJbuwQTpZH5viLlBawM0Ss0wIHQbTTYAdL4nsFZBASMqgYDDx5MY3FRhpkchxiSRWJXZgi/OuRgpoStKInP/WjN2RajudZOsgaPMdDuCg5c1BTwtGx/ReftAuko6jJJ7ciixpbIcGBiSlNEodBI/VhN6DOsgWp4eqwEXiulsSGQM+I9H3SwxcRH7FTswIbxZumQCjuiYApvTWQtFXduR22FFApio9N6iBrEStl9cKEswf20FqEa+VNFY4W32LcSRJCIKUG57kgfQHs9N0dIKUyStb2j9dOdBf6b8GRnJTbaiENYX6bWTo5J7TxggOwavebNTBV98+YpHfJZjXo75UkXCVVoGX6Y250bjC0jZXhFx17qaopGeptGEa2lxK3UjsLWvIfDvEnhpCvUTlzUTNbxYbqasj0IhMMjoHaYKBqs/jSaKUNPmgycGikHL3EDdThRHSRwQ89B6085WT78oPi5puD/ATHpRM3Cws4fAAAAAElFTkSuQmCC" alt="einfo" class="w-9 h-9 rounded-lg border border-emerald-400/50 object-cover bg-[#141917]" onerror="this.style.display='none'" />
         <div>
           <div class="font-extrabold text-lg leading-none tracking-tight flex items-center gap-1.5">
             einfo
-            <span class="text-[10px] font-bold uppercase tracking-wider bg-neutral-950 text-emerald-400 border border-emerald-400/40 px-1.5 py-0.5 rounded">MAX</span>
           </div>
           <p class="text-[11px] text-emerald-100 leading-none mt-0.5 hidden sm:block">Live Free Fire Esports Scores</p>
         </div>
@@ -99,7 +98,7 @@
       </nav>
 
       <div class="flex items-center gap-1.5">
-        <button id="installPwaBtn" class="hidden items-center gap-1 text-xs font-bold bg-white text-neutral-900 hover:bg-neutral-200 px-2.5 py-1.5 rounded-lg transition" title="Install einfo App">
+        <button id="installPwaBtn" class="inline-flex items-center gap-1 text-xs font-bold bg-white text-neutral-900 hover:bg-neutral-200 px-2.5 py-1.5 rounded-lg transition" title="Install einfo App">
           <i data-lucide="download" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">Install App</span>
         </button>
@@ -361,6 +360,20 @@
         </div>
       </div>
       </div>
+
+      <!-- FRONT-PAGE TOURNAMENT UPDATES (Auto-sits below Live Commentary when Live, or right on Front Page when idle) -->
+      <div id="frontUpdatesCard" class="hidden surface-card rounded-xl border shadow-sm overflow-hidden">
+        <div class="px-4 py-3 border-b border-themed flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="megaphone" class="w-4 h-4 text-emerald-400"></i>
+            <h2 class="text-base font-bold text-main">Latest Updates</h2>
+          </div>
+          <span id="frontUpdatesCount" class="text-[11px] font-mono-num text-muted">0 updates</span>
+        </div>
+        <div id="frontUpdatesList" class="divide-y divide-emerald-900/25">
+          <!-- Populated by JS -->
+        </div>
+      </div>
     </section>
 
     <!-- VIEW 2: OVERALL TOURNAMENT STANDINGS -->
@@ -576,6 +589,28 @@
               <input id="commentaryHinglishInput" type="text" placeholder="Type Hinglish update..." class="w-full text-xs px-3 py-2 rounded-lg subtle-box border text-main focus:outline-none focus:ring-2 focus:ring-neutral-500" />
             </div>
             <button id="postCommentaryBtn" class="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Publish Live Commentary</button>
+          </div>
+
+          <div class="pt-4 border-t border-themed space-y-3">
+            <div>
+              <h3 class="text-sm font-bold text-main">Post Front-Page Update (News / Schedule / Roster)</h3>
+              <p class="text-xs text-muted">Shows on the front page — automatically moves below Live Commentary whenever a match is live.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <select id="updateTagSelect" class="text-xs font-semibold px-3 py-2 rounded-lg subtle-box border text-main">
+                <option value="Update">Tag: Update</option>
+                <option value="Schedule">Tag: Schedule</option>
+                <option value="Roster">Tag: Roster</option>
+                <option value="Result">Tag: Result</option>
+                <option value="Alert">Tag: Alert</option>
+              </select>
+              <input id="updateTitleInput" type="text" placeholder="Headline (e.g. Match 3 starts at 7:30 PM)" class="sm:col-span-2 text-xs px-3 py-2 rounded-lg subtle-box border text-main" />
+            </div>
+            <textarea id="updateBodyInput" rows="2" placeholder="Optional details (map info, lobby delay, roster change...)" class="w-full text-xs px-3 py-2 rounded-lg subtle-box border text-main"></textarea>
+            <button id="publishFrontUpdateBtn" type="button" class="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Publish Front-Page Update</button>
+            <div id="adminUpdatesManageList" class="space-y-1.5 pt-2 text-xs">
+              <!-- Populated by JS -->
+            </div>
           </div>
         </div>
 
@@ -1002,11 +1037,52 @@
 
   <!-- Subtle Public Footer with Private /admin Link -->
   <footer class="border-t border-themed surface-card py-4 mt-8">
-    <div class="max-w-6xl mx-auto px-4 flex items-center justify-between gap-2 text-xs text-muted flex-wrap">
-      <span>einfo MAX &middot; Live Free Fire Esports Scores</span>
-      <button id="footerAdminBtn" class="hidden underline hover:opacity-75 font-medium">Admin Login (/admin)</button>
+    <div class="max-w-6xl mx-auto px-4 flex items-center justify-between gap-3 text-xs text-muted flex-wrap">
+      <span>einfo &middot; Live Free Fire Esports Scores</span>
+      <div class="flex items-center gap-3 flex-wrap">
+        <a id="footerHelplineLink" href="mailto:einfo.helpline@gmail.com" class="inline-flex items-center gap-1.5 text-emerald-400 hover:underline font-semibold">
+          <i data-lucide="mail" class="w-3.5 h-3.5"></i>
+          <span id="footerHelplineText">einfo.helpline@gmail.com</span>
+        </a>
+        <button id="openHelplineModalBtn" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] transition">
+          Help / Send Query
+        </button>
+        <button id="footerAdminBtn" class="hidden underline hover:opacity-75 font-medium">Admin Login (/admin)</button>
+      </div>
     </div>
   </footer>
+
+  <!-- Helpline & Query Modal -->
+  <div id="helplineModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+    <div class="surface-card border rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold text-main">Helpline &amp; Support Query</h3>
+          <p class="text-xs text-muted">Report a score fix, tournament listing, or any question.</p>
+        </div>
+        <button id="closeHelplineModalBtn" type="button" class="p-1.5 rounded-lg subtle-box border text-muted hover:text-main">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="subtle-box border rounded-lg px-3 py-2 flex items-center justify-between gap-2 text-xs">
+        <span class="text-muted">Gmail: <strong id="modalHelplineEmail" class="text-main font-mono-num">einfo.helpline@gmail.com</strong></span>
+        <button id="copyHelplineEmailBtn" type="button" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px]">Copy</button>
+      </div>
+      <div class="space-y-2.5">
+        <input id="querySenderName" type="text" placeholder="Your Name / Squad Name" class="w-full text-xs px-3 py-2 rounded-lg subtle-box border text-main" />
+        <select id="queryCategory" class="w-full text-xs font-semibold px-3 py-2 rounded-lg subtle-box border text-main">
+          <option value="Score Correction">Query Type: Score Correction</option>
+          <option value="Tournament Listing">Query Type: Tournament Listing</option>
+          <option value="Bug / App Issue">Query Type: Bug / App Issue</option>
+          <option value="General Query / Feedback">Query Type: General Query / Feedback</option>
+        </select>
+        <textarea id="queryMessageText" rows="3" placeholder="Write your query or message here..." class="w-full text-xs px-3 py-2 rounded-lg subtle-box border text-main"></textarea>
+        <button id="sendQueryEmailBtn" type="button" class="w-full py-2.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">
+          Send Query via Gmail
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- Mobile App-Style Sticky Bottom Navigation (Public 3 Tabs Only) -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 surface-card border-t border-themed px-2 py-1.5 grid grid-cols-3 gap-1 shadow-lg" aria-label="Mobile Bottom Nav">
@@ -1122,6 +1198,7 @@
     // Leave blank to run in offline Local Demo Mode (PIN 1111 / 2222)
     // =========================================================================
     const SUPABASE_URL = 'https://mducmbyespeyqcpinngt.supabase.co';
+    const HELPLINE_EMAIL = 'einfo.askqry@gmail.com'; // <-- Replace with your own Helpline Gmail
     const SUPABASE_ANON_KEY = 'sb_publishable_bKP_4DQwm_SIS7oBhp07Ww_WkTWgbRJ';
     const isLiveBackend = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase);
     const sb = isLiveBackend ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
@@ -1220,6 +1297,12 @@
       qualLabel: '',
       fraggersMode: 'match',
       matchPlayerSnapshots: {},
+      frontUpdates: (() => {
+        try {
+          const s = localStorage.getItem('einfo_front_updates');
+          return s ? JSON.parse(s) : [];
+        } catch (e) { return []; }
+      })(),
       isAdminDevice: false,
       pollVoted: null,
       pollOptions: [
@@ -2360,6 +2443,7 @@
       renderMatchStrip();
       renderLiveCenter();
       renderHypeAndMvp();
+      renderFrontUpdates();
       renderOverallStandings();
       renderFraggersAndTeams();
       renderAdminConsole();
@@ -4052,6 +4136,10 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
           if (tourney.poll_json.hypeActive !== undefined) state.hypeActive = tourney.poll_json.hypeActive === true;
           if (tourney.poll_json.hypeCounts && typeof tourney.poll_json.hypeCounts === 'object') state.hypeCounts = Object.assign({ fire: 0, crown: 0, target: 0, skull: 0 }, tourney.poll_json.hypeCounts);
           if (tourney.poll_json.squadCheers && typeof tourney.poll_json.squadCheers === 'object') state.squadCheers = tourney.poll_json.squadCheers;
+          if (Array.isArray(tourney.poll_json.frontUpdates)) {
+            state.frontUpdates = tourney.poll_json.frontUpdates;
+            try { localStorage.setItem('einfo_front_updates', JSON.stringify(state.frontUpdates)); } catch (e) {}
+          }
           if (Array.isArray(tourney.poll_json.savedTeamLibrary)) {
             state.savedTeamLibrary = tourney.poll_json.savedTeamLibrary;
             try { localStorage.setItem('einfo_saved_team_library', JSON.stringify(state.savedTeamLibrary)); } catch (e) {}
@@ -4343,7 +4431,8 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         archivedOveralls: state.archivedOveralls,
         savedTeamLibrary: state.savedTeamLibrary,
         hypeCounts: state.hypeCounts,
-        squadCheers: state.squadCheers
+        squadCheers: state.squadCheers,
+        frontUpdates: state.frontUpdates
       };
     }
 
@@ -4468,7 +4557,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       // Header Brand
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 34px Inter, sans-serif';
-      ctx.fillStyle = '#10B981'; ctx.fillText('einfo MAX', 72, 102);
+      ctx.fillStyle = '#10B981'; ctx.fillText('einfo', 72, 102);
       ctx.fillStyle = '#a3a3a3';
       ctx.font = '600 22px Inter, sans-serif';
       ctx.fillText((m.tournament || 'FREE FIRE ESPORTS').toUpperCase(), 72, 145);
@@ -4544,7 +4633,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       // Watermark
       ctx.fillStyle = '#737373';
       ctx.font = '600 22px Inter, sans-serif';
-      ctx.fillText('Live Free Fire Esports Scores · einfo MAX', 72, 1295);
+      ctx.fillText('Live Free Fire Esports Scores · einfo', 72, 1295);
 
       const link = document.createElement('a');
       link.download = `einfo-${(m.title || 'match').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
@@ -4905,26 +4994,50 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       });
     }
 
-    // Android / Chrome PWA "Install App" Prompt
+    // Android / Chrome / Desktop PWA "Install App" + Service Worker Registration
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
     let deferredInstallPrompt = null;
     const installPwaBtn = document.getElementById('installPwaBtn');
+    const isStandaloneApp = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (isStandaloneApp && installPwaBtn) {
+      installPwaBtn.classList.add('hidden');
+      installPwaBtn.classList.remove('inline-flex');
+    }
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
-      if (installPwaBtn) {
+      if (installPwaBtn && !isStandaloneApp) {
         installPwaBtn.classList.remove('hidden');
         installPwaBtn.classList.add('inline-flex');
       }
     });
-    if (installPwaBtn) {
-      installPwaBtn.addEventListener('click', async () => {
-        if (!deferredInstallPrompt) return;
-        deferredInstallPrompt.prompt();
-        const choice = await deferredInstallPrompt.userChoice;
-        if (choice && choice.outcome === 'accepted') showToast('Installing einfo MAX app!');
-        deferredInstallPrompt = null;
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      if (installPwaBtn) {
         installPwaBtn.classList.add('hidden');
         installPwaBtn.classList.remove('inline-flex');
+      }
+      showToast('einfo app installed!');
+    });
+    if (installPwaBtn) {
+      installPwaBtn.addEventListener('click', async () => {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          const choice = await deferredInstallPrompt.userChoice;
+          if (choice && choice.outcome === 'accepted') showToast('Installing einfo app!');
+          deferredInstallPrompt = null;
+          return;
+        }
+        const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+        if (isIos) {
+          showToast('iPhone/iPad: Tap Share icon -> "Add to Home Screen"');
+        } else {
+          showToast('Tap Chrome menu (3 dots) -> "Install app" or "Add to Home screen"');
+        }
       });
     }
 
@@ -5178,6 +5291,135 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       libSel24Btn.addEventListener('click', () => {
         state.selectedLibIds = new Set(state.savedTeamLibrary.slice(0, 24).map(x => x.id));
         renderSavedTeamLibrary();
+      });
+    }
+
+
+    // v10.9: Helpline Gmail & Query Modal
+    (function initHelplineUi() {
+      const email = (typeof HELPLINE_EMAIL === 'string' && HELPLINE_EMAIL.trim()) ? HELPLINE_EMAIL.trim() : 'einfo.helpline@gmail.com';
+      const fLink = document.getElementById('footerHelplineLink');
+      const fText = document.getElementById('footerHelplineText');
+      const mText = document.getElementById('modalHelplineEmail');
+      if (fLink) fLink.href = `mailto:${email}?subject=${encodeURIComponent('einfo Support Query')}`;
+      if (fText) fText.textContent = email;
+      if (mText) mText.textContent = email;
+
+      const modal = document.getElementById('helplineModal');
+      const openBtn = document.getElementById('openHelplineModalBtn');
+      const closeBtn = document.getElementById('closeHelplineModalBtn');
+      const copyBtn = document.getElementById('copyHelplineEmailBtn');
+      const sendBtn = document.getElementById('sendQueryEmailBtn');
+
+      if (openBtn && modal) openBtn.addEventListener('click', () => modal.classList.remove('hidden'));
+      if (closeBtn && modal) closeBtn.addEventListener('click', () => modal.classList.add('hidden'));
+      if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
+      if (copyBtn) {
+        copyBtn.addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(email); showToast(`Copied ${email}`); }
+          catch (e) { showToast(email); }
+        });
+      }
+      if (sendBtn) {
+        sendBtn.addEventListener('click', () => {
+          const name = (document.getElementById('querySenderName')?.value || '').trim() || 'einfo Fan';
+          const cat = document.getElementById('queryCategory')?.value || 'General Query';
+          const msg = (document.getElementById('queryMessageText')?.value || '').trim();
+          if (!msg) return showToast('Please write your query message first.');
+          const subject = `[einfo ${cat}] from ${name}`;
+          const body = `Name / Squad: ${name}\nCategory: ${cat}\n\nQuery:\n${msg}\n\nSent from einfo`;
+          const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+          const mailtoUrl = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+          const isMobile = /android|iphone|ipad/i.test(navigator.userAgent);
+          if (isMobile) window.location.href = mailtoUrl;
+          else window.open(gmailUrl, '_blank', 'noopener');
+          if (modal) modal.classList.add('hidden');
+          showToast('Opening Gmail with your query...');
+        });
+      }
+    })();
+
+
+    // =========================================================================
+    // v11.0: FRONT-PAGE UPDATES FEED (BELOW LIVE COMMENTARY WHEN LIVE)
+    // =========================================================================
+    function renderFrontUpdates() {
+      const list = Array.isArray(state.frontUpdates) ? state.frontUpdates : [];
+      const card = document.getElementById('frontUpdatesCard');
+      const wrap = document.getElementById('frontUpdatesList');
+      const cnt = document.getElementById('frontUpdatesCount');
+      if (card && wrap) {
+        card.classList.toggle('hidden', list.length === 0);
+        if (cnt) cnt.textContent = `${list.length} ${list.length === 1 ? 'update' : 'updates'}`;
+        wrap.innerHTML = list.map(u => `
+          <div class="p-4 space-y-1">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-600/20 text-emerald-400 border border-emerald-700/40">${u.tag || 'Update'}</span>
+                <span class="font-bold text-sm text-main">${u.title}</span>
+              </div>
+              <span class="text-[11px] font-mono-num text-muted">${u.time || ''}</span>
+            </div>
+            ${u.body ? `<p class="text-xs text-muted leading-relaxed">${u.body}</p>` : ''}
+          </div>
+        `).join('');
+      }
+
+      const adminList = document.getElementById('adminUpdatesManageList');
+      if (adminList) {
+        if (!list.length) {
+          adminList.innerHTML = '<div class="text-muted">No front-page updates posted yet.</div>';
+        } else {
+          adminList.innerHTML = list.map(u => `
+            <div class="subtle-box border rounded-lg px-3 py-2 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <span class="text-[10px] font-bold uppercase text-emerald-400 mr-1.5">[${u.tag || 'Update'}]</span>
+                <strong class="text-main">${u.title}</strong>
+                <span class="text-[11px] text-muted ml-1.5">(${u.time || ''})</span>
+              </div>
+              <button type="button" data-del-update="${u.id}" class="del-front-update-btn px-2 py-1 rounded text-[11px] font-bold bg-[#242E2A] border border-emerald-900/60 text-neutral-300 hover:text-white shrink-0">Delete</button>
+            </div>
+          `).join('');
+          adminList.querySelectorAll('.del-front-update-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              const id = btn.dataset.delUpdate;
+              state.frontUpdates = state.frontUpdates.filter(x => x.id !== id);
+              try { localStorage.setItem('einfo_front_updates', JSON.stringify(state.frontUpdates)); } catch (e) {}
+              await persistPollMetaToSupabase();
+              renderFrontUpdates();
+              showToast('Update deleted.');
+            });
+          });
+        }
+      }
+    }
+
+    const pubUpdBtn = document.getElementById('publishFrontUpdateBtn');
+    if (pubUpdBtn) {
+      pubUpdBtn.addEventListener('click', async () => {
+        const titleEl = document.getElementById('updateTitleInput');
+        const bodyEl = document.getElementById('updateBodyInput');
+        const tagEl = document.getElementById('updateTagSelect');
+        const title = (titleEl?.value || '').trim();
+        const body = (bodyEl?.value || '').trim();
+        const tag = (tagEl?.value || 'Update').trim();
+        if (!title) return showToast('Enter an update headline first.');
+        const entry = {
+          id: `upd_${Date.now()}`,
+          tag,
+          title,
+          body,
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        };
+        state.frontUpdates.unshift(entry);
+        state.frontUpdates = state.frontUpdates.slice(0, 25);
+        try { localStorage.setItem('einfo_front_updates', JSON.stringify(state.frontUpdates)); } catch (e) {}
+        await persistPollMetaToSupabase();
+        if (titleEl) titleEl.value = '';
+        if (bodyEl) bodyEl.value = '';
+        logAudit(`Published front-page update: ${title}`);
+        renderFrontUpdates();
+        showToast('Front-page update published live!');
       });
     }
 
