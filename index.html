@@ -1731,8 +1731,9 @@
         }
       }
       const rows = getSortedLiveRows();
-      const aliveSquads = state.liveStats.filter(s => s.alive > 0).length;
-      const alivePlayers = state.liveStats.reduce((sum, s) => sum + s.alive, 0);
+      const matchTeamCount = rows.length || Math.min(12, initialTeams.length);
+      const aliveSquads = rows.filter(s => s.alive > 0).length;
+      const alivePlayers = rows.reduce((sum, s) => sum + (Number(s.alive) || 0), 0);
       const leader = rows[0];
 
       const badge = document.getElementById('matchStatusBadge');
@@ -1761,20 +1762,20 @@
       if (boxZone) boxZone.classList.toggle('hidden', isCompleted);
       if (aliveTh) aliveTh.classList.toggle('hidden', isCompleted);
       if (lblLeader) lblLeader.textContent = isCompleted ? 'Match Winner' : 'Current Leader';
-      const tc = initialTeams.length;
+      const tc = matchTeamCount;
       if (tableHeading) tableHeading.textContent = isCompleted ? `Final ${tc}-Team Standings` : `Live ${tc}-Team Standings`;
       if (tableSub) tableSub.textContent = isCompleted ? 'Final match result · Tap any squad for player stats' : 'Tap any squad to inspect all 4 players · Auto-sorted by FFWS rules';
 
       const shownTeams = state.hudTeamsAlive !== null ? state.hudTeamsAlive : aliveSquads;
       const shownPlayers = state.hudPlayersAlive !== null ? state.hudPlayersAlive : alivePlayers;
       if (activeMatch.status === 'upcoming') {
-        document.getElementById('statTeamsAlive').textContent = `${initialTeams.length} / ${initialTeams.length}`;
-        document.getElementById('statPlayersAlive').textContent = `${initialTeams.length * 4} / ${initialTeams.length * 4}`;
+        document.getElementById('statTeamsAlive').textContent = `${tc} / ${tc}`;
+        document.getElementById('statPlayersAlive').textContent = `${tc * 4} / ${tc * 4}`;
         document.getElementById('statZone').textContent = 'Lobby';
         document.getElementById('statLeader').textContent = 'Upcoming';
       } else {
-        document.getElementById('statTeamsAlive').textContent = `${shownTeams} / ${initialTeams.length}`;
-        document.getElementById('statPlayersAlive').textContent = `${shownPlayers} / ${initialTeams.length * 4}`;
+        document.getElementById('statTeamsAlive').textContent = `${shownTeams} / ${tc}`;
+        document.getElementById('statPlayersAlive').textContent = `${shownPlayers} / ${tc * 4}`;
         document.getElementById('statZone').textContent = `Zone ${state.zone}`;
         document.getElementById('statLeader').textContent = leader ? `${leader.team.tag} (${leader.total} pts)` : '--';
       }
@@ -1907,14 +1908,70 @@
 
     function getOverallCombined() {
       const hasLiveMatch = matches.some(m => m.status === 'live');
+      const addLive = hasLiveMatch && state.includeLiveInOverall;
+      const completedWithSnaps = matches.filter(m => m.status === 'completed' && Array.isArray(state.matchSnapshots[m.id]) && state.matchSnapshots[m.id].length > 0);
+
+      // Auto-sum all Completed matches when Overall is live (unless Direct Overall table was manually imported)
+      if (!state.directOverallLoaded && completedWithSnaps.length > 0) {
+        const agg = new Map();
+        const ensureTeamRow = (teamObj) => {
+          const key = Number(teamObj.id);
+          if (!agg.has(key)) {
+            agg.set(key, { team: teamObj, matches: 0, booyahs: 0, losses: 0, placePts: 0, killPts: 0, total: 0, latestRank: 12 });
+          }
+          return agg.get(key);
+        };
+        initialTeams.forEach(t => ensureTeamRow(t));
+        completedWithSnaps.forEach(m => {
+          const snap = state.matchSnapshots[m.id] || [];
+          snap.forEach(s => {
+            const baseT = getTeam(s.teamId) || initialTeams.find(t => s.teamTag && t.tag.toUpperCase() === String(s.teamTag).toUpperCase());
+            const teamObj = baseT || { id: s.teamId, tag: s.teamTag || `T${s.teamId}`, name: s.teamName || `Team ${s.teamId}`, color: s.teamColor || '#16a34a' };
+            const row = ensureTeamRow(teamObj);
+            const pp = (typeof s.placePts === 'number' && !Number.isNaN(s.placePts)) ? s.placePts : getPlacePts(s);
+            const kk = Number(s.kills || 0);
+            const isB = Boolean(s.isBooyah || s.placeRank === 1);
+            row.matches += 1;
+            if (isB) row.booyahs += 1; else row.losses += 1;
+            row.placePts += pp;
+            row.killPts += kk;
+            row.total = row.placePts + row.killPts;
+            if (s.placeRank) row.latestRank = s.placeRank;
+          });
+        });
+        if (addLive) {
+          state.liveStats.forEach(live => {
+            const baseT = getTeam(live.teamId);
+            if (!baseT) return;
+            const row = ensureTeamRow(baseT);
+            const lp = (typeof live.placePts === 'number' && !Number.isNaN(live.placePts)) ? live.placePts : getPlacePts(live);
+            const lk = Number(live.kills || 0);
+            if (live.isBooyah) row.booyahs += 1;
+            else if (live.alive === 0) row.losses += 1;
+            row.placePts += lp;
+            row.killPts += lk;
+            row.total = row.placePts + row.killPts;
+            if (live.placeRank) row.latestRank = live.placeRank;
+          });
+        }
+        return Array.from(agg.values())
+          .filter(r => r.matches > 0 || r.total > 0 || (addLive && state.liveStats.some(s => s.teamId === r.team.id)))
+          .sort((a, b) => {
+            if (b.total !== a.total) return b.total - a.total;
+            if (b.booyahs !== a.booyahs) return b.booyahs - a.booyahs;
+            if (b.killPts !== a.killPts) return b.killPts - a.killPts;
+            return a.latestRank - b.latestRank;
+          });
+      }
+
       return initialTeams.map(t => {
         const live = state.liveStats.find(s => s.teamId === t.id) || { kills: 0, alive: 4, placeRank: null, isBooyah: false };
-        const addLive = hasLiveMatch && state.includeLiveInOverall;
         const livePlace = addLive ? getPlacePts(live) : 0;
         const booyahs = (t.prevBooyahs || 0) + (addLive && live.isBooyah ? 1 : 0);
         const placePts = (t.prevPlace || 0) + livePlace;
         const killPts = (t.prevKills || 0) + (addLive ? live.kills : 0);
-        const losses = (t.prevLosses || 0) + (addLive && live.alive === 0 && !live.isBooyah ? 1 : 0); return { team: t, matches: booyahs + losses, booyahs, losses, placePts, killPts, total: placePts + killPts, latestRank: live.placeRank || 1 };
+        const losses = (t.prevLosses || 0) + (addLive && live.alive === 0 && !live.isBooyah ? 1 : 0);
+        return { team: t, matches: booyahs + losses, booyahs, losses, placePts, killPts, total: placePts + killPts, latestRank: live.placeRank || 1 };
       }).sort((a, b) => {
         if (b.total !== a.total) return b.total - a.total;
         if (b.booyahs !== a.booyahs) return b.booyahs - a.booyahs;
@@ -1928,8 +1985,10 @@
       const tName = (activeM && activeM.tournament) || state.tournamentName || 'Tournament';
       const headEl = document.getElementById('overallHeading');
       if (headEl) headEl.textContent = `${tName} — Overall Points Table`;
+      const completedCount = matches.filter(m => m.status === 'completed').length;
+      const afterLabel = completedCount > 0 ? `After ${completedCount} ${completedCount === 1 ? 'Match' : 'Matches'}` : `Live (${matches.length} ${matches.length === 1 ? 'Match' : 'Matches'})`;
       const subEl = document.getElementById('overallSubheading');
-      if (subEl) subEl.textContent = `Cumulative across ${matches.length} ${matches.length === 1 ? 'Match' : 'Matches'} · Live points auto-added · Tiebreaker: Booyahs → Kills → Latest Placement`;
+      if (subEl) subEl.textContent = `${afterLabel} · Auto-summed from Completed matches · Tiebreaker: Booyahs → Kills → Latest Placement`;
       const qualBadge = document.getElementById('overallQualBadge');
       const qualText = document.getElementById('overallQualText');
       const hasDirectOverall = initialTeams.some(t => ((t.prevBooyahs || 0) + (t.prevPlace || 0) + (t.prevKills || 0)) > 0);
@@ -1945,8 +2004,12 @@
       const arcSel = document.getElementById('overallArchiveSelect');
       if (arcSel) {
         const curLabel = state.tournamentStatus === 'completed' ? 'Completed' : 'Live';
-        arcSel.innerHTML = `<option value="current">Current Tournament (${curLabel})</option>` +
-          state.archivedOveralls.map(a => `<option value="${a.id}">Saved: ${a.name} (${(a.status || 'completed') === 'live' ? 'Live' : 'Completed'} · ${a.savedAt})</option>`).join('');
+        const visibleArchives = state.archivedOveralls.filter(a => !(state.tournamentStatus !== 'completed' && (a.status || 'completed') === 'live'));
+        arcSel.innerHTML = `<option value="current">${tName} (${curLabel}${completedCount > 0 ? ` · After ${completedCount}M` : ''})</option>` +
+          visibleArchives.map(a => `<option value="${a.id}">${a.name} (${(a.status || 'completed') === 'live' ? 'Live' : 'Completed'} · ${a.savedAt})</option>`).join('');
+        if (state.selectedOverallId && state.selectedOverallId !== 'current' && !visibleArchives.some(a => a.id === state.selectedOverallId)) {
+          state.selectedOverallId = 'current';
+        }
         arcSel.value = state.selectedOverallId || 'current';
       }
       const isAdminHere = Boolean(state.currentAdmin);
@@ -7326,13 +7389,15 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
             savedAt: new Date().toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }),
             rows
           };
-          state.archivedOveralls.unshift(entry);
           if (chosenStatus === 'completed') {
+            state.archivedOveralls.unshift(entry);
             await clearCurrentOverallAfterCompletedSave();
           } else {
-            state.selectedOverallId = entry.id;
+            // Keep single Live tournament entry (remove any stale live duplicate)
+            state.archivedOveralls = state.archivedOveralls.filter(a => (a.status || 'completed') !== 'live');
+            state.selectedOverallId = 'current';
             if (sb) {
-              await sb.from('tournaments').upsert({ id: 'ffws-2026', name: tName, status: chosenStatus, poll_json: buildPollMeta() });
+              await sb.from('tournaments').upsert({ id: 'ffws-2026', name: tName, status: 'live', poll_json: buildPollMeta() });
             }
           }
           renderAll();
@@ -7443,17 +7508,21 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       const stList = document.getElementById('standingsAccordionList');
       const items = [];
       const hasDirectOverall = initialTeams.some(t => ((t.prevBooyahs || 0) + (t.prevPlace || 0) + (t.prevKills || 0)) > 0);
-      if (matches.length > 0 || hasDirectOverall) {
+      const compMCount = matches.filter(m => m.status === 'completed').length;
+      const hasCurrentLive = (matches.length > 0 || hasDirectOverall) && state.tournamentStatus !== 'completed';
+      if (hasCurrentLive) {
         const activeM = matches.find(m => m.id === state.activeMatchId) || matches[0];
-        const curName = (activeM && activeM.tournament) || state.tournamentName || 'Current Tournament';
-        const curSt = state.tournamentStatus === 'completed' ? 'Completed' : 'Live';
-        items.push({ id: 'current', name: curName, status: curSt, sub: 'Current Overall', rows: getOverallCombined().slice(0, 24) });
+        const curName = (activeM && activeM.tournament) || state.tournamentName || 'Tournament';
+        const afterTxt = compMCount > 0 ? `After ${compMCount} ${compMCount === 1 ? 'Match' : 'Matches'}` : 'Live';
+        items.push({ id: 'current', name: curName, status: 'Live', sub: afterTxt, rows: getOverallCombined().slice(0, 24) });
       }
       state.archivedOveralls.forEach(a => {
+        const st = (a.status || 'completed') === 'live' ? 'Live' : 'Completed';
+        if (hasCurrentLive && st === 'Live') return; // Avoid duplicate Live row
         items.push({
           id: a.id,
           name: a.name,
-          status: (a.status || 'completed') === 'live' ? 'Live' : 'Completed',
+          status: st,
           sub: a.savedAt || '',
           rows: (a.rows || []).slice(0, 24)
         });
