@@ -627,7 +627,7 @@
                     <option value="completed">COMPLETED</option>
                   </select>
                   <select id="aiScanMode" class="text-[11px] font-bold px-2 py-1 rounded-lg subtle-box border text-main">
-                    <option value="auto" selected>Mode: Smart Auto-Detect (All Screens)</option>
+                    <option value="auto" selected>Mode: Auto (Match / Overall / Names)</option>
                     <option value="live">Mode: Match Scoreboard</option>
                     <option value="names">Mode: Teams &amp; Player Names (Lobby)</option>
                     <option value="overall">Mode: Overall Standings</option>
@@ -645,8 +645,9 @@
                 </div>
               </div>
               <img id="screenshotPreviewImg" class="hidden w-full max-h-40 object-contain rounded-lg border border-themed" alt="Screenshot preview" />
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <button id="runVisionAiBtn" class="w-full py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Full Page Reading</button>
+                <button id="readDirectMatchStandingBtn" type="button" class="w-full py-2 rounded-lg text-xs font-bold bg-amber-600/20 hover:bg-amber-600/30 border border-amber-500/60 text-amber-300 transition">Match Standing</button>
                 <button id="readDirectOverallBtn" type="button" class="w-full py-2 rounded-lg text-xs font-bold bg-[#242E2A] hover:bg-[#2F3D37] border border-emerald-500/60 text-emerald-300 transition">Direct Overall</button>
               </div>
             </div>
@@ -1097,11 +1098,11 @@
 
   <!-- Overall Standings AI Review Popup Modal -->
   <div id="overallAiPopupModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3 sm:p-4">
-    <div class="surface-card border rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+    <div class="surface-card border rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="px-4 py-3 border-b border-themed flex items-center justify-between gap-2">
         <div>
-          <h3 class="text-sm sm:text-base font-extrabold text-main">Overall Standings Preview &amp; Push (Up to 24 Teams)</h3>
-          <p class="text-[11px] text-muted">Verify or edit any team row, then push directly to live Overall Standings.</p>
+          <h3 id="overallPopupHeading" class="text-sm sm:text-base font-extrabold text-main">Standings Preview &amp; Push (Match / Overall)</h3>
+          <p id="overallPopupSubheading" class="text-[11px] text-muted">Click <strong>Booyah</strong> on any team to set winner, edit values if needed, then push to Match Standing or Overall Standings.</p>
         </div>
         <button id="closeOverallPopupBtn" type="button" class="p-1.5 rounded-lg subtle-box border text-muted hover:text-main">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -1115,17 +1116,22 @@
         <div class="flex items-center gap-2 flex-wrap">
           <label class="inline-flex items-center gap-1.5 text-xs font-bold text-main">
             <span>Name:</span>
-            <input id="popupOverallNameInput" type="text" placeholder="Tournament / Series Name" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg subtle-box border text-main w-40 sm:w-52" />
+            <input id="popupOverallNameInput" type="text" placeholder="Tournament / Series Name" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg subtle-box border text-main w-36 sm:w-44" />
+          </label>
+          <label class="inline-flex items-center gap-1.5 text-xs font-bold text-main">
+            <span>Match:</span>
+            <select id="popupTargetMatchSelect" class="text-xs font-bold px-2 py-1.5 rounded-lg subtle-box border text-main max-w-[160px]"></select>
           </label>
           <label class="inline-flex items-center gap-1.5 text-xs font-bold text-main">
             <span>Status:</span>
-            <select id="popupOverallStatusSelect" class="text-xs font-bold px-2.5 py-1.5 rounded-lg subtle-box border text-main">
+            <select id="popupOverallStatusSelect" class="text-xs font-bold px-2 py-1.5 rounded-lg subtle-box border text-main">
               <option value="live">Live</option>
               <option value="completed">Completed</option>
             </select>
           </label>
           <button id="popupCancelBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold subtle-box border text-muted hover:text-main">Close</button>
-          <button id="popupConfirmOverallBtn" type="button" class="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Confirm &amp; Push to Overall</button>
+          <button id="popupConfirmMatchBtn" type="button" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white transition">Push Match Standing</button>
+          <button id="popupConfirmOverallBtn" type="button" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Confirm &amp; Push Overall</button>
         </div>
       </div>
     </div>
@@ -2812,12 +2818,7 @@
           document.getElementById('adminLoginModal').classList.remove('hidden');
           return;
         }
-        if (target === 'standings' && state.tournamentStatus === 'completed' && (!state.selectedOverallId || state.selectedOverallId === 'current')) {
-          state.activeView = 'live';
-          state.matchFilter = 'all';
-        } else {
-          state.activeView = target;
-        }
+        state.activeView = target;
         document.getElementById('mobileNav').classList.add('hidden');
         renderAll();
       });
@@ -4179,7 +4180,7 @@
     let aiCooldownUntil = 0;
 
     async function callGeminiWithFallback(key, parts) {
-      const models = ['gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash-lite'];
+      const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
       let lastErr = 'Unknown API error';
       for (let attempt = 0; attempt < 2; attempt++) {
         for (const model of models) {
@@ -4510,7 +4511,21 @@ Return ONLY valid JSON:
                   </div>
                 `).join('')
               : '<div class="text-muted">Live Kill Feed / Players detected (no full 12-team board on this frame).</div>');
-            statusEl.textContent = `Auto-Detected: ${isGameResult ? 'GAME STANDING' : 'LIVE HUD'} (${mappedA.length} squads)!`;
+            statusEl.textContent = `Auto-Detected: ${isGameResult ? 'MATCH STANDING' : 'LIVE HUD'} (${mappedA.length} squads)!`;
+            if (isGameResult && mappedA.length) {
+              const matchPopupRows = (parsedA.teams || []).slice(0, 12).map((r, idx) => {
+                const cleanTag = String(r.tag || r.name || `T${idx + 1}`).replace(/[^a-zA-Z0-9]/g, '').trim().toUpperCase().slice(0, 6) || `T${idx + 1}`;
+                const cleanName = String(r.name || cleanTag).trim().slice(0, 28);
+                const k = Math.max(0, Number(r.kills ?? r.killPts) || 0);
+                const pr = Number(r.placeRank) || (idx + 1);
+                const pp = (r.placePts !== undefined && r.placePts !== null && !Number.isNaN(Number(r.placePts))) ? Math.max(0, Number(r.placePts)) : (PLACEMENT_PTS[pr] ?? 0);
+                const isB = Boolean(r.booyahs > 0 || r.isBooyah || pr === 1 || pp === 12);
+                return { slot: idx + 1, teamId: idx + 1, tag: cleanTag, name: cleanName, matches: 1, booyahs: isB ? 1 : 0, losses: isB ? 0 : 1, placePts: pp, killPts: k, placeRank: pr, isBooyah: isB };
+              });
+              state.aiPendingRows = matchPopupRows;
+              openOverallAiPopup('match');
+              return matchPopupRows;
+            }
             if (unclear.length) {
               openAiUnclearPopup('Live Read — Confirm Unclear Items', unclear, 'live');
             } else if (autoApply && mappedA.length) {
@@ -6671,62 +6686,134 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       }
     }
 
+    let currentPopupKind = 'overall'; // 'overall' | 'match'
+
     const directOverallBtn = document.getElementById('readDirectOverallBtn');
     if (directOverallBtn) {
-      directOverallBtn.addEventListener('click', () => runOverallBatchScan(true));
+      directOverallBtn.addEventListener('click', () => {
+        currentPopupKind = 'overall';
+        runOverallBatchScan(true);
+      });
+    }
+    const directMatchBtn = document.getElementById('readDirectMatchStandingBtn');
+    if (directMatchBtn) {
+      directMatchBtn.addEventListener('click', async () => {
+        currentPopupKind = 'match';
+        await runOverallBatchScan(false);
+        if (state.aiPendingRows && state.aiPendingRows.length) {
+          openOverallAiPopup('match');
+        }
+      });
     }
 
-
     // =========================================================================
-    // v11.5: OVERALL POPUP EDITOR, NEW MATCH MODAL WIRE, MATCH->OVERALL SHORTCUT
+    // v14.3: UNIFIED MATCH STANDING & OVERALL STANDINGS POPUP EDITOR + BOOYAH TOGGLE
     // =========================================================================
     function renderOverallPopupTable(rows) {
       const body = document.getElementById('overallPopupBody');
       if (!body) return;
       if (!rows || !rows.length) {
-        body.innerHTML = '<div class="text-muted text-center py-6">No Overall rows loaded yet. Paste a screenshot or click + Add Row.</div>';
+        body.innerHTML = '<div class="text-muted text-center py-6">No rows loaded yet. Paste a screenshot or click + Add Row.</div>';
         return;
       }
       body.innerHTML = rows.map((r, idx) => {
         const tot = (Number(r.placePts) || 0) + (Number(r.killPts) || 0);
+        const isBooyahOn = Boolean(r.isBooyah || (Number(r.booyahs) || 0) > 0);
         return `
-        <div class="subtle-box border rounded-lg px-2.5 py-2 flex items-center justify-between gap-2 flex-wrap">
-          <div class="flex items-center gap-1.5 min-w-0">
+        <div class="subtle-box border rounded-lg px-2.5 py-2 flex items-center justify-between gap-2 flex-wrap ${isBooyahOn ? 'border-emerald-500/70 bg-emerald-500/10' : ''}">
+          <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
             <span class="font-mono-num font-bold text-muted w-6">#${idx + 1}</span>
             <input data-pop-tag="${idx}" type="text" value="${r.tag || ''}" maxlength="6" class="w-14 px-1.5 py-1 rounded border border-themed surface-card text-main font-mono-num font-bold uppercase text-[11px]" />
-            <input data-pop-name="${idx}" type="text" value="${r.name || ''}" class="w-36 sm:w-44 px-2 py-1 rounded border border-themed surface-card text-main font-semibold text-[11px]" />
+            <input data-pop-name="${idx}" type="text" value="${r.name || ''}" class="w-32 sm:w-40 px-2 py-1 rounded border border-themed surface-card text-main font-semibold text-[11px]" />
+            <button type="button" data-pop-booyah-btn="${idx}" class="pop-booyah-btn px-2 py-1 rounded text-[10px] font-extrabold border transition ${isBooyahOn ? 'bg-emerald-600 text-white border-emerald-400 shadow-sm' : 'surface-card text-muted border-themed hover:text-main'}">${isBooyahOn ? 'BOOYAH ★' : 'Booyah'}</button>
           </div>
           <div class="flex items-center gap-2 text-[11px]">
-            <label class="text-muted">G <input data-pop-g="${idx}" type="number" min="0" value="${r.matches ?? ((r.booyahs || 0) + (r.losses || 0))}" class="pop-num w-11 px-1 py-1 rounded border border-themed surface-card text-main text-center font-mono-num" /></label>
-            <label class="text-muted">B <input data-pop-b="${idx}" type="number" min="0" value="${r.booyahs || 0}" class="pop-num w-11 px-1 py-1 rounded border border-themed surface-card text-main text-center font-mono-num" /></label>
-            <label class="text-muted">Kills <input data-pop-k="${idx}" type="number" min="0" value="${r.killPts || 0}" class="pop-num w-14 px-1 py-1 rounded border border-themed surface-card text-main text-center font-mono-num" /></label>
-            <label class="text-muted">Place <input data-pop-p="${idx}" type="number" min="0" value="${r.placePts || 0}" class="pop-num w-14 px-1 py-1 rounded border border-themed surface-card text-main text-center font-mono-num" /></label>
-            <span data-pop-tot="${idx}" class="font-mono-num font-extrabold text-emerald-400 w-10 text-right">${tot}</span>
+            <label class="text-muted">G <input data-pop-g="${idx}" type="number" min="0" value="${r.matches ?? ((r.booyahs || 0) + (r.losses || 0))}" class="pop-num w-10 px-1 py-1 rounded border border-themed surface-card text-main text-center font-mono-num" /></label>
+            <label class="text-muted">B <input data-pop-b="${idx}" type="number" min="0" value="${r.booyahs || 0}" class="pop-num w-10 px-1 py-1 rounded border border-themed surface-card text-main text-center font-mono-num" /></label>
+            <label class="text-muted">Kills <input data-pop-k="${idx}" type="number" min="0" value="${r.killPts || 0}" class="pop-num w-12 px-1 py-1 rounded border border-themed surface-card text-main text-center font-mono-num" /></label>
+            <label class="text-muted">Place <input data-pop-p="${idx}" type="number" min="0" value="${r.placePts || 0}" class="pop-num w-12 px-1 py-1 rounded border border-themed surface-card text-main text-center font-mono-num" /></label>
+            <span data-pop-tot="${idx}" class="font-mono-num font-extrabold text-emerald-400 w-9 text-right">${tot}</span>
           </div>
         </div>`;
       }).join('');
 
       body.querySelectorAll('.pop-num').forEach(inp => {
         inp.addEventListener('input', () => {
-          const m = inp.dataset.popB ?? inp.dataset.popK ?? inp.dataset.popP;
-          const idx = inp.getAttribute('data-pop-b') || inp.getAttribute('data-pop-k') || inp.getAttribute('data-pop-p');
+          const idx = inp.getAttribute('data-pop-g') || inp.getAttribute('data-pop-b') || inp.getAttribute('data-pop-k') || inp.getAttribute('data-pop-p');
           const kVal = Number(body.querySelector(`[data-pop-k="${idx}"]`)?.value) || 0;
           const pVal = Number(body.querySelector(`[data-pop-p="${idx}"]`)?.value) || 0;
           const totEl = body.querySelector(`[data-pop-tot="${idx}"]`);
           if (totEl) totEl.textContent = kVal + pVal;
         });
       });
+
+      body.querySelectorAll('.pop-booyah-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.popBooyahBtn);
+          if (!Array.isArray(state.aiPendingRows) || !state.aiPendingRows[idx]) return;
+          // Sync current edited numbers before toggling Booyah
+          state.aiPendingRows.forEach((r, i) => {
+            const tEl = body.querySelector(`[data-pop-tag="${i}"]`);
+            const nEl = body.querySelector(`[data-pop-name="${i}"]`);
+            const gEl = body.querySelector(`[data-pop-g="${i}"]`);
+            const bEl = body.querySelector(`[data-pop-b="${i}"]`);
+            const kEl = body.querySelector(`[data-pop-k="${i}"]`);
+            const pEl = body.querySelector(`[data-pop-p="${i}"]`);
+            if (tEl) r.tag = (tEl.value.trim() || r.tag).toUpperCase().slice(0, 6);
+            if (nEl) r.name = nEl.value.trim() || r.name;
+            if (gEl) r.matches = Math.max(0, Number(gEl.value) || 0);
+            if (bEl) r.booyahs = Math.max(0, Number(bEl.value) || 0);
+            if (kEl) r.killPts = Math.max(0, Number(kEl.value) || 0);
+            if (pEl) r.placePts = Math.max(0, Number(pEl.value) || 0);
+          });
+          const targetRow = state.aiPendingRows[idx];
+          const wasOn = Boolean(targetRow.isBooyah || (Number(targetRow.booyahs) || 0) > 0);
+          if (currentPopupKind === 'match') {
+            // Single Booyah winner per match
+            state.aiPendingRows.forEach((r, i) => {
+              r.isBooyah = (i === idx) ? !wasOn : false;
+              r.booyahs = r.isBooyah ? 1 : 0;
+              if (r.isBooyah && (!r.placePts || r.placePts < 12)) r.placePts = 12;
+            });
+          } else {
+            targetRow.isBooyah = !wasOn;
+            targetRow.booyahs = targetRow.isBooyah ? Math.max(1, targetRow.booyahs || 1) : 0;
+          }
+          renderOverallPopupTable(state.aiPendingRows);
+        });
+      });
     }
 
-    function syncOverallPopupMetaInputs() {
+    function syncOverallPopupMetaInputs(kind) {
+      if (kind) currentPopupKind = kind;
+      const headEl = document.getElementById('overallPopupHeading');
+      if (headEl) {
+        headEl.textContent = currentPopupKind === 'match'
+          ? 'Match Standing Preview & Push (Set Booyah Winner)'
+          : 'Overall Standings Preview & Push (Up to 24 Teams)';
+      }
       const nameInp = document.getElementById('popupOverallNameInput');
       if (nameInp) nameInp.value = state.tournamentName || (matches[0] && matches[0].tournament) || '';
+      const mSel = document.getElementById('popupTargetMatchSelect');
+      if (mSel) {
+        mSel.innerHTML = matches.length
+          ? matches.map(m => `<option value="${m.id}">${m.title} (${m.status.toUpperCase()})</option>`).join('')
+          : '<option value="">New Match 1</option>';
+        const activeTarget = (document.getElementById('aiTargetMatchSelect')?.value) || state.activeMatchId || (matches[0] && matches[0].id);
+        if (activeTarget && matches.some(m => m.id === activeTarget)) mSel.value = activeTarget;
+      }
       const stSel = document.getElementById('popupOverallStatusSelect');
-      if (stSel) stSel.value = state.tournamentStatus === 'completed' ? 'completed' : 'live';
+      if (stSel) {
+        if (currentPopupKind === 'match') {
+          stSel.value = 'completed';
+        } else {
+          stSel.value = state.tournamentStatus === 'completed' ? 'completed' : 'live';
+        }
+      }
     }
 
-    function openOverallAiPopup() {
-      syncOverallPopupMetaInputs();
+    function openOverallAiPopup(kind) {
+      syncOverallPopupMetaInputs(kind || 'overall');
       state.aiPendingMode = 'overall';
       if (!state.aiPendingRows || !state.aiPendingRows.length) {
         state.aiPendingRows = initialTeams.map((t, idx) => ({
@@ -6860,6 +6947,131 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
           });
         }
         if (ovModal) ovModal.classList.add('hidden');
+      });
+    }
+
+    const confirmMatchStandingsBtn = document.getElementById('popupConfirmMatchBtn');
+    if (confirmMatchStandingsBtn) {
+      confirmMatchStandingsBtn.addEventListener('click', async () => {
+        const body = document.getElementById('overallPopupBody');
+        if (!body || !Array.isArray(state.aiPendingRows) || !state.aiPendingRows.length) {
+          return showToast('No teams in popup to push to Match Standing.');
+        }
+        const popNameInp = document.getElementById('popupOverallNameInput');
+        const enteredPopName = popNameInp ? popNameInp.value.trim() : '';
+        if (enteredPopName) {
+          state.tournamentName = enteredPopName;
+          try { localStorage.setItem('einfo_tournament_name', enteredPopName); } catch (e) {}
+        }
+
+        // Read edited rows from popup
+        const editedRows = state.aiPendingRows.map((r, idx) => {
+          const tEl = body.querySelector(`[data-pop-tag="${idx}"]`);
+          const nEl = body.querySelector(`[data-pop-name="${idx}"]`);
+          const bEl = body.querySelector(`[data-pop-b="${idx}"]`);
+          const kEl = body.querySelector(`[data-pop-k="${idx}"]`);
+          const pEl = body.querySelector(`[data-pop-p="${idx}"]`);
+          const tag = (tEl ? tEl.value.trim() : (r.tag || `T${idx + 1}`)).toUpperCase().slice(0, 6) || `T${idx + 1}`;
+          const name = (nEl ? nEl.value.trim() : (r.name || tag)) || tag;
+          const booyahs = Math.max(0, Number(bEl ? bEl.value : r.booyahs) || 0);
+          const kills = Math.max(0, Number(kEl ? kEl.value : r.killPts) || 0);
+          const placePts = Math.max(0, Number(pEl ? pEl.value : r.placePts) || 0);
+          const isBooyah = Boolean(r.isBooyah || booyahs > 0);
+          return { tag, name, booyahs, kills, placePts, isBooyah };
+        }).slice(0, 12);
+
+        // Ensure all teams exist in initialTeams (without overwriting Overall Standings points)
+        await upsertTeamsIntoLobby(editedRows.map(r => ({ tag: r.tag, name: r.name })), false);
+
+        // Find or create target match
+        const mSel = document.getElementById('popupTargetMatchSelect');
+        let targetMatchId = mSel ? mSel.value : '';
+        let targetMatch = matches.find(m => m.id === targetMatchId);
+        const stSel = document.getElementById('popupOverallStatusSelect');
+        const chosenMatchStatus = stSel ? (stSel.value === 'live' ? 'live' : 'completed') : 'completed';
+
+        if (!targetMatch) {
+          targetMatchId = `m_${Date.now().toString().slice(-5)}`;
+          targetMatch = {
+            id: targetMatchId,
+            tournament: state.tournamentName || 'einfo Tournament',
+            title: `Match ${matches.length + 1} · Bermuda`,
+            map: 'Bermuda',
+            status: chosenMatchStatus,
+            clock: chosenMatchStatus === 'live' ? '00:00 elapsed' : 'Final',
+            summary: ''
+          };
+          matches.unshift(targetMatch);
+        } else {
+          if (enteredPopName) targetMatch.tournament = enteredPopName;
+          targetMatch.status = chosenMatchStatus;
+          targetMatch.clock = chosenMatchStatus === 'live' ? '00:00 elapsed' : 'Final';
+        }
+
+        // Map placePts back to standard placeRank (1..12)
+        const ptsToRank = (pp, isB, fallbackIdx) => {
+          if (isB) return 1;
+          for (let rk = 1; rk <= 12; rk++) {
+            if ((PLACEMENT_PTS[rk] ?? 0) === pp) return rk;
+          }
+          return Math.min(12, Math.max(2, fallbackIdx + 1));
+        };
+
+        const matchSnap = editedRows.map((r, idx) => {
+          const team = initialTeams.find(t => t.tag.toUpperCase() === r.tag) || initialTeams[idx];
+          const tid = team ? team.id : (idx + 1);
+          const pr = ptsToRank(r.placePts, r.isBooyah, idx);
+          return {
+            teamId: tid,
+            teamTag: r.tag,
+            teamName: r.name,
+            teamColor: team ? team.color : '#16a34a',
+            alive: chosenMatchStatus === 'completed' ? 0 : (r.isBooyah ? 4 : 0),
+            kills: r.kills,
+            placeRank: pr,
+            isBooyah: r.isBooyah
+          };
+        });
+
+        const winner = matchSnap.find(x => x.isBooyah) || [...matchSnap].sort((a, b) => (b.kills + getPlacePts(b)) - (a.kills + getPlacePts(a)))[0];
+        if (winner) {
+          const wPts = winner.kills + getPlacePts(winner);
+          targetMatch.summary = `BOOYAH: ${winner.teamName} (${wPts} pts)`;
+        }
+
+        state.matchSnapshots[targetMatchId] = matchSnap;
+        state.activeMatchId = targetMatchId;
+        if (chosenMatchStatus === 'live') {
+          state.liveStats = matchSnap.map(x => ({ ...x }));
+          state.matchFilter = 'live';
+        } else {
+          state.matchFilter = 'completed';
+          state.selectedCompletedSeries = (targetMatch.tournament || state.tournamentName || 'Tournament').trim().toLowerCase();
+          state.selectedCompletedMatchId = targetMatchId;
+        }
+
+        if (sb) {
+          await sb.from('matches').upsert({
+            id: targetMatchId,
+            tournament_id: 'ffws-2026',
+            title: targetMatch.title,
+            map_name: targetMatch.map || 'Bermuda',
+            status: targetMatch.status,
+            zone_no: state.zone || 1,
+            clock_label: targetMatch.clock,
+            summary: targetMatch.summary,
+            archived_snapshot: { teams: matchSnap, commentary: state.matchCommentaries[targetMatchId] || [], pushed: state.pushedMatchIds.has(targetMatchId) }
+          });
+          await sb.from('match_team_stats').upsert(matchSnap.map(st => ({
+            match_id: targetMatchId, team_id: st.teamId, alive: st.alive,
+            kills: st.kills, place_rank: st.placeRank, is_booyah: st.isBooyah
+          })));
+        }
+
+        if (ovModal) ovModal.classList.add('hidden');
+        logAudit(`Pushed Match Standing for ${targetMatch.title} (${matchSnap.length} teams, Booyah: ${winner ? winner.teamTag : 'None'})`);
+        renderAll();
+        showToast(`Match Standing saved for "${targetMatch.title}"${winner ? ` — BOOYAH: ${winner.teamName}!` : '!'}`);
       });
     }
 
