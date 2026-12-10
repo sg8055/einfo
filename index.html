@@ -582,6 +582,7 @@
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <select id="aiTargetMatchSelect" class="text-[11px] font-bold px-2 py-1 rounded-lg subtle-box border text-main max-w-[160px]"></select>
                   <select id="aiScanMode" class="text-[11px] font-bold px-2 py-1 rounded-lg subtle-box border text-main">
+                    <option value="auto" selected>Mode: Smart Auto-Detect (All Screens)</option>
                     <option value="live">Mode: Match Scoreboard</option>
                     <option value="names">Mode: Teams &amp; Player Names (Lobby)</option>
                     <option value="overall">Mode: Overall Standings</option>
@@ -1070,6 +1071,28 @@
           <button id="popupCancelBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold subtle-box border text-muted hover:text-main">Close</button>
           <button id="popupConfirmOverallBtn" type="button" class="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Confirm &amp; Push to Overall</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Unclear / Confirmation Popup Modal (Asks Admin when text/digits are blurry or covered) -->
+  <div id="aiUnclearPopupModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3 sm:p-4">
+    <div class="surface-card border rounded-2xl max-w-xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-themed flex items-center justify-between gap-2">
+        <div>
+          <h3 id="aiUnclearTitle" class="text-sm sm:text-base font-extrabold text-main">AI Needs Your Confirmation</h3>
+          <p id="aiUnclearSubtitle" class="text-[11px] text-muted">Some items were blurry or covered — fill or confirm below so zero wrong data goes live.</p>
+        </div>
+        <button id="closeAiUnclearBtn" type="button" class="p-1.5 rounded-lg subtle-box border text-muted hover:text-main">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="aiUnclearBody" class="p-4 overflow-y-auto space-y-2.5 flex-1 text-xs">
+        <!-- Populated by JS -->
+      </div>
+      <div class="px-4 py-3 border-t border-themed flex items-center justify-between gap-2 flex-wrap">
+        <button id="aiUnclearSkipBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold subtle-box border text-muted hover:text-main">Skip Unclear &amp; Push Rest</button>
+        <button id="aiUnclearApplyBtn" type="button" class="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Confirm &amp; Push Live</button>
       </div>
     </div>
   </div>
@@ -3798,14 +3821,212 @@
         showToast('Paste (Ctrl+V) or upload a scoreboard screenshot first.');
         return;
       }
-      const scanMode = (document.getElementById('aiScanMode') && document.getElementById('aiScanMode').value) || 'live';
+      const scanMode = (document.getElementById('aiScanMode') && document.getElementById('aiScanMode').value) || 'auto';
       state.aiPendingMode = scanMode;
-      statusEl.textContent = scanMode === 'overall'
-        ? 'Reading Overall Standings Table with Gemini Vision AI...'
-        : 'Reading Live Match HUD with Gemini Vision AI...';
+      statusEl.textContent = scanMode === 'auto'
+        ? 'Smart Auto-Detecting full page with Gemini Vision AI...'
+        : (scanMode === 'overall'
+          ? 'Reading Overall Standings Table with Gemini Vision AI...'
+          : 'Reading Live Match HUD with Gemini Vision AI...');
       try {
         const base64 = dataUrl.split(',')[1];
         const mime = dataUrl.split(';')[0].split(':')[1] || 'image/png';
+        if (scanMode === 'auto') {
+          const autoPrompt = `You are an expert Free Fire Esports FULL-PAGE AI reader. First classify the ENTIRE screenshot into ONE exact "screenType":
+- "overall_standing": Full-page OVERALL STANDINGS / POINTS TABLE (12-24 teams with Games/M, Booyah, Elims, Placement, Total).
+- "game_standing": End-of-match GAME STANDING / MATCH RESULT (1-12 teams with BOOYAH!, Elims, Placement, Total).
+- "lobby_roster": 12-team Map/Lobby Roster sidebar screenshot OR Team Lineup graphic showing teams + player names.
+- "schedule": Group Stage Map Schedule graphic showing upcoming Games 1..6 and map names (Bermuda, Purgatory, Kalahari, NeXTerra, Solara, Random).
+- "live_hud": Live gameplay HUD (Right-Side Scoreboard, OR Top-Center 4-Team Alive Strip, OR Top-Center "Team A vs Team B" Fight Banner, OR Bottom-Left Spectated Squad Box + Top-Right Clock/Teams/Players/KillFeed + Zone + 3D Floating Player Nameplates).
+- "unknown": Cannot identify any esports info.
+
+STRICT ACCURACY & ZERO-GUESS RULES:
+1. NEVER GUESS blurry, tiny, or banner-covered player names or digits! If any player name, team tag, or number is unreadable/covered, put "[UNCLEAR]" in its place AND add an entry to "unclearItems": [{"type":"player"|"team"|"stat"|"screen","slot":1,"playerIndex":0,"label":"Slot #3 VE Player 1","reason":"Covered by GAME 02 banner","suggested":""}].
+2. LIVE HUD ALIVE CROSS-CHECK: Always cross-check the Right Scoreboard alive diamonds/bars against BOTH the Bottom-Left Spectated Squad Box (if 4 players are alive in bottom-left box, that spectated squad MUST have alive=4!) AND the Top-Right Flag (teamsAlive) & Person (playersAlive) icons! Sum of alive across all teams MUST equal playersAlive, and count of teams with alive>0 MUST equal teamsAlive!
+3. CONDENSED 0 vs 8 RULE: In Free Fire tables/HUDs, "0" often looks like "8". On overall_standing and game_standing, verify elims + placePts == total and descending totals from #1 down.
+4. On live_hud with Top-Center Fight Banner (e.g. GOW 4 vs TAG 3) or 4-Team Strip (X2 3, TW 4, INF 4, XVT 3) or 3D floating nameplates, extract those teams' alive counts, detectedPlayers, killFeed, zone, matchClock, teamsAlive, and playersAlive!
+
+Return ONLY valid JSON:
+{
+  "screenType": "overall_standing"|"game_standing"|"lobby_roster"|"schedule"|"live_hud"|"unknown",
+  "tournament": "",
+  "matchTitle": "",
+  "map": "",
+  "matchClock": null,
+  "teamsAlive": null,
+  "playersAlive": null,
+  "zone": null,
+  "killFeed": null,
+  "detectedPlayers": [{"teamTag": "GOW", "ign": "GOW.DEMON", "gotKill": false}],
+  "teams": [
+    {"slot": 1, "tag": "SHDW", "name": "SHADOW ESPORTS", "matches": 10, "booyahs": 3, "kills": 157, "placePts": 76, "total": 233, "alive": 4, "placeRank": 1, "isBooyah": false, "players": ["P1","P2","P3","P4"]}
+  ],
+  "schedule": [{"title": "Game 1", "map": "Bermuda"}],
+  "unclearItems": []
+}`;
+          const cropsA = await createHdHudCrops(dataUrl);
+          const partsA = [
+            { text: autoPrompt + ' FULL-PAGE 5x HD + ZOOMED CROPS ATTACHED: Image 1 = 5x Full Page; Image 2 = Right Board; Image 3 = Top-Right Clock/Alive/KillFeed; Image 4 = Bottom-Left Spectated Squad Box; Image 5 = Top-Left Zone/Map.' },
+            { inline_data: { mime_type: mime, data: cropsA ? cropsA.full3x : base64 } }
+          ];
+          if (cropsA) {
+            partsA.push({ inline_data: { mime_type: 'image/jpeg', data: cropsA.rightBoard } });
+            partsA.push({ inline_data: { mime_type: 'image/jpeg', data: cropsA.topRightHud } });
+            partsA.push({ inline_data: { mime_type: 'image/jpeg', data: cropsA.bottomLeftBox } });
+            partsA.push({ inline_data: { mime_type: 'image/jpeg', data: cropsA.topLeftZone } });
+          }
+          const callA = await callGeminiWithFallback(key, partsA);
+          if (!callA.ok) {
+            statusEl.textContent = 'Gemini API Error: ' + callA.error;
+            return null;
+          }
+          const parsedA = safeParseGeminiJson(callA.json?.candidates?.[0]?.content?.parts?.[0]?.text);
+          const sType = String(parsedA.screenType || 'unknown').toLowerCase();
+          const unclear = Array.isArray(parsedA.unclearItems) ? parsedA.unclearItems : [];
+
+          if (sType === 'overall_standing' && Array.isArray(parsedA.teams) && parsedA.teams.length) {
+            state.aiPendingMode = 'overall';
+            const rawO = parsedA.teams.slice(0, 24);
+            const mappedO = rawO.map((r, idx) => {
+              const cleanTag = String(r.tag || r.name || `T${idx + 1}`).replace(/[^a-zA-Z0-9]/g, '').trim().toUpperCase().slice(0, 6) || `T${idx + 1}`;
+              const cleanName = String(r.name || cleanTag).trim().slice(0, 28);
+              const booyahs = Math.max(0, Number(r.booyahs) || 0);
+              const mp = Math.max(booyahs, Number(r.matches) || 1);
+              let killPts = Math.max(0, Number(r.kills ?? r.killPts) || 0);
+              let placePts = Math.max(0, Number(r.placePts) || 0);
+              const rawTotal = Math.max(0, Number(r.total) || 0);
+              if (rawTotal > 0 && killPts + placePts !== rawTotal && rawTotal >= placePts) {
+                const diffK = rawTotal - placePts;
+                if (String(killPts).length === String(diffK).length) killPts = diffK;
+              }
+              return { slot: Number(r.slot) || (idx + 1), teamId: idx + 1, tag: cleanTag, name: cleanName, matches: mp, booyahs, losses: Math.max(0, mp - booyahs), placePts, killPts };
+            });
+            renderOverallAiPreview(mappedO);
+            statusEl.textContent = `Auto-Detected: OVERALL STANDINGS (${mappedO.length} squads)!`;
+            if (unclear.length) {
+              openAiUnclearPopup('Overall Standings — Confirm Unclear Items', unclear, 'overall');
+            } else if (autoApply) {
+              await applyAiPendingRows();
+            }
+            return mappedO;
+          }
+
+          if (sType === 'lobby_roster' && Array.isArray(parsedA.teams) && parsedA.teams.length) {
+            state.aiPendingMode = 'names';
+            const rowsN = parsedA.teams.map((t, idx) => {
+              const slotNum = Number(t.slot) || (idx + 1);
+              const pls = Array.isArray(t.players) ? t.players.map(x => String(x || '').trim()).filter(Boolean).slice(0, 4) : [];
+              const cleanTag = String(t.tag || t.name || `T${slotNum}`).trim().toUpperCase().slice(0, 8);
+              const cleanName = String(t.name || cleanTag).trim().slice(0, 28);
+              return { teamId: slotNum, teamTag: cleanTag, teamName: cleanName, players: pls };
+            }).filter(r => r.players.length).sort((a, b) => a.teamId - b.teamId);
+            state.aiPendingRows = rowsN;
+            document.getElementById('aiPreviewTable').innerHTML = rowsN.length
+              ? '<div class="mb-2 pb-1 border-b border-themed font-bold text-main">AUTO-DETECTED: TEAMS &amp; PLAYER NAMES (Lobby / Lineup)</div>' +
+                rowsN.map((r, idx) => `
+                  <div class="py-1.5 border-b border-themed/50 space-y-1">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-mono-num font-bold text-main">#${r.teamId}</span>
+                      <input data-ain-tag="${idx}" type="text" value="${r.teamTag}" class="w-16 px-1.5 py-0.5 rounded border border-themed surface-card text-main text-[11px] font-bold uppercase" />
+                      <input data-ain-name="${idx}" type="text" value="${r.teamName}" class="w-36 px-1.5 py-0.5 rounded border border-themed surface-card text-main text-[11px]" />
+                    </div>
+                    <div class="text-[11px] text-muted pl-5">${r.players.join(', ')}</div>
+                  </div>
+                `).join('')
+              : 'No roster rows detected.';
+            statusEl.textContent = `Auto-Detected: TEAM LINEUP / LOBBY (${rowsN.length} squads)!`;
+            if (unclear.length) {
+              openAiUnclearPopup('Lobby / Lineup — Confirm Unclear Names', unclear, 'names');
+            } else if (autoApply && rowsN.length) {
+              await applyAiPendingRows();
+            }
+            return rowsN;
+          }
+
+          if (sType === 'schedule' && Array.isArray(parsedA.schedule) && parsedA.schedule.length) {
+            state.aiPendingSchedule = parsedA.schedule;
+            document.getElementById('aiPreviewTable').innerHTML =
+              `<div class="mb-2 pb-1 border-b border-themed flex items-center justify-between gap-2">
+                <strong class="text-main">AUTO-DETECTED: MAP SCHEDULE (${parsedA.schedule.length} Matches)</strong>
+                <button id="importDetectedScheduleBtn" type="button" class="px-2.5 py-1 rounded bg-emerald-600 text-white text-[11px] font-bold">Create All Upcoming Matches</button>
+              </div>` +
+              parsedA.schedule.map((s, i) => `<div class="py-1 border-b border-themed/40 text-main">#${i + 1} <strong>${s.title || ('Game ' + (i + 1))}</strong> &mdash; ${s.map || 'Bermuda'}</div>`).join('');
+            const impBtn = document.getElementById('importDetectedScheduleBtn');
+            if (impBtn) {
+              impBtn.addEventListener('click', async () => {
+                for (let i = 0; i < state.aiPendingSchedule.length; i++) {
+                  const item = state.aiPendingSchedule[i];
+                  const mTitle = `${item.title || ('Game ' + (i + 1))} · ${item.map || 'Bermuda'}`;
+                  const newId = `m_${Date.now().toString().slice(-4)}_${i}`;
+                  const tName = parsedA.tournament || state.tournamentName || 'einfo Tournament';
+                  const newM = { id: newId, tournament: tName, title: mTitle, map: item.map || 'Bermuda', status: 'upcoming', clock: 'Upcoming', summary: `Map: ${item.map || 'Bermuda'}` };
+                  matches.push(newM);
+                  if (sb) {
+                    await sb.from('matches').upsert({ id: newId, tournament_id: 'ffws-2026', title: newM.title, map_name: newM.map, status: 'upcoming', zone_no: 1, clock_label: 'Upcoming', summary: newM.summary });
+                  }
+                }
+                renderAll();
+                showToast(`Added ${state.aiPendingSchedule.length} upcoming matches from schedule!`);
+              });
+            }
+            statusEl.textContent = `Auto-Detected: MAP SCHEDULE (${parsedA.schedule.length} matches)!`;
+            return parsedA.schedule;
+          }
+
+          if ((sType === 'game_standing' || sType === 'live_hud') && (Array.isArray(parsedA.teams) && parsedA.teams.length || parsedA.killFeed || (Array.isArray(parsedA.detectedPlayers) && parsedA.detectedPlayers.length))) {
+            state.aiPendingMode = 'live';
+            const isGameResult = sType === 'game_standing';
+            const mappedA = [];
+            const usedIdsA = new Set();
+            (parsedA.teams || []).slice(0, 12).forEach((r, idx) => {
+              const cleanTag = String(r.tag || r.name || `T${idx + 1}`).trim().toUpperCase().slice(0, 12);
+              let matchTeam = initialTeams.find(t => !usedIdsA.has(t.id) && (t.tag.toUpperCase() === cleanTag || t.name.toUpperCase() === cleanTag));
+              if (!matchTeam) {
+                const slotNum = Math.min(12, Math.max(1, Number(r.slot) || (idx + 1)));
+                matchTeam = initialTeams.find(t => t.id === slotNum && !usedIdsA.has(t.id)) || initialTeams.find(t => !usedIdsA.has(t.id));
+              }
+              if (!matchTeam) return;
+              usedIdsA.add(matchTeam.id);
+              const k = Math.max(0, Number(r.kills) || 0);
+              const a = isGameResult ? 0 : Math.min(4, Math.max(0, Number(r.alive ?? 4)));
+              const pr = isGameResult ? (Number(r.placeRank) || (idx + 1)) : (r.placeRank ? Math.min(12, Math.max(1, Number(r.placeRank))) : null);
+              mappedA.push({ teamId: matchTeam.id, tag: cleanTag, kills: k, alive: a, placeRank: pr });
+            });
+            state.aiHudMeta = {
+              zone: (parsedA.zone && Number(parsedA.zone) >= 1 && Number(parsedA.zone) <= 8) ? Number(parsedA.zone) : null,
+              teamsAlive: (parsedA.teamsAlive !== null && parsedA.teamsAlive !== undefined && !Number.isNaN(Number(parsedA.teamsAlive))) ? Number(parsedA.teamsAlive) : null,
+              playersAlive: (parsedA.playersAlive !== null && parsedA.playersAlive !== undefined && !Number.isNaN(Number(parsedA.playersAlive))) ? Number(parsedA.playersAlive) : null,
+              matchClock: parsedA.matchClock ? String(parsedA.matchClock).trim() : null,
+              killFeed: parsedA.killFeed ? String(parsedA.killFeed).trim() : null,
+              detectedPlayers: Array.isArray(parsedA.detectedPlayers) ? parsedA.detectedPlayers : []
+            };
+            state.aiDetectedZone = state.aiHudMeta.zone;
+            state.aiPendingRows = mappedA;
+            const hudSum = `<div class="mb-2 pb-2 border-b border-themed text-main"><strong>AUTO-DETECTED: ${isGameResult ? 'GAME STANDING (Match Result)' : 'LIVE MATCH HUD'}</strong><br/>HUD: <strong>${state.aiHudMeta.teamsAlive ?? '-'} Teams</strong> | <strong>${state.aiHudMeta.playersAlive ?? '-'} Players</strong> | <strong>Zone ${state.aiHudMeta.zone ?? '-'}</strong> | <strong>${state.aiHudMeta.matchClock ?? '--:--'}</strong>${state.aiHudMeta.killFeed ? `<br/>Kill Feed: <strong>${state.aiHudMeta.killFeed}</strong>` : ''}</div>`;
+            document.getElementById('aiPreviewTable').innerHTML = hudSum + (mappedA.length
+              ? mappedA.map((r, idx) => `
+                  <div class="flex items-center justify-between gap-2 py-1 border-b border-themed/50">
+                    <span class="truncate">#${r.teamId} <strong>${r.tag}</strong>${isGameResult && r.placeRank === 1 ? ' <span class="text-emerald-400 font-bold">BOOYAH</span>' : ''}</span>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <label class="text-[10px]">Kills <input data-ai-kills="${idx}" type="number" min="0" value="${r.kills}" class="w-12 px-1 py-0.5 rounded border border-themed surface-card text-main text-center" /></label>
+                      <label class="text-[10px]">Alive <input data-ai-alive="${idx}" type="number" min="0" max="4" value="${r.alive}" class="w-10 px-1 py-0.5 rounded border border-themed surface-card text-main text-center" /></label>
+                    </div>
+                  </div>
+                `).join('')
+              : '<div class="text-muted">Live Kill Feed / Players detected (no full 12-team board on this frame).</div>');
+            statusEl.textContent = `Auto-Detected: ${isGameResult ? 'GAME STANDING' : 'LIVE HUD'} (${mappedA.length} squads)!`;
+            if (unclear.length) {
+              openAiUnclearPopup('Live Read — Confirm Unclear Items', unclear, 'live');
+            } else if (autoApply && mappedA.length) {
+              await applyAiPendingRows();
+            }
+            return mappedA;
+          }
+
+          statusEl.textContent = 'AI could not read this frame clearly — asking Admin in popup.';
+          openAiUnclearPopup('AI Could Not Read This Screen', unclear.length ? unclear : [{ type: 'screen', label: 'Screen Type / Note', reason: 'Image was blurry or had no scoreboard/table/roster visible.', suggested: '' }], 'unknown');
+          return null;
+        }
         if (scanMode === 'names') {
           const namesPrompt = `You are reading a Free Fire esports screenshot to extract EVERY TEAM TAG/NAME AND ITS 4 PLAYER NAMES (do NOT count kills). It may be a 12-team Map/Lobby Roster screenshot (Slots 1-6 on left sidebar, Slots 7-12 on right sidebar, each showing team tag/name + 4 player IGNs) OR a live gameplay HUD (bottom-left squad box + top-right kill feed). DO NOT assume any old team names—read the EXACT team tag and team name visible in THIS screenshot for each slot! Return ONLY valid JSON: {"found": true, "teamId": 1, "teamTag": "CTZ", "teamName": "CTZ", "players": ["IGN1", "IGN2", "IGN3", "IGN4"], "extraTeams": [{"teamId": 2, "teamTag": "RNTX", "teamName": "RNTX", "players": ["P1","P2","P3","P4"]}]}. For 12-team roster screenshots, extract ALL 12 slots (slot 1 in teamId/teamTag/teamName/players and slots 2..12 in extraTeams with exact teamId 2..12, teamTag, teamName, and 4 players). If only the tag is visible on a slot header or player prefix (e.g. CTZ, RNTX, TGT), put that exact tag in both teamTag and teamName. Read EVERY character, dot (.), hyphen (-), number, and prefix at 6x zoom without guessing. If no player names are readable anywhere, return {"found": false, "players": []}.`;
           const cropsN = await createHdHudCrops(dataUrl);
@@ -3954,7 +4175,7 @@ EXACT FREE FIRE HUD LOCATIONS TO READ:
 4. RIGHT-SIDE SCOREBOARD ("TEAM | ELIMS | ALIVE"):
    - Read all 12 rows top-to-bottom.
    - CRITICAL FOR "alive" (0 to 4): EVERY row always draws 4 vertical bar slots under ALIVE, even when the whole squad is DEAD! Dead/eliminated squads have 4 DARK/FADED/BROWN-GREY bars and dim grey text — you MUST output alive = 0 for them (NEVER 4)! ONLY bright glowing YELLOW/ORANGE bars with bright white team text count as alive players.
-   - Cross-check: The number of teams with alive > 0 should match the top-right Flag icon ("teamsAlive"), and the sum of alive across all teams should match the top-right Person icon ("playersAlive")!
+   - Cross-check: ALWAYS check BOTH the Bottom-Left Spectated Squad Box (if 4 players are alive in bottom-left, that spectated team MUST have alive = 4!) AND the Top-Right Flag ("teamsAlive") + Person ("playersAlive") icons! Sum of alive across all teams MUST equal playersAlive. NEVER guess blurry/covered text!
 5. PLAYER NAMES ("detectedPlayers") — ESPECIALLY BOTTOM-LEFT SPECTATED SQUAD BOX:
    - Look at the BOTTOM-LEFT corner HUD box showing the currently spectated squad's 4 player names (with HP bars / kills). Extract ALL 4 player IGNs from that bottom-left squad box and match them to their teamTag (using the team logo/prefix or matching team in the right board).
    - Also read player IGNs from the top-right Kill Feed banner (e.g. "RNTX·VINCENT", "NKG.Mani7") and floating 3D nameplates. Set gotKill: true ONLY for the killer in the Kill Feed banner, or include "playerKills" if clearly shown in the bottom-left box.
@@ -4410,7 +4631,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
     }
 
     document.getElementById('runVisionAiBtn').addEventListener('click', async () => {
-      const scanMode = (document.getElementById('aiScanMode') && document.getElementById('aiScanMode').value) || 'live';
+      const scanMode = (document.getElementById('aiScanMode') && document.getElementById('aiScanMode').value) || 'auto';
       const batch = state.queuedScreenshots.length ? state.queuedScreenshots : (state.lastScreenshotDataUrl ? [state.lastScreenshotDataUrl] : []);
       if (!batch.length) return showToast('Select 1 to 12 screenshots or paste one first.');
 
@@ -6113,6 +6334,86 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
     checkAdminDeviceUnlock();
     renderAll();
     initSupabaseLive();
+  
+    // =========================================================================
+    // v12.9: AI UNCLEAR / CONFIRMATION POPUP MODAL
+    // =========================================================================
+    let pendingUnclearContext = { items: [], mode: 'live' };
+
+    function openAiUnclearPopup(title, items, mode) {
+      pendingUnclearContext = { items: Array.isArray(items) ? items : [], mode: mode || 'live' };
+      const modal = document.getElementById('aiUnclearPopupModal');
+      const titleEl = document.getElementById('aiUnclearTitle');
+      const bodyEl = document.getElementById('aiUnclearBody');
+      if (!modal || !bodyEl) return;
+      if (titleEl) titleEl.textContent = title || 'AI Needs Your Confirmation';
+      bodyEl.innerHTML = pendingUnclearContext.items.map((it, idx) => `
+        <div class="subtle-box border rounded-lg p-3 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <strong class="text-main">${it.label || ('Item #' + (idx + 1))}</strong>
+            <span class="text-[10px] font-bold uppercase text-amber-400">${it.type || 'unclear'}</span>
+          </div>
+          <div class="text-[11px] text-muted">${it.reason || 'Blurry or partially covered in screenshot.'}</div>
+          <input data-unclear-idx="${idx}" type="text" value="${String(it.suggested || '').replace(/"/g, '&quot;')}" placeholder="Type exact value here..." class="w-full px-2.5 py-1.5 rounded-lg border border-themed surface-card text-main text-xs font-semibold" />
+        </div>
+      `).join('');
+      modal.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeAiUnclearPopup() {
+      const modal = document.getElementById('aiUnclearPopupModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    const closeUnclearBtn = document.getElementById('closeAiUnclearBtn');
+    if (closeUnclearBtn) closeUnclearBtn.addEventListener('click', closeAiUnclearPopup);
+
+    const skipUnclearBtn = document.getElementById('aiUnclearSkipBtn');
+    if (skipUnclearBtn) {
+      skipUnclearBtn.addEventListener('click', async () => {
+        closeAiUnclearPopup();
+        if (pendingUnclearContext.mode !== 'unknown' && state.aiPendingRows && state.aiPendingRows.length) {
+          await applyAiPendingRows();
+        }
+      });
+    }
+
+    const applyUnclearBtn = document.getElementById('aiUnclearApplyBtn');
+    if (applyUnclearBtn) {
+      applyUnclearBtn.addEventListener('click', async () => {
+        const inputs = document.querySelectorAll('[data-unclear-idx]');
+        inputs.forEach(inp => {
+          const idx = Number(inp.dataset.unclearIdx);
+          const item = pendingUnclearContext.items[idx];
+          const val = inp.value.trim();
+          if (!item || !val) return;
+          const slotNum = Number(item.slot);
+          if (pendingUnclearContext.mode === 'names' && slotNum) {
+            const row = (state.aiPendingRows || []).find(r => Number(r.teamId) === slotNum);
+            if (row) {
+              if (item.type === 'team') {
+                row.teamTag = val.toUpperCase().slice(0, 8);
+                row.teamName = val.slice(0, 28);
+              } else if (item.type === 'player') {
+                const pIdx = Number.isInteger(item.playerIndex) ? item.playerIndex : row.players.findIndex(p => p.includes('UNCLEAR'));
+                if (pIdx >= 0 && pIdx < 4) row.players[pIdx] = val;
+              }
+            }
+          } else if (pendingUnclearContext.mode === 'overall' && slotNum) {
+            const row = (state.aiPendingRows || []).find(r => Number(r.slot) === slotNum || Number(r.teamId) === slotNum);
+            if (row && item.type === 'team') row.name = val;
+          }
+        });
+        closeAiUnclearPopup();
+        if (pendingUnclearContext.mode !== 'unknown' && state.aiPendingRows && state.aiPendingRows.length) {
+          await applyAiPendingRows();
+        } else {
+          showToast('Confirmed! You can now pick a manual mode or paste a clearer screenshot.');
+        }
+      });
+    }
+
   </script>
 </body>
 </html>
