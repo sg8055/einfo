@@ -360,6 +360,9 @@
       </div>
       </div>
 
+      <!-- SERIES-WISE COMPLETED MATCHES & OVERALL STANDINGS (Visible when "Completed" filter is active) -->
+      <div id="completedSeriesSection" class="hidden space-y-4"></div>
+
       <!-- SINGLE-LINE EXPANDABLE OVERALL STANDINGS (Visible when "All" filter is active) -->
       <div id="allFilterOverallWrap" class="hidden surface-card rounded-xl border shadow-sm overflow-hidden">
         <div class="px-4 py-2.5 border-b border-themed flex items-center justify-between gap-2">
@@ -402,8 +405,13 @@
               <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
               Share
             </button>
+            <select id="overallHeaderStatusSelect" class="hidden text-xs font-bold px-2.5 py-1.5 rounded-lg subtle-box border text-main">
+              <option value="live">Live</option>
+              <option value="completed">Completed</option>
+            </select>
             <button id="renameSelectedOverallBtn" type="button" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Rename</button>
-            <button id="deleteSelectedOverallBtn" type="button" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Delete Archive</button>
+            <button id="saveSelectedOverallBtn" type="button" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Save</button>
+            <button id="deleteSelectedOverallBtn" type="button" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Delete</button>
             <span id="overallQualBadge" class="inline-flex items-center gap-1.5 text-xs font-semibold text-main subtle-box border px-2.5 py-1 rounded-lg self-start">
               <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
               <span id="overallQualText">Top 6 Qualify</span>
@@ -1089,6 +1097,10 @@
         <button id="popupAddTeamRowBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80">+ Add Row</button>
         <div class="flex items-center gap-2 flex-wrap">
           <label class="inline-flex items-center gap-1.5 text-xs font-bold text-main">
+            <span>Name:</span>
+            <input id="popupOverallNameInput" type="text" placeholder="Tournament / Series Name" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg subtle-box border text-main w-40 sm:w-52" />
+          </label>
+          <label class="inline-flex items-center gap-1.5 text-xs font-bold text-main">
             <span>Status:</span>
             <select id="popupOverallStatusSelect" class="text-xs font-bold px-2.5 py-1.5 rounded-lg subtle-box border text-main">
               <option value="live">Live</option>
@@ -1347,6 +1359,8 @@
       lang: 'en',
       activeView: 'live',
       matchFilter: 'live',
+      selectedCompletedSeries: null,
+      selectedCompletedMatchId: null,
       tmSubTab: 'match',
       selectedLibIds: new Set(),
       libSearchQuery: '',
@@ -1602,6 +1616,7 @@
     }
 
     function renderLiveCenter() {
+      renderCompletedSeriesSection();
       const activeMatch = state.activeMatchId ? matches.find(m => m.id === state.activeMatchId) : null;
       const noLiveEl = document.getElementById('noLiveMatchBanner');
       const activeWrap = document.getElementById('activeMatchContainer');
@@ -1618,12 +1633,16 @@
           if (eh) eh.textContent = 'No matches currently live';
           if (es) es.textContent = 'Check final scoreboards under Completed or view Overall Standings.';
         }
-        if (noLiveEl) noLiveEl.classList.remove('hidden');
+        const hasCompletedContent = matches.some(m => m.status === 'completed') ||
+          state.archivedOveralls.some(a => (a.status || 'completed') === 'completed') ||
+          (state.tournamentStatus === 'completed' && initialTeams.some(t => ((t.prevBooyahs || 0) + (t.prevPlace || 0) + (t.prevKills || 0)) > 0));
+        const hideBanner = state.matchFilter === 'all' || (state.matchFilter === 'completed' && hasCompletedContent);
+        if (noLiveEl) noLiveEl.classList.toggle('hidden', hideBanner);
         if (activeWrap) activeWrap.classList.add('hidden');
         return;
       }
       if (noLiveEl) noLiveEl.classList.add('hidden');
-      if (activeWrap) activeWrap.classList.remove('hidden');
+      if (activeWrap) activeWrap.classList.toggle('hidden', state.matchFilter === 'completed');
 
       const isCompleted = activeMatch.status === 'completed';
       const segBar = document.getElementById('completedSegmentBar');
@@ -1852,7 +1871,7 @@
       if (subEl) subEl.textContent = `Cumulative across ${matches.length} ${matches.length === 1 ? 'Match' : 'Matches'} · Live points auto-added · Tiebreaker: Booyahs → Kills → Latest Placement`;
       const qualBadge = document.getElementById('overallQualBadge');
       const qualText = document.getElementById('overallQualText');
-      const hasDirectOverall = state.directOverallLoaded || initialTeams.some(t => ((t.prevBooyahs || 0) + (t.prevPlace || 0) + (t.prevKills || 0)) > 0);
+      const hasDirectOverall = initialTeams.some(t => ((t.prevBooyahs || 0) + (t.prevPlace || 0) + (t.prevKills || 0)) > 0);
       const isViewingArchive = state.selectedOverallId && state.selectedOverallId !== 'current';
       const qualOn = state.qualActive && state.qualCutoff > 0 && (isViewingArchive || matches.length > 0 || hasDirectOverall);
       if (qualBadge && qualText) {
@@ -1869,10 +1888,23 @@
           state.archivedOveralls.map(a => `<option value="${a.id}">Saved: ${a.name} (${(a.status || 'completed') === 'live' ? 'Live' : 'Completed'} · ${a.savedAt})</option>`).join('');
         arcSel.value = state.selectedOverallId || 'current';
       }
-      const delSelBtn = document.getElementById('deleteSelectedOverallBtn');
-      if (delSelBtn) delSelBtn.classList.toggle('hidden', !(state.currentAdmin && state.selectedOverallId !== 'current'));
+      const isAdminHere = Boolean(state.currentAdmin);
+      const stSelHdr = document.getElementById('overallHeaderStatusSelect');
+      if (stSelHdr) {
+        stSelHdr.classList.toggle('hidden', !isAdminHere);
+        if (state.selectedOverallId === 'current') {
+          stSelHdr.value = state.tournamentStatus === 'completed' ? 'completed' : 'live';
+        } else {
+          const selArc = state.archivedOveralls.find(a => a.id === state.selectedOverallId);
+          stSelHdr.value = (selArc && selArc.status === 'live') ? 'live' : 'completed';
+        }
+      }
       const renSelBtn = document.getElementById('renameSelectedOverallBtn');
-      if (renSelBtn) renSelBtn.classList.toggle('hidden', !(state.currentAdmin && state.selectedOverallId !== 'current'));
+      if (renSelBtn) renSelBtn.classList.toggle('hidden', !isAdminHere);
+      const saveSelBtn = document.getElementById('saveSelectedOverallBtn');
+      if (saveSelBtn) saveSelBtn.classList.toggle('hidden', !isAdminHere);
+      const delSelBtn = document.getElementById('deleteSelectedOverallBtn');
+      if (delSelBtn) delSelBtn.classList.toggle('hidden', !isAdminHere);
       renderAllFilterOverallList();
       const selectedArchive = state.selectedOverallId !== 'current'
         ? state.archivedOveralls.find(a => a.id === state.selectedOverallId)
@@ -1882,9 +1914,10 @@
         subEl.textContent = `Archived on ${selectedArchive.savedAt} · Permanent fan record`;
       }
       const tbody = document.getElementById('overallTableBody');
-      if (!selectedArchive && matches.length === 0 && !hasDirectOverall) {
-        if (subEl) subEl.textContent = 'No matches played yet';
-        tbody.innerHTML = `<tr><td colspan="7" class="py-10 px-4 text-center text-xs text-muted">No matches played yet &mdash; Overall Standings will appear automatically once a match starts or is approved.</td></tr>`;
+      if (!selectedArchive && ((matches.length === 0 && !hasDirectOverall) || state.tournamentStatus === 'completed')) {
+        if (headEl) headEl.textContent = 'Overall Standings';
+        if (subEl) subEl.textContent = 'No matches currently live';
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 px-4 text-center text-xs text-muted">No matches currently live &mdash; Overall Standings will appear automatically once a live match starts or is approved.</td></tr>`;
         return;
       }
       if (!selectedArchive && matches.length === 0 && hasDirectOverall && subEl) {
@@ -2650,7 +2683,12 @@
           document.getElementById('adminLoginModal').classList.remove('hidden');
           return;
         }
-        state.activeView = target;
+        if (target === 'standings' && state.tournamentStatus === 'completed' && (!state.selectedOverallId || state.selectedOverallId === 'current')) {
+          state.activeView = 'live';
+          state.matchFilter = 'all';
+        } else {
+          state.activeView = target;
+        }
         document.getElementById('mobileNav').classList.add('hidden');
         renderAll();
       });
@@ -3275,8 +3313,28 @@
       showToast(`Deleted "${target ? target.name : 'archive'}" permanently!`);
     }
 
-    document.getElementById('deleteSelectedOverallBtn').addEventListener('click', () => {
-      deleteArchivedOverall(state.selectedOverallId);
+    document.getElementById('deleteSelectedOverallBtn').addEventListener('click', async () => {
+      if (state.selectedOverallId === 'current') {
+        initialTeams.forEach(t => {
+          t.prevBooyahs = 0; t.prevLosses = 0; t.prevPlace = 0; t.prevKills = 0;
+        });
+        state.pushedMatchIds.clear();
+        state.includeLiveInOverall = false;
+        state.directOverallLoaded = false;
+        if (sb) {
+          if (initialTeams.length) {
+            await sb.from('teams').upsert(initialTeams.map(t => ({
+              id: t.id, tournament_id: 'ffws-2026', tag: t.tag, name: t.name, color: t.color,
+              prev_booyahs: 0, prev_losses: 0, prev_place: 0, prev_kills: 0, roster: t.roster
+            })));
+          }
+          await persistPollMetaToSupabase();
+        }
+        renderAll();
+        showToast('Current Overall Standings cleared & removed!');
+        return;
+      }
+      await deleteArchivedOverall(state.selectedOverallId);
     });
 
     document.getElementById('aiToggleAllPushBtn').addEventListener('click', () => {
@@ -3345,6 +3403,32 @@
       showToast(`${replaceMode ? 'Overall Standings set to sum of' : 'Added'} ${addedCount} match(es)!`);
     }
 
+
+    async function clearCurrentOverallAfterCompletedSave() {
+      state.tournamentStatus = 'live';
+      state.selectedOverallId = 'current';
+      state.directOverallLoaded = false;
+      state.includeLiveInOverall = false;
+      state.pushedMatchIds.clear();
+      initialTeams.forEach(t => {
+        t.prevBooyahs = 0; t.prevLosses = 0; t.prevPlace = 0; t.prevKills = 0;
+      });
+      try { localStorage.setItem('einfo_tournament_status', 'live'); } catch (e) {}
+      if (sb) {
+        if (initialTeams.length) {
+          await sb.from('teams').upsert(initialTeams.map(t => ({
+            id: t.id, tournament_id: 'ffws-2026', tag: t.tag, name: t.name, color: t.color,
+            prev_booyahs: 0, prev_losses: 0, prev_place: 0, prev_kills: 0, roster: t.roster
+          })));
+        }
+        await sb.from('tournaments').upsert({
+          id: 'ffws-2026',
+          name: state.tournamentName || 'einfo Tournament',
+          status: 'live',
+          poll_json: buildPollMeta()
+        });
+      }
+    }
     document.getElementById('saveOverallArchiveBtn').addEventListener('click', async () => {
       const activeM = matches.find(m => m.id === state.activeMatchId) || matches[0];
       const baseName = (document.getElementById('editTournamentName')?.value || '').trim() || state.tournamentName || (activeM && activeM.tournament) || 'Tournament';
@@ -3367,6 +3451,9 @@
         const pollMeta = buildPollMeta();
         const { error } = await sb.from('tournaments').update({ poll_json: pollMeta }).eq('id', 'ffws-2026');
         if (error) return showToast('Archive error: ' + error.message);
+      }
+      if (entry.status === 'completed') {
+        await clearCurrentOverallAfterCompletedSave();
       }
       logAudit(`Archived Overall Standings for "${tName}"`);
       renderAll();
@@ -3409,12 +3496,14 @@
       });
       state.pushedMatchIds.clear();
       state.includeLiveInOverall = false;
+      state.directOverallLoaded = false;
       if (sb) {
         const teamRows = initialTeams.map(t => ({
           id: t.id, tournament_id: 'ffws-2026', tag: t.tag, name: t.name, color: t.color,
           prev_booyahs: 0, prev_losses: 0, prev_place: 0, prev_kills: 0, roster: t.roster
         }));
-        await sb.from('teams').upsert(teamRows);
+        if (teamRows.length) await sb.from('teams').upsert(teamRows);
+        await persistPollMetaToSupabase();
       }
       logAudit('Cleared old Overall Standings points to 0 (kept team names)');
       renderAll();
@@ -6324,9 +6413,15 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       });
     }
 
-    function openOverallAiPopup() {
+    function syncOverallPopupMetaInputs() {
+      const nameInp = document.getElementById('popupOverallNameInput');
+      if (nameInp) nameInp.value = state.tournamentName || (matches[0] && matches[0].tournament) || '';
       const stSel = document.getElementById('popupOverallStatusSelect');
       if (stSel) stSel.value = state.tournamentStatus === 'completed' ? 'completed' : 'live';
+    }
+
+    function openOverallAiPopup() {
+      syncOverallPopupMetaInputs();
       state.aiPendingMode = 'overall';
       if (!state.aiPendingRows || !state.aiPendingRows.length) {
         state.aiPendingRows = initialTeams.map((t, idx) => ({
@@ -6345,6 +6440,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
     const _origRenderOverallAiPreview = renderOverallAiPreview;
     renderOverallAiPreview = function(rows) {
       _origRenderOverallAiPreview(rows);
+      syncOverallPopupMetaInputs();
       const popBtn = document.getElementById('openOverallPopupBtn');
       if (popBtn) popBtn.classList.remove('hidden');
       renderOverallPopupTable(rows);
@@ -6433,6 +6529,15 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
           });
           // Sync edited values back to inline preview inputs before applyAiPendingRows() reads them
           _origRenderOverallAiPreview(state.aiPendingRows);
+        }
+        const popNameInp = document.getElementById('popupOverallNameInput');
+        const enteredPopName = popNameInp ? popNameInp.value.trim() : '';
+        if (enteredPopName) {
+          state.tournamentName = enteredPopName;
+          try { localStorage.setItem('einfo_tournament_name', enteredPopName); } catch (e) {}
+          const editTInp = document.getElementById('editTournamentName');
+          if (editTInp) editTInp.value = enteredPopName;
+          matches.forEach(mx => { mx.tournament = enteredPopName; });
         }
         const stSel = document.getElementById('popupOverallStatusSelect');
         if (stSel) {
@@ -6579,16 +6684,101 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
     const renSelOverallBtn = document.getElementById('renameSelectedOverallBtn');
     if (renSelOverallBtn) {
       renSelOverallBtn.addEventListener('click', async () => {
+        if (state.selectedOverallId === 'current') {
+          const curName = state.tournamentName || (matches[0] && matches[0].tournament) || 'einfo Tournament';
+          const nextName = window.prompt('Rename Current Tournament:', curName);
+          if (!nextName || !nextName.trim()) return;
+          state.tournamentName = nextName.trim();
+          try { localStorage.setItem('einfo_tournament_name', state.tournamentName); } catch (e) {}
+          matches.forEach(m => { m.tournament = state.tournamentName; });
+          if (sb) {
+            await sb.from('tournaments').upsert({ id: 'ffws-2026', name: state.tournamentName, status: state.tournamentStatus || 'live', poll_json: buildPollMeta() });
+          }
+          renderAll();
+          showToast(`Renamed to "${state.tournamentName}"!`);
+          return;
+        }
         const target = state.archivedOveralls.find(a => a.id === state.selectedOverallId);
         if (!target) return;
         const nextName = window.prompt('Rename Saved Overall Standings:', target.name || '');
         if (!nextName || !nextName.trim()) return;
         target.name = nextName.trim();
         if (sb) {
-          await sb.from('tournaments').upsert({ id: 'ffws-2026', name: state.tournamentName || 'einfo Tournament', poll_json: buildPollMeta() });
+          await sb.from('tournaments').upsert({ id: 'ffws-2026', name: state.tournamentName || 'einfo Tournament', status: state.tournamentStatus || 'live', poll_json: buildPollMeta() });
         }
         renderAll();
         showToast(`Renamed to "${target.name}"!`);
+      });
+    }
+
+    const saveSelOverallBtn = document.getElementById('saveSelectedOverallBtn');
+    if (saveSelOverallBtn) {
+      saveSelOverallBtn.addEventListener('click', async () => {
+        const stHdr = document.getElementById('overallHeaderStatusSelect');
+        const chosenStatus = stHdr ? (stHdr.value === 'completed' ? 'completed' : 'live') : (state.tournamentStatus || 'live');
+        if (state.selectedOverallId === 'current') {
+          state.tournamentStatus = chosenStatus;
+          try { localStorage.setItem('einfo_tournament_status', chosenStatus); } catch (e) {}
+          const activeM = matches.find(m => m.id === state.activeMatchId) || matches[0];
+          const tName = state.tournamentName || (activeM && activeM.tournament) || 'einfo Tournament';
+          const rows = getOverallCombined().map(r => ({
+            team: { id: r.team.id, tag: r.team.tag, name: r.team.name, color: r.team.color },
+            matches: r.matches || 0,
+            booyahs: r.booyahs, placePts: r.placePts, killPts: r.killPts, total: r.total
+          }));
+          const entry = {
+            id: `ov_${Date.now()}`,
+            name: tName,
+            status: chosenStatus,
+            savedAt: new Date().toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }),
+            rows
+          };
+          state.archivedOveralls.unshift(entry);
+          if (chosenStatus === 'completed') {
+            await clearCurrentOverallAfterCompletedSave();
+          } else {
+            state.selectedOverallId = entry.id;
+            if (sb) {
+              await sb.from('tournaments').upsert({ id: 'ffws-2026', name: tName, status: chosenStatus, poll_json: buildPollMeta() });
+            }
+          }
+          renderAll();
+          showToast(`Saved "${tName}" (${chosenStatus.toUpperCase()})!`);
+          return;
+        }
+        const target = state.archivedOveralls.find(a => a.id === state.selectedOverallId);
+        if (!target) return;
+        target.status = chosenStatus;
+        if (sb) {
+          await sb.from('tournaments').upsert({ id: 'ffws-2026', name: state.tournamentName || 'einfo Tournament', status: state.tournamentStatus || 'live', poll_json: buildPollMeta() });
+        }
+        renderAll();
+        showToast(`Saved "${target.name}" (${chosenStatus.toUpperCase()})!`);
+      });
+    }
+
+    const hdrStatusSel = document.getElementById('overallHeaderStatusSelect');
+    if (hdrStatusSel) {
+      hdrStatusSel.addEventListener('change', async () => {
+        const chosenStatus = hdrStatusSel.value === 'completed' ? 'completed' : 'live';
+        if (state.selectedOverallId === 'current') {
+          state.tournamentStatus = chosenStatus;
+          try { localStorage.setItem('einfo_tournament_status', chosenStatus); } catch (e) {}
+          if (sb) {
+            await sb.from('tournaments').upsert({ id: 'ffws-2026', name: state.tournamentName || 'einfo Tournament', status: chosenStatus, poll_json: buildPollMeta() });
+          }
+          renderAll();
+          showToast(`Current Tournament set to ${chosenStatus.toUpperCase()}!`);
+        } else {
+          const target = state.archivedOveralls.find(a => a.id === state.selectedOverallId);
+          if (!target) return;
+          target.status = chosenStatus;
+          if (sb) {
+            await sb.from('tournaments').upsert({ id: 'ffws-2026', name: state.tournamentName || 'einfo Tournament', status: state.tournamentStatus || 'live', poll_json: buildPollMeta() });
+          }
+          renderAll();
+          showToast(`"${target.name}" set to ${chosenStatus.toUpperCase()}!`);
+        }
       });
     }
 
@@ -6601,7 +6791,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         return;
       }
       const items = [];
-      const hasDirectOverall = state.directOverallLoaded || initialTeams.some(t => ((t.prevBooyahs || 0) + (t.prevPlace || 0) + (t.prevKills || 0)) > 0);
+      const hasDirectOverall = initialTeams.some(t => ((t.prevBooyahs || 0) + (t.prevPlace || 0) + (t.prevKills || 0)) > 0);
       if (matches.length > 0 || hasDirectOverall) {
         const activeM = matches.find(m => m.id === state.activeMatchId) || matches[0];
         const curName = (activeM && activeM.tournament) || state.tournamentName || 'Current Tournament';
@@ -6672,6 +6862,233 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
           state.expandedAllOverallId = state.expandedAllOverallId === btn.dataset.allOv ? null : btn.dataset.allOv;
           renderAllFilterOverallList();
           if (window.lucide) lucide.createIcons();
+        });
+      });
+    }
+
+    function buildSeriesMatchRows(m) {
+      const snap = (state.matchSnapshots && state.matchSnapshots[m.id]) ? state.matchSnapshots[m.id] : [];
+      if (!snap.length) return [];
+      return snap.map(s => {
+        const baseTeam = getTeam(s.teamId) || { id: s.teamId, tag: `T${s.teamId}`, name: `Team ${s.teamId}`, color: '#262626' };
+        const team = (s.teamName || s.teamTag)
+          ? { ...baseTeam, tag: s.teamTag || baseTeam.tag, name: s.teamName || baseTeam.name, color: s.teamColor || baseTeam.color }
+          : baseTeam;
+        const placePts = getPlacePts(s);
+        return {
+          teamId: s.teamId,
+          team,
+          kills: Number(s.kills || 0),
+          placePts,
+          total: Number(s.kills || 0) + placePts,
+          placeRank: s.placeRank || null,
+          isBooyah: Boolean(s.isBooyah || s.placeRank === 1),
+          alive: Number(s.alive ?? 0)
+        };
+      }).sort((a, b) => {
+        if (b.total !== a.total) return b.total - a.total;
+        if (b.isBooyah !== a.isBooyah) return (b.isBooyah ? 1 : 0) - (a.isBooyah ? 1 : 0);
+        if (b.kills !== a.kills) return b.kills - a.kills;
+        return (a.placeRank || 99) - (b.placeRank || 99);
+      });
+    }
+
+    function renderCompletedSeriesSection() {
+      const sec = document.getElementById('completedSeriesSection');
+      if (!sec) return;
+      if (state.matchFilter !== 'completed') {
+        sec.classList.add('hidden');
+        return;
+      }
+
+      const seriesMap = new Map();
+      const getOrCreateSeries = (rawName) => {
+        const name = (rawName || state.tournamentName || 'Tournament').trim();
+        const key = name.toLowerCase();
+        if (!seriesMap.has(key)) {
+          seriesMap.set(key, { key, name, matches: [], overallRows: null, sub: '' });
+        }
+        return seriesMap.get(key);
+      };
+
+      // 1. Group completed matches by tournament/series
+      matches.filter(m => m.status === 'completed').forEach(m => {
+        const s = getOrCreateSeries(m.tournament || state.tournamentName || 'Current Tournament');
+        s.matches.push(m);
+      });
+
+      // 2. Attach saved completed Overall Standings archives
+      state.archivedOveralls.forEach(a => {
+        if ((a.status || 'completed') !== 'completed') return;
+        const s = getOrCreateSeries(a.name);
+        s.overallRows = (a.rows || []).slice(0, 24);
+        if (a.savedAt) s.sub = a.savedAt;
+      });
+
+      // 3. Attach current tournament Overall Standings if marked completed
+      const hasDirectOverall = initialTeams.some(t => ((t.prevBooyahs || 0) + (t.prevPlace || 0) + (t.prevKills || 0)) > 0);
+      if (state.tournamentStatus === 'completed' && (hasDirectOverall || matches.some(m => m.status === 'completed'))) {
+        const curName = state.tournamentName || 'Current Tournament';
+        const s = getOrCreateSeries(curName);
+        if (!s.overallRows) s.overallRows = getOverallCombined().slice(0, 24);
+      }
+
+      // 4. Fallback: compute series overall from completed match snapshots if no explicit overallRows attached
+      seriesMap.forEach(s => {
+        if (!s.overallRows && s.matches.length) {
+          const agg = new Map();
+          s.matches.forEach(m => {
+            buildSeriesMatchRows(m).forEach(r => {
+              const prev = agg.get(r.teamId) || { team: r.team, matches: 0, booyahs: 0, losses: 0, placePts: 0, killPts: 0, total: 0 };
+              prev.matches += 1;
+              if (r.isBooyah) prev.booyahs += 1; else prev.losses += 1;
+              prev.placePts += r.placePts;
+              prev.killPts += r.kills;
+              prev.total += r.total;
+              agg.set(r.teamId, prev);
+            });
+          });
+          s.overallRows = Array.from(agg.values()).sort((a, b) => {
+            if (b.total !== a.total) return b.total - a.total;
+            if (b.booyahs !== a.booyahs) return b.booyahs - a.booyahs;
+            return b.killPts - a.killPts;
+          }).slice(0, 24);
+        }
+      });
+
+      const seriesList = Array.from(seriesMap.values()).filter(s => s.matches.length > 0 || (s.overallRows && s.overallRows.length > 0));
+      if (!seriesList.length) {
+        sec.classList.add('hidden');
+        return;
+      }
+
+      sec.classList.remove('hidden');
+      let activeSeries = seriesList.find(s => s.key === state.selectedCompletedSeries) || seriesList[0];
+      state.selectedCompletedSeries = activeSeries.key;
+
+      const sortedMatches = [...activeSeries.matches].sort((a, b) => (a.id || 0) - (b.id || 0));
+      let activeMatch = sortedMatches.find(m => m.id === state.selectedCompletedMatchId) || sortedMatches[0] || null;
+      state.selectedCompletedMatchId = activeMatch ? activeMatch.id : null;
+
+      const seriesTabsHtml = seriesList.length > 1 ? `
+        <div class="flex items-center gap-2 overflow-x-auto pb-1">
+          ${seriesList.map(s => {
+            const on = s.key === activeSeries.key;
+            return `<button type="button" data-comp-series="${s.key}" class="comp-series-btn shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-bold border transition ${on ? 'bg-emerald-600 text-white border-emerald-500' : 'surface-card text-main hover-row'}">${s.name}${s.matches.length ? ` (${s.matches.length}M)` : ''}</button>`;
+          }).join('')}
+        </div>
+      ` : '';
+
+      const matchStripHtml = sortedMatches.length ? `
+        <div class="surface-card rounded-xl border shadow-sm p-3 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-main truncate">${activeSeries.name}</span>
+              <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded subtle-box border text-muted">Completed</span>
+              ${activeSeries.sub ? `<span class="text-[11px] text-muted hidden sm:inline">&middot; ${activeSeries.sub}</span>` : ''}
+            </div>
+            <span class="text-[11px] text-muted font-semibold">${sortedMatches.length} ${sortedMatches.length === 1 ? 'Match' : 'Matches'}</span>
+          </div>
+          <div class="flex items-center gap-2 overflow-x-auto pb-1">
+            ${sortedMatches.map((m, idx) => {
+              const on = activeMatch && m.id === activeMatch.id;
+              return `<button type="button" data-comp-match="${m.id}" class="comp-match-btn shrink-0 px-3.5 py-2 rounded-lg text-xs font-extrabold border transition ${on ? 'bg-emerald-600 text-white border-emerald-500 shadow-sm' : 'subtle-box text-main hover-row'}">M-${idx + 1}</button>`;
+            }).join('')}
+          </div>
+          ${activeMatch ? (() => {
+            const mRows = buildSeriesMatchRows(activeMatch);
+            const mIdx = sortedMatches.findIndex(m => m.id === activeMatch.id) + 1;
+            return `
+              <div class="border border-themed rounded-xl overflow-hidden">
+                <div class="px-3.5 py-2 subtle-box border-b border-themed flex items-center justify-between gap-2">
+                  <span class="text-xs font-extrabold text-main">Match ${mIdx} Standing${activeMatch.map ? ` · ${activeMatch.map}` : ''}</span>
+                  <span class="text-[11px] text-muted">${activeMatch.title || ''}</span>
+                </div>
+                ${mRows.length ? `
+                  <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr class="border-b border-themed text-[10px] font-bold text-muted uppercase">
+                          <th class="py-2 pl-3.5 pr-2 w-8">#</th>
+                          <th class="py-2 px-2">Squad</th>
+                          <th class="py-2 px-2 text-right">Place Pts</th>
+                          <th class="py-2 px-2 text-right">Kills</th>
+                          <th class="py-2 px-2 text-right">Total</th>
+                          <th class="py-2 pl-2 pr-3.5 text-right">Result</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-emerald-900/20">
+                        ${mRows.map((r, idx) => `
+                          <tr class="${r.isBooyah ? 'bg-emerald-500/10' : ''}">
+                            <td class="py-2 pl-3.5 pr-2 font-mono-num font-bold text-muted">${idx + 1}</td>
+                            <td class="py-2 px-2 font-bold text-main">${r.team.name} <span class="text-[10px] font-mono-num text-muted">${r.team.tag}</span></td>
+                            <td class="py-2 px-2 text-right font-mono-num text-main">${r.placePts}</td>
+                            <td class="py-2 px-2 text-right font-mono-num text-main">${r.kills}</td>
+                            <td class="py-2 px-2 text-right font-mono-num font-extrabold text-main">${r.total}</td>
+                            <td class="py-2 pl-2 pr-3.5 text-right text-[10px] font-bold">${r.isBooyah ? '<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white">BOOYAH</span>' : (r.placeRank ? `<span class="text-muted">#${r.placeRank}</span>` : '<span class="text-muted">—</span>')}</td>
+                          </tr>
+                        `).join('')}
+                      </tbody>
+                    </table>
+                  </div>
+                ` : '<div class="p-4 text-center text-xs text-muted">No match scoreboard data saved for this match yet.</div>'}
+              </div>
+            `;
+          })() : ''}
+        </div>
+      ` : '';
+
+      const ovRows = activeSeries.overallRows || [];
+      const overallHtml = ovRows.length ? `
+        <div class="surface-card rounded-xl border shadow-sm overflow-hidden">
+          <div class="px-4 py-2.5 border-b border-themed flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-main">${activeSeries.name} — Overall Standing</span>
+            <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded subtle-box border text-muted">Completed</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-themed text-[10px] font-bold text-muted uppercase">
+                  <th class="py-2 pl-4 pr-2 w-8">#</th>
+                  <th class="py-2 px-2">Squad</th>
+                  <th class="py-2 px-2 text-center">Games</th>
+                  <th class="py-2 px-2 text-center">Booyahs</th>
+                  <th class="py-2 px-2 text-right">Place</th>
+                  <th class="py-2 px-2 text-right">Kills</th>
+                  <th class="py-2 pl-2 pr-4 text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-emerald-900/20">
+                ${ovRows.map((r, idx) => `
+                  <tr>
+                    <td class="py-2 pl-4 pr-2 font-mono-num font-bold text-muted">${idx + 1}</td>
+                    <td class="py-2 px-2 font-bold text-main">${r.team.name} <span class="text-[10px] font-mono-num text-muted">${r.team.tag}</span></td>
+                    <td class="py-2 px-2 text-center font-mono-num text-main">${r.matches || ((r.booyahs || 0) + (r.losses || 0)) || 0}</td>
+                    <td class="py-2 px-2 text-center font-mono-num text-main">${r.booyahs || 0}</td>
+                    <td class="py-2 px-2 text-right font-mono-num text-main">${r.placePts || 0}</td>
+                    <td class="py-2 px-2 text-right font-mono-num text-main">${r.killPts || 0}</td>
+                    <td class="py-2 pl-2 pr-4 text-right font-mono-num font-extrabold text-main">${r.total || 0}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ` : '';
+
+      sec.innerHTML = seriesTabsHtml + matchStripHtml + overallHtml;
+
+      sec.querySelectorAll('.comp-series-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedCompletedSeries = btn.dataset.compSeries;
+          state.selectedCompletedMatchId = null;
+          renderCompletedSeriesSection();
+        });
+      });
+      sec.querySelectorAll('.comp-match-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedCompletedMatchId = Number(btn.dataset.compMatch);
+          renderCompletedSeriesSection();
         });
       });
     }
