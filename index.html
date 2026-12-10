@@ -391,14 +391,25 @@
 
     <!-- VIEW 2: OVERALL TOURNAMENT STANDINGS -->
     <section id="view-standings" class="view-section hidden space-y-4">
-      <div class="surface-card rounded-xl border shadow-sm overflow-hidden">
-        <div class="p-4 sm:p-5 border-b border-themed flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 id="overallHeading" class="text-lg font-extrabold text-main">Overall Points Table</h2>
+      <!-- SINGLE-LINE EXPANDABLE OVERALL STANDINGS LIST (Same clean layout as "All") -->
+      <div id="standingsAccordionWrap" class="hidden surface-card rounded-xl border shadow-sm overflow-hidden">
+        <div class="px-4 py-2.5 border-b border-themed flex items-center justify-between gap-2">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-main">Overall Standings</span>
+          <span class="text-[11px] text-muted">Click a row to expand</span>
+        </div>
+        <div id="standingsAccordionList" class="divide-y divide-emerald-900/25">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <div id="overallMainTableCard" class="surface-card rounded-xl border shadow-sm overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-themed flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="min-w-0">
+            <h2 id="overallHeading" class="text-base sm:text-lg font-extrabold text-main break-words">Overall Points Table</h2>
             <p id="overallSubheading" class="text-xs text-muted mt-0.5">Live cumulative standings &middot; Tiebreaker: Booyahs &rarr; Kills &rarr; Latest Placement</p>
           </div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <select id="overallArchiveSelect" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg subtle-box border text-main">
+          <div class="flex items-center gap-2 flex-wrap w-full sm:w-auto min-w-0">
+            <select id="overallArchiveSelect" class="w-full sm:w-auto max-w-full min-w-0 text-xs font-semibold px-2.5 py-1.5 rounded-lg subtle-box border text-main truncate">
               <option value="current">Current Tournament (Live)</option>
             </select>
             <button id="shareOverallBtn" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg subtle-box border hover:opacity-85 transition text-main">
@@ -1636,7 +1647,7 @@
         const hasCompletedContent = matches.some(m => m.status === 'completed') ||
           state.archivedOveralls.some(a => (a.status || 'completed') === 'completed') ||
           (state.tournamentStatus === 'completed' && initialTeams.some(t => ((t.prevBooyahs || 0) + (t.prevPlace || 0) + (t.prevKills || 0)) > 0));
-        const hideBanner = state.matchFilter === 'all' || (state.matchFilter === 'completed' && hasCompletedContent);
+        const hideBanner = (state.matchFilter === 'completed' && hasCompletedContent);
         if (noLiveEl) noLiveEl.classList.toggle('hidden', hideBanner);
         if (activeWrap) activeWrap.classList.add('hidden');
         return;
@@ -1914,12 +1925,18 @@
         subEl.textContent = `Archived on ${selectedArchive.savedAt} · Permanent fan record`;
       }
       const tbody = document.getElementById('overallTableBody');
+      const mainCard = document.getElementById('overallMainTableCard');
       if (!selectedArchive && ((matches.length === 0 && !hasDirectOverall) || state.tournamentStatus === 'completed')) {
+        if (mainCard) {
+          const hideEmptyForFan = !isAdminHere && state.archivedOveralls.length > 0;
+          mainCard.classList.toggle('hidden', hideEmptyForFan);
+        }
         if (headEl) headEl.textContent = 'Overall Standings';
         if (subEl) subEl.textContent = 'No matches currently live';
         tbody.innerHTML = `<tr><td colspan="7" class="py-10 px-4 text-center text-xs text-muted">No matches currently live &mdash; Overall Standings will appear automatically once a live match starts or is approved.</td></tr>`;
         return;
       }
+      if (mainCard) mainCard.classList.remove('hidden');
       if (!selectedArchive && matches.length === 0 && hasDirectOverall && subEl) {
         subEl.textContent = 'Imported Official Overall Points Table · Tiebreaker: Booyahs → Kills → Place Pts';
       }
@@ -2493,7 +2510,7 @@
       const title = selectedArchive
         ? selectedArchive.name
         : ((activeM && activeM.tournament) || state.tournamentName || 'Tournament');
-      const rows = (selectedArchive ? selectedArchive.rows : getOverallCombined()).slice(0, 12);
+      const rows = (selectedArchive ? selectedArchive.rows : getOverallCombined()).slice(0, 24);
       const statusText = selectedArchive
         ? ((selectedArchive.status || 'completed') === 'live' ? 'Live' : 'Completed')
         : (state.tournamentStatus === 'completed' ? 'Completed' : 'Live');
@@ -2510,7 +2527,7 @@
             <span>${ctx.statusText}</span>
           </div>
           <div class="text-base font-extrabold mb-3">${ctx.title} — Overall Points Table</div>
-          <div class="space-y-1.5 font-mono-num text-xs max-h-64 overflow-y-auto">
+          <div class="space-y-1.5 font-mono-num text-xs max-h-80 overflow-y-auto">
             ${ctx.rows.length ? ctx.rows.map((r, i) => `
               <div class="flex items-center justify-between bg-white/10 rounded-lg px-3 py-1.5">
                 <span>#${i + 1} ${r.team.name}</span>
@@ -6782,31 +6799,8 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       });
     }
 
-    function renderAllFilterOverallList() {
-      const wrap = document.getElementById('allFilterOverallWrap');
-      const list = document.getElementById('allFilterOverallList');
+    function renderStandingsAccordion(wrap, list, items) {
       if (!wrap || !list) return;
-      if (state.matchFilter !== 'all') {
-        wrap.classList.add('hidden');
-        return;
-      }
-      const items = [];
-      const hasDirectOverall = initialTeams.some(t => ((t.prevBooyahs || 0) + (t.prevPlace || 0) + (t.prevKills || 0)) > 0);
-      if (matches.length > 0 || hasDirectOverall) {
-        const activeM = matches.find(m => m.id === state.activeMatchId) || matches[0];
-        const curName = (activeM && activeM.tournament) || state.tournamentName || 'Current Tournament';
-        const curSt = state.tournamentStatus === 'completed' ? 'Completed' : 'Live';
-        items.push({ id: 'current', name: curName, status: curSt, sub: 'Current Overall', rows: getOverallCombined().slice(0, 24) });
-      }
-      state.archivedOveralls.forEach(a => {
-        items.push({
-          id: a.id,
-          name: a.name,
-          status: (a.status || 'completed') === 'live' ? 'Live' : 'Completed',
-          sub: a.savedAt || '',
-          rows: (a.rows || []).slice(0, 24)
-        });
-      });
       if (!items.length) {
         wrap.classList.add('hidden');
         return;
@@ -6819,7 +6813,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
             <button type="button" data-all-ov="${it.id}" class="all-ov-row w-full px-4 py-2.5 flex items-center justify-between gap-2 text-left hover-row transition">
               <div class="flex items-center gap-2 min-w-0">
                 <span class="text-xs font-bold text-main truncate">${it.name}</span>
-                <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${it.status === 'Live' ? 'bg-emerald-600 text-white' : 'subtle-box border text-muted'}">${it.status}</span>
+                <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded shrink-0 ${it.status === 'Live' ? 'bg-emerald-600 text-white' : 'subtle-box border text-muted'}">${it.status}</span>
                 ${it.sub ? `<span class="text-[11px] text-muted hidden sm:inline">&middot; ${it.sub}</span>` : ''}
               </div>
               <i data-lucide="${isOpen ? 'chevron-down' : 'chevron-right'}" class="w-4 h-4 text-muted shrink-0"></i>
@@ -6864,6 +6858,40 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
           if (window.lucide) lucide.createIcons();
         });
       });
+    }
+
+    function renderAllFilterOverallList() {
+      const wrap = document.getElementById('allFilterOverallWrap');
+      const list = document.getElementById('allFilterOverallList');
+      const stWrap = document.getElementById('standingsAccordionWrap');
+      const stList = document.getElementById('standingsAccordionList');
+      const items = [];
+      const hasDirectOverall = initialTeams.some(t => ((t.prevBooyahs || 0) + (t.prevPlace || 0) + (t.prevKills || 0)) > 0);
+      if (matches.length > 0 || hasDirectOverall) {
+        const activeM = matches.find(m => m.id === state.activeMatchId) || matches[0];
+        const curName = (activeM && activeM.tournament) || state.tournamentName || 'Current Tournament';
+        const curSt = state.tournamentStatus === 'completed' ? 'Completed' : 'Live';
+        items.push({ id: 'current', name: curName, status: curSt, sub: 'Current Overall', rows: getOverallCombined().slice(0, 24) });
+      }
+      state.archivedOveralls.forEach(a => {
+        items.push({
+          id: a.id,
+          name: a.name,
+          status: (a.status || 'completed') === 'live' ? 'Live' : 'Completed',
+          sub: a.savedAt || '',
+          rows: (a.rows || []).slice(0, 24)
+        });
+      });
+      if (wrap && list) {
+        if (state.matchFilter === 'all') {
+          renderStandingsAccordion(wrap, list, items);
+        } else {
+          wrap.classList.add('hidden');
+        }
+      }
+      if (stWrap && stList) {
+        renderStandingsAccordion(stWrap, stList, items);
+      }
     }
 
     function buildSeriesMatchRows(m) {
