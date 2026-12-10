@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>einfo — Live Free Fire Esports Scores &amp; Tournament Hub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -4871,9 +4874,10 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
           state.tournamentName = tourney.name;
           try { localStorage.setItem('einfo_tournament_name', tourney.name); } catch (e) {}
         }
-        if (tourney.status) {
-          state.tournamentStatus = tourney.status;
-          try { localStorage.setItem('einfo_tournament_status', tourney.status); } catch (e) {}
+        const resolvedStatus = (tourney.poll_json && tourney.poll_json.tournamentStatus) || tourney.status;
+        if (resolvedStatus) {
+          state.tournamentStatus = resolvedStatus;
+          try { localStorage.setItem('einfo_tournament_status', resolvedStatus); } catch (e) {}
         }
         matches.forEach(m => { if (m.id !== 'm5') m.tournament = tourney.name; });
         state.streamUrl = tourney.stream_url || '';
@@ -5188,6 +5192,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
     // =========================================================================
     function buildPollMeta() {
       return {
+        tournamentStatus: state.tournamentStatus || 'live',
         active: state.pollActive,
         fraggersActive: state.fraggersActive,
         hypeActive: state.hypeActive,
@@ -5209,7 +5214,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       try { localStorage.setItem('einfo_saved_team_library', JSON.stringify(state.savedTeamLibrary)); } catch (e) {}
       if (!sb) return;
       const tName = (matches[0] && matches[0].tournament) || 'einfo Tournament';
-      await sb.from('tournaments').upsert({ id: 'ffws-2026', name: tName, stream_url: state.streamUrl || '', status: 'live', poll_json: buildPollMeta() });
+      await sb.from('tournaments').upsert({ id: 'ffws-2026', name: tName, stream_url: state.streamUrl || '', status: state.tournamentStatus || 'live', poll_json: buildPollMeta() });
     }
 
     function pickTeamColor(index) {
@@ -5765,8 +5770,16 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
 
     // Android / Chrome / Desktop PWA "Install App" + Service Worker Registration
     if ('serviceWorker' in navigator) {
+      let swRefreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (swRefreshing) return;
+        swRefreshing = true;
+        window.location.reload();
+      });
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js').catch(() => {});
+        navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then((reg) => {
+          reg.update().catch(() => {});
+        }).catch(() => {});
       });
     }
     let deferredInstallPrompt = null;
@@ -6373,7 +6386,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
           try { localStorage.setItem('einfo_tournament_name', tInputVal); } catch (e) {}
           matches.forEach(mx => { mx.tournament = tInputVal; });
           if (sb) {
-            await sb.from('tournaments').upsert({ id: 'ffws-2026', name: tInputVal, stream_url: state.streamUrl || '', status: 'live', poll_json: buildPollMeta() });
+            await sb.from('tournaments').upsert({ id: 'ffws-2026', name: tInputVal, stream_url: state.streamUrl || '', status: state.tournamentStatus || 'live', poll_json: buildPollMeta() });
           }
         }
         state.aiPendingRows = initialTeams.map((t, idx) => ({
