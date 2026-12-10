@@ -1147,37 +1147,53 @@
     </div>
   </div>
 
-  <!-- + New Match Picker Modal (Choose Map & Direct LIVE or Upcoming) -->
-  <div id="newMatchModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-    <div class="surface-card border rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
-      <div class="flex items-center justify-between">
+  <!-- + New Match Picker Modal (Choose Map, Saved Teams up to 12 & Direct LIVE or Upcoming) -->
+  <div id="newMatchModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3 sm:p-4">
+    <div class="surface-card border rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col p-4 sm:p-5 space-y-3 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between gap-2">
         <div>
           <h3 class="text-base font-extrabold text-main">Start / Create Match</h3>
-          <p class="text-xs text-muted">Select map &amp; choose whether to start LIVE now or add to Upcoming.</p>
+          <p class="text-xs text-muted">Select map &amp; pick up to 12 saved teams for this match.</p>
         </div>
         <button id="closeNewMatchModalBtn" type="button" class="p-1.5 rounded-lg subtle-box border text-muted hover:text-main">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
-      <div class="space-y-3">
-        <div>
-          <label for="newMatchTitleInput" class="block text-[11px] font-bold text-muted uppercase mb-1">Match Title</label>
-          <input id="newMatchTitleInput" type="text" class="w-full text-xs px-3 py-2 rounded-lg subtle-box border text-main" placeholder="e.g. Match 1 · Bermuda" />
+      <div class="space-y-3 overflow-y-auto pr-0.5 flex-1">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="newMatchTitleInput" class="block text-[11px] font-bold text-muted uppercase mb-1">Match Title</label>
+            <input id="newMatchTitleInput" type="text" class="w-full text-xs px-3 py-2 rounded-lg subtle-box border text-main" placeholder="e.g. Match 1 · Bermuda" />
+          </div>
+          <div>
+            <label for="newMatchMapSelect" class="block text-[11px] font-bold text-muted uppercase mb-1">Select Map</label>
+            <select id="newMatchMapSelect" class="w-full text-xs font-semibold px-3 py-2 rounded-lg subtle-box border text-main">
+              <option value="Bermuda">Bermuda</option>
+              <option value="Purgatory">Purgatory</option>
+              <option value="Solara">Solara</option>
+              <option value="Kalahari">Kalahari</option>
+              <option value="NeXTerra">NeXTerra</option>
+            </select>
+          </div>
         </div>
-        <div>
-          <label for="newMatchMapSelect" class="block text-[11px] font-bold text-muted uppercase mb-1">Select Map</label>
-          <select id="newMatchMapSelect" class="w-full text-xs font-semibold px-3 py-2 rounded-lg subtle-box border text-main">
-            <option value="Bermuda">Bermuda</option>
-            <option value="Purgatory">Purgatory</option>
-            <option value="Solara">Solara</option>
-            <option value="Kalahari">Kalahari</option>
-            <option value="NeXTerra">NeXTerra</option>
-          </select>
+
+        <div class="subtle-box border rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-[11px] font-extrabold uppercase text-main">Select Saved Teams (<span id="nmTeamCount">0</span> / 12)</span>
+            <div class="flex items-center gap-1.5">
+              <button id="nmPickFirst12Btn" type="button" class="px-2 py-1 rounded text-[10px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">First 12</button>
+              <button id="nmClearTeamsBtn" type="button" class="px-2 py-1 rounded text-[10px] font-bold surface-card border text-muted hover:text-main transition">Clear</button>
+            </div>
+          </div>
+          <input id="nmTeamSearchInput" type="text" placeholder="Search saved team name or tag..." class="w-full text-xs px-2.5 py-1.5 rounded-lg surface-card border border-themed text-main" />
+          <div id="nmSavedTeamsList" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-52 overflow-y-auto pr-1 text-xs">
+            <!-- Populated by JS -->
+          </div>
         </div>
-        <div class="grid grid-cols-2 gap-2 pt-1">
-          <button id="confirmNewMatchLiveBtn" type="button" class="py-2.5 px-3 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Start LIVE Now</button>
-          <button id="confirmNewMatchUpcomingBtn" type="button" class="py-2.5 px-3 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Save as Upcoming</button>
-        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2 pt-1 border-t border-themed">
+        <button id="confirmNewMatchLiveBtn" type="button" class="py-2.5 px-3 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Start LIVE Now</button>
+        <button id="confirmNewMatchUpcomingBtn" type="button" class="py-2.5 px-3 rounded-lg text-xs font-bold subtle-box border text-main hover:opacity-80 transition">Save as Upcoming</button>
       </div>
     </div>
   </div>
@@ -3744,17 +3760,103 @@
 
     document.getElementById('archiveMatchBtn').addEventListener('click', () => archiveActiveMatch(false));
 
-    // Create New Match -> Opens Map & Direct LIVE / Upcoming Picker Modal
+    // Create New Match -> Opens Map, Saved Teams (up to 12) & Direct LIVE / Upcoming Picker Modal
+    let nmSelectedTeamKeys = new Set();
+
+    function getNewMatchTeamPool() {
+      const pool = [];
+      const seen = new Set();
+      (state.savedTeamLibrary || []).forEach(item => {
+        const tag = String(item.tag || '').trim().toUpperCase();
+        if (!tag || seen.has(tag)) return;
+        seen.add(tag);
+        pool.push({
+          key: tag,
+          tag,
+          name: String(item.name || tag).trim(),
+          color: item.color || '#16a34a',
+          roster: Array.isArray(item.roster) ? item.roster : []
+        });
+      });
+      (initialTeams || []).forEach(t => {
+        const tag = String(t.tag || '').trim().toUpperCase();
+        if (!tag || seen.has(tag)) return;
+        seen.add(tag);
+        pool.push({
+          key: tag,
+          tag,
+          name: String(t.name || tag).trim(),
+          color: t.color || '#16a34a',
+          roster: Array.isArray(t.roster) ? t.roster : []
+        });
+      });
+      return pool;
+    }
+
+    function renderNewMatchSavedTeamsList() {
+      const listEl = document.getElementById('nmSavedTeamsList');
+      const countEl = document.getElementById('nmTeamCount');
+      const q = (document.getElementById('nmTeamSearchInput')?.value || '').trim().toLowerCase();
+      if (countEl) countEl.textContent = String(nmSelectedTeamKeys.size);
+      if (!listEl) return;
+      const pool = getNewMatchTeamPool();
+      if (!pool.length) {
+        listEl.innerHTML = '<div class="col-span-full py-3 text-center text-[11px] text-muted">No saved teams yet — add teams in Squads &amp; Players or scan a Lobby screenshot first.</div>';
+        return;
+      }
+      const visible = pool.filter(t => !q || t.name.toLowerCase().includes(q) || t.tag.toLowerCase().includes(q));
+      if (!visible.length) {
+        listEl.innerHTML = '<div class="col-span-full py-3 text-center text-[11px] text-muted">No matching saved team found.</div>';
+        return;
+      }
+      listEl.innerHTML = visible.map(t => {
+        const checked = nmSelectedTeamKeys.has(t.key);
+        return `
+          <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border cursor-pointer transition ${checked ? 'bg-emerald-600/20 border-emerald-500 text-main' : 'surface-card border-themed text-main hover-row'}">
+            <input type="checkbox" data-nm-team="${t.key}" ${checked ? 'checked' : ''} class="nm-team-cb accent-emerald-600 shrink-0" />
+            <span class="w-5 h-5 rounded text-[9px] font-extrabold text-white flex items-center justify-center shrink-0" style="background:${t.color}">${t.tag.slice(0,2)}</span>
+            <span class="font-bold truncate flex-1">${t.name}</span>
+            <span class="text-[10px] font-mono-num text-muted shrink-0">${t.tag}</span>
+          </label>
+        `;
+      }).join('');
+      listEl.querySelectorAll('.nm-team-cb').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const k = cb.dataset.nmTeam;
+          if (cb.checked) {
+            if (nmSelectedTeamKeys.size >= 12) {
+              cb.checked = false;
+              showToast('Maximum 12 teams can be selected for a match!');
+              return;
+            }
+            nmSelectedTeamKeys.add(k);
+          } else {
+            nmSelectedTeamKeys.delete(k);
+          }
+          renderNewMatchSavedTeamsList();
+        });
+      });
+    }
+
     function openNewMatchPickerModal() {
       const num = matches.length + 1;
       const maps = ['Bermuda', 'Purgatory', 'Solara', 'Kalahari', 'NeXTerra'];
       const mapName = maps[(num - 1) % maps.length];
       const tIn = document.getElementById('newMatchTitleInput');
       const mSel = document.getElementById('newMatchMapSelect');
+      const sIn = document.getElementById('nmTeamSearchInput');
       if (mSel) mSel.value = mapName;
       if (tIn) tIn.value = `Match ${num} · ${mapName}`;
+      if (sIn) sIn.value = '';
+      // Pre-select up to 12 teams from current lobby/library
+      const pool = getNewMatchTeamPool();
+      if (!nmSelectedTeamKeys.size && pool.length) {
+        pool.slice(0, 12).forEach(t => nmSelectedTeamKeys.add(t.key));
+      }
+      renderNewMatchSavedTeamsList();
       const modal = document.getElementById('newMatchModal');
       if (modal) modal.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
     }
 
     async function createMatchWithChoice(statusChoice) {
@@ -3765,6 +3867,18 @@
       const newId = `m_${Date.now().toString().slice(-5)}`;
       const tourneyName = (document.getElementById('editTournamentName')?.value || '').trim() || (matches[0] && matches[0].tournament) || 'einfo Tournament';
       const isLive = statusChoice === 'live';
+
+      // Apply selected saved teams (up to 12) into lobby so this match uses those exact squads
+      const pool = getNewMatchTeamPool();
+      const pickedEntries = pool.filter(t => nmSelectedTeamKeys.has(t.key)).slice(0, 12);
+      if (pickedEntries.length) {
+        await upsertTeamsIntoLobby(pickedEntries, false);
+      }
+      const pickedTagSet = new Set(pickedEntries.map(t => t.tag.toUpperCase()));
+      const matchTeams = pickedTagSet.size
+        ? initialTeams.filter(t => pickedTagSet.has(String(t.tag || '').toUpperCase())).slice(0, 12)
+        : initialTeams.slice(0, 12);
+
       const newMatch = {
         id: newId, tournament: tourneyName, title,
         map: mapName, status: isLive ? 'live' : 'upcoming',
@@ -3772,11 +3886,13 @@
         summary: isLive ? `Live on ${mapName}` : `Scheduled on ${mapName}`
       };
       matches.unshift(newMatch);
+      const matchStats = matchTeams.map(t => ({ teamId: t.id, alive: 4, kills: 0, placeRank: null, isBooyah: false }));
+      state.matchSnapshots[newId] = matchStats;
       if (isLive) {
         state.activeMatchId = newId;
         state.zone = 1;
         state.includeLiveInOverall = true;
-        state.liveStats = initialTeams.map(t => ({ teamId: t.id, alive: 4, kills: 0, placeRank: null, isBooyah: false }));
+        state.liveStats = matchStats.map(s => ({ ...s }));
         reconcilePlayerStatsWithRosters();
       }
       if (sb) {
@@ -3784,17 +3900,17 @@
           id: newId, tournament_id: 'ffws-2026', title: newMatch.title, map_name: mapName,
           status: newMatch.status, zone_no: 1, clock_label: newMatch.clock, summary: newMatch.summary
         });
-        if (isLive) {
-          await sb.from('match_team_stats').upsert(state.liveStats.map(st => ({
+        if (matchStats.length) {
+          await sb.from('match_team_stats').upsert(matchStats.map(st => ({
             match_id: newId, team_id: st.teamId, alive: 4, kills: 0, place_rank: null, is_booyah: false
           })));
         }
       }
       const modal = document.getElementById('newMatchModal');
       if (modal) modal.classList.add('hidden');
-      logAudit(`Created ${newMatch.status.toUpperCase()} match: ${newMatch.title}`);
+      logAudit(`Created ${newMatch.status.toUpperCase()} match: ${newMatch.title} (${matchTeams.length} teams)`);
       renderAll();
-      showToast(isLive ? `${newMatch.title} is LIVE now!` : `${newMatch.title} added to Upcoming!`);
+      showToast(isLive ? `${newMatch.title} is LIVE now (${matchTeams.length} teams)!` : `${newMatch.title} added to Upcoming (${matchTeams.length} teams)!`);
     }
 
     document.getElementById('createNewMatchBtn').addEventListener('click', openNewMatchPickerModal);
@@ -6590,6 +6706,22 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
     }
     if (nmLiveBtn) nmLiveBtn.addEventListener('click', () => createMatchWithChoice('live'));
     if (nmUpcBtn) nmUpcBtn.addEventListener('click', () => createMatchWithChoice('upcoming'));
+    const nmSearchEl = document.getElementById('nmTeamSearchInput');
+    if (nmSearchEl) nmSearchEl.addEventListener('input', renderNewMatchSavedTeamsList);
+    const nmFirst12El = document.getElementById('nmPickFirst12Btn');
+    if (nmFirst12El) {
+      nmFirst12El.addEventListener('click', () => {
+        nmSelectedTeamKeys = new Set(getNewMatchTeamPool().slice(0, 12).map(t => t.key));
+        renderNewMatchSavedTeamsList();
+      });
+    }
+    const nmClearEl = document.getElementById('nmClearTeamsBtn');
+    if (nmClearEl) {
+      nmClearEl.addEventListener('click', () => {
+        nmSelectedTeamKeys.clear();
+        renderNewMatchSavedTeamsList();
+      });
+    }
 
     checkAdminDeviceUnlock();
     renderAll();
