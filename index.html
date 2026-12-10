@@ -1513,7 +1513,7 @@
         const team = (s.teamName || s.teamTag)
           ? { ...baseTeam, tag: s.teamTag || baseTeam.tag, name: s.teamName || baseTeam.name, color: s.teamColor || baseTeam.color }
           : baseTeam;
-        const placePts = getPlacePts(s);
+        const placePts = (typeof s.placePts === 'number' && !Number.isNaN(s.placePts)) ? s.placePts : getPlacePts(s);
         return { ...s, team, placePts, total: s.kills + placePts };
       }).sort((a, b) => {
         if (b.total !== a.total) return b.total - a.total;
@@ -1663,7 +1663,13 @@
 
       strip.querySelectorAll('.match-card').forEach(card => {
         card.addEventListener('click', () => {
-          state.activeMatchId = card.dataset.match;
+          const mid = String(card.dataset.match || '');
+          state.activeMatchId = mid;
+          const clickedM = matches.find(x => String(x.id) === mid);
+          if (clickedM && clickedM.status === 'completed') {
+            state.selectedCompletedSeries = (clickedM.tournament || state.tournamentName || 'Tournament').trim().toLowerCase();
+            state.selectedCompletedMatchId = mid;
+          }
           if (state.activeView !== 'live') state.activeView = 'live';
           renderAll();
         });
@@ -7081,6 +7087,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
             teamColor: team ? team.color : '#16a34a',
             alive: chosenMatchStatus === 'completed' ? 0 : (r.isBooyah ? 4 : 0),
             kills: r.kills,
+            placePts: r.placePts,
             placeRank: pr,
             isBooyah: r.isBooyah
           };
@@ -7471,7 +7478,7 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
         const team = (s.teamName || s.teamTag)
           ? { ...baseTeam, tag: s.teamTag || baseTeam.tag, name: s.teamName || baseTeam.name, color: s.teamColor || baseTeam.color }
           : baseTeam;
-        const placePts = getPlacePts(s);
+        const placePts = (typeof s.placePts === 'number' && !Number.isNaN(s.placePts)) ? s.placePts : getPlacePts(s);
         return {
           teamId: s.teamId,
           team,
@@ -7563,9 +7570,18 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       let activeSeries = seriesList.find(s => s.key === state.selectedCompletedSeries) || seriesList[0];
       state.selectedCompletedSeries = activeSeries.key;
 
-      const sortedMatches = [...activeSeries.matches].sort((a, b) => (a.id || 0) - (b.id || 0));
-      let activeMatch = sortedMatches.find(m => m.id === state.selectedCompletedMatchId) || sortedMatches[0] || null;
-      state.selectedCompletedMatchId = activeMatch ? activeMatch.id : null;
+      const getMatchOrderNum = (m) => {
+        const mm = String(m.title || '').match(/(?:match|game|m)\s*[-#]?\s*(\d+)/i) || String(m.title || '').match(/(\d+)/);
+        return mm ? Number(mm[1]) : 999;
+      };
+      const sortedMatches = [...activeSeries.matches].sort((a, b) => {
+        const na = getMatchOrderNum(a);
+        const nb = getMatchOrderNum(b);
+        if (na !== nb) return na - nb;
+        return String(a.id || '').localeCompare(String(b.id || ''));
+      });
+      let activeMatch = sortedMatches.find(m => String(m.id) === String(state.selectedCompletedMatchId)) || sortedMatches[0] || null;
+      state.selectedCompletedMatchId = activeMatch ? String(activeMatch.id) : null;
 
       const seriesTabsHtml = seriesList.length > 1 ? `
         <div class="flex items-center gap-2 overflow-x-auto pb-1">
@@ -7588,8 +7604,8 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
           </div>
           <div class="flex items-center gap-2 overflow-x-auto pb-1">
             ${sortedMatches.map((m, idx) => {
-              const on = activeMatch && m.id === activeMatch.id;
-              return `<button type="button" data-comp-match="${m.id}" class="comp-match-btn shrink-0 px-3.5 py-2 rounded-lg text-xs font-extrabold border transition ${on ? 'bg-emerald-600 text-white border-emerald-500 shadow-sm' : 'subtle-box text-main hover-row'}">M-${idx + 1}</button>`;
+              const on = activeMatch && String(m.id) === String(activeMatch.id);
+              return `<button type="button" data-comp-match="${m.id}" class="comp-match-btn shrink-0 px-3.5 py-2 rounded-lg text-xs font-extrabold border transition ${on ? 'bg-emerald-600 text-white border-emerald-500 shadow-sm' : 'subtle-box text-main hover-row'}">M-${idx + 1}${m.map ? ` · ${m.map}` : ''}</button>`;
             }).join('')}
           </div>
           ${activeMatch ? (() => {
@@ -7684,7 +7700,9 @@ If NO Free Fire scoreboard is visible anywhere in the image, return {"isScoreboa
       });
       sec.querySelectorAll('.comp-match-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          state.selectedCompletedMatchId = Number(btn.dataset.compMatch);
+          const mid = String(btn.dataset.compMatch || '');
+          state.selectedCompletedMatchId = mid;
+          state.activeMatchId = mid;
           renderCompletedSeriesSection();
         });
       });
