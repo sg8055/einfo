@@ -1485,12 +1485,26 @@
     function getTeam(id) { return initialTeams.find(t => t.id === id); }
     function getPlacePts(stat) { return stat.placeRank ? (PLACEMENT_PTS[stat.placeRank] ?? 0) : 0; }
 
+    function ensureFullLobbyStats(arr) {
+      if (!Array.isArray(arr)) return [];
+      const targetTeams = (initialTeams || []).slice(0, 12);
+      if (arr.length < targetTeams.length) {
+        const haveIds = new Set(arr.map(s => Number(s.teamId)));
+        targetTeams.forEach(t => {
+          if (!haveIds.has(Number(t.id))) {
+            arr.push({ teamId: t.id, alive: 4, kills: 0, placeRank: null, isBooyah: false });
+          }
+        });
+      }
+      return arr;
+    }
+
     function getActiveMatchStats() {
       const curM = state.activeMatchId ? matches.find(m => m.id === state.activeMatchId) : null;
       if (curM && curM.status === 'completed' && state.matchSnapshots[state.activeMatchId]) {
         return state.matchSnapshots[state.activeMatchId];
       }
-      return state.liveStats;
+      return ensureFullLobbyStats(state.liveStats);
     }
 
     function getSortedLiveRows() {
@@ -2671,8 +2685,13 @@
       const isEditingCompleted = curM && curM.status === 'completed' && state.matchSnapshots[curM.id];
       const activeArr = isEditingCompleted ? state.matchSnapshots[curM.id] : state.liveStats;
       const oldSnapForDelta = isEditingCompleted ? JSON.parse(JSON.stringify(activeArr)) : null;
-      const stat = activeArr.find(s => s.teamId === state.selectedTeamId);
-      const team = getTeam(state.selectedTeamId);
+      ensureFullLobbyStats(activeArr);
+      let stat = activeArr.find(s => Number(s.teamId) === Number(state.selectedTeamId));
+      if (!stat && activeArr.length) {
+        stat = activeArr[0];
+        state.selectedTeamId = stat.teamId;
+      }
+      const team = getTeam(state.selectedTeamId) || { id: state.selectedTeamId, tag: `T${state.selectedTeamId}`, name: `Team ${state.selectedTeamId}` };
       if (!stat) return;
 
       if (action === 'addKill') {
@@ -4179,11 +4198,40 @@
     let isAiBusy = false;
     let aiCooldownUntil = 0;
 
+    let cachedWorkingGeminiModels = null;
+
+    async function discoverGeminiFlashModels(key) {
+      if (Array.isArray(cachedWorkingGeminiModels) && cachedWorkingGeminiModels.length) {
+        return cachedWorkingGeminiModels;
+      }
+      const defaults = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'];
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+        if (!res.ok) return defaults;
+        const data = await res.json().catch(() => ({}));
+        const available = (data.models || [])
+          .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+          .map(m => String(m.name || '').replace(/^models\//, ''))
+          .filter(name => name.includes('flash') && !name.includes('thinking') && !name.includes('tts') && !name.includes('image'));
+        if (available.length) {
+          // Prefer newest flash-lite / flash models first
+          const prioritized = [];
+          defaults.forEach(d => { if (available.includes(d) && !prioritized.includes(d)) prioritized.push(d); });
+          available.forEach(a => { if (!prioritized.includes(a)) prioritized.push(a); });
+          cachedWorkingGeminiModels = prioritized.slice(0, 5);
+          return cachedWorkingGeminiModels;
+        }
+      } catch (e) {}
+      return defaults;
+    }
+
     async function callGeminiWithFallback(key, parts) {
-      const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+      let models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'];
+      let discovered = false;
       let lastErr = 'Unknown API error';
       for (let attempt = 0; attempt < 2; attempt++) {
-        for (const model of models) {
+        for (let i = 0; i < models.length; i++) {
+          const model = models[i];
           try {
             const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
               method: 'POST',
@@ -4198,6 +4246,11 @@
               return { ok: true, json, model };
             }
             lastErr = json?.error?.message || `HTTP ${res.status}`;
+            if (res.status === 404 && !discovered) {
+              discovered = true;
+              const liveModels = await discoverGeminiFlashModels(key);
+              liveModels.forEach(lm => { if (!models.includes(lm)) models.push(lm); });
+            }
             if (res.status === 429) {
               aiCooldownUntil = Date.now() + 8000;
             }
